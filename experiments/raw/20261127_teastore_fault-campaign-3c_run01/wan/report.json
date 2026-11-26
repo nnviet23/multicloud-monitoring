@@ -1,0 +1,230 @@
+{
+  "mode": "live_k3d_fault_injection",
+  "settle_seconds": 30,
+  "passed": 3,
+  "total": 5,
+  "results": [
+    {
+      "id": "baseline",
+      "start": "2026-11-26T20:18:30.895205+00:00",
+      "end": "2026-11-26T20:20:30.895822+00:00",
+      "samples": 9,
+      "alerts": 0,
+      "model_alerts": 0,
+      "telemetry_complete": true,
+      "probes_healthy": true,
+      "rca_ok": true,
+      "rca_causes": [],
+      "detection_seconds": null,
+      "passed": true
+    },
+    {
+      "id": "aws_wan_delay",
+      "start": "2026-11-26T20:20:31.598123+00:00",
+      "end": "2026-11-26T20:22:31.598563+00:00",
+      "qdisc_before": [
+        {
+          "kind": "netem",
+          "handle": "8002:",
+          "root": true,
+          "refcnt": 17,
+          "options": {
+            "limit": 1000,
+            "delay": {
+              "delay": 0.01,
+              "jitter": 0.002,
+              "correlation": 0
+            },
+            "loss-random": {
+              "loss": 0.001,
+              "correlation": 0
+            },
+            "seed": 18411176851801595503,
+            "ecn": false,
+            "gap": 0
+          }
+        }
+      ],
+      "qdisc_restored": [
+        {
+          "kind": "netem",
+          "handle": "8002:",
+          "root": true,
+          "refcnt": 17,
+          "options": {
+            "limit": 1000,
+            "delay": {
+              "delay": 0.01,
+              "jitter": 0.002,
+              "correlation": 0
+            },
+            "loss-random": {
+              "loss": 0.001,
+              "correlation": 0
+            },
+            "seed": 18411176851801595503,
+            "ecn": false,
+            "gap": 0
+          }
+        }
+      ],
+      "samples": 9,
+      "alerts": 9,
+      "model_alerts": 9,
+      "telemetry_complete": true,
+      "probes_healthy": false,
+      "rca_ok": false,
+      "rca_causes": [
+        "[CROSS_CLOUD_WAN_DELAY] aws->azure (azure:teastore-persistence) (T_WAN=211ms)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x83.7)",
+        "[azure:teastore-persistence] client_latency_p95 (lệch x2.3)",
+        "[aws:teastore-auth] server_latency_p95 (lệch x9.2)",
+        "[CROSS_CLOUD_WAN_DELAY] aws->azure (azure:teastore-persistence) (T_WAN=213ms)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x102.6)",
+        "[azure:teastore-persistence] client_latency_p95 (lệch x2.7)",
+        "[aws:teastore-auth] server_latency_p95 (lệch x13.3)",
+        "[CROSS_CLOUD_WAN_DELAY] azure->aws (aws:teastore-registry) (T_WAN=422ms, trace_age=24s)",
+        "[CROSS_CLOUD_WAN_DELAY] aws->azure (azure:teastore-persistence) (T_WAN=212ms, trace_age=17s)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x108.6)",
+        "[azure:teastore-persistence] client_latency_p95 (lệch x4.8)",
+        "[CROSS_CLOUD_WAN_DELAY] aws->azure (azure:teastore-persistence) (T_WAN=214ms)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x116.5)",
+        "[azure:teastore-persistence] client_latency_p95 (lệch x4.2)",
+        "[aws:teastore-auth] server_latency_p95 (lệch x15.7)",
+        "[CROSS_CLOUD_WAN_DELAY] azure->aws (aws:teastore-registry) (T_WAN=213ms)",
+        "[CROSS_CLOUD_WAN_DELAY] aws->azure (azure:teastore-persistence) (T_WAN=212ms)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x115.9)",
+        "[azure:teastore-persistence] client_latency_p95 (lệch x3.8)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x118.8)",
+        "[azure:teastore-persistence] client_latency_p95 (lệch x3.6)",
+        "[aws:teastore-auth] server_latency_p95 (lệch x5.2)",
+        "[CROSS_CLOUD_WAN_DELAY] azure->aws (aws:teastore-registry) (T_WAN=214ms)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x117.4)",
+        "[azure:teastore-persistence] client_latency_p95 (lệch x3.4)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x116.2)",
+        "[azure:teastore-persistence] client_latency_p95 (lệch x3.3)",
+        "[aws:teastore-auth] server_latency_p95 (lệch x6.8)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x116.1)",
+        "[aws:teastore-auth] server_latency_p95 (lệch x21.1)"
+      ],
+      "detection_seconds": 17.4,
+      "passed": false
+    },
+    {
+      "id": "recovery_after_aws_wan_delay",
+      "start": "2026-11-26T20:22:31.971719+00:00",
+      "end": "2026-11-26T20:25:01.972021+00:00",
+      "samples": 12,
+      "alerts": 0,
+      "model_alerts": 0,
+      "telemetry_complete": true,
+      "probes_healthy": true,
+      "rca_ok": true,
+      "rca_causes": [],
+      "detection_seconds": 7.0,
+      "passed": true
+    },
+    {
+      "id": "azure_wan_delay",
+      "start": "2026-11-26T20:25:02.662359+00:00",
+      "end": "2026-11-26T20:27:02.662846+00:00",
+      "qdisc_before": [
+        {
+          "kind": "netem",
+          "handle": "8003:",
+          "root": true,
+          "refcnt": 17,
+          "options": {
+            "limit": 1000,
+            "delay": {
+              "delay": 0.01,
+              "jitter": 0.002,
+              "correlation": 0
+            },
+            "loss-random": {
+              "loss": 0.001,
+              "correlation": 0
+            },
+            "seed": 6557581389416935027,
+            "ecn": false,
+            "gap": 0
+          }
+        }
+      ],
+      "qdisc_restored": [
+        {
+          "kind": "netem",
+          "handle": "8003:",
+          "root": true,
+          "refcnt": 17,
+          "options": {
+            "limit": 1000,
+            "delay": {
+              "delay": 0.01,
+              "jitter": 0.002,
+              "correlation": 0
+            },
+            "loss-random": {
+              "loss": 0.001,
+              "correlation": 0
+            },
+            "seed": 6557581389416935027,
+            "ecn": false,
+            "gap": 0
+          }
+        }
+      ],
+      "samples": 9,
+      "alerts": 9,
+      "model_alerts": 9,
+      "telemetry_complete": true,
+      "probes_healthy": false,
+      "rca_ok": false,
+      "rca_causes": [
+        "[CROSS_CLOUD_WAN_DELAY] aws->azure (azure:teastore-persistence) (T_WAN=191ms, trace_age=23s)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x95.0)",
+        "[azure:teastore-persistence] client_latency_p95 (lệch x4.2)",
+        "[aws:teastore-auth] server_latency_p95 (lệch x18.1)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x105.7)",
+        "[azure:teastore-persistence] client_latency_p95 (lệch x3.8)",
+        "[aws:teastore-auth] server_latency_p95 (lệch x16.3)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x118.2)",
+        "[azure:teastore-persistence] client_latency_p95 (lệch x3.6)",
+        "[aws:teastore-auth] server_latency_p95 (lệch x17.3)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x122.1)",
+        "[azure:teastore-persistence] client_latency_p95 (lệch x3.5)",
+        "[aws:teastore-auth] server_latency_p95 (lệch x21.0)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x119.4)",
+        "[azure:teastore-persistence] client_latency_p95 (lệch x3.3)",
+        "[aws:teastore-auth] server_latency_p95 (lệch x23.7)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x117.4)",
+        "[aws:teastore-auth] server_latency_p95 (lệch x25.3)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x117.0)",
+        "[azure:teastore-persistence] client_latency_p95 (lệch x3.2)",
+        "[aws:teastore-auth] server_latency_p95 (lệch x27.5)",
+        "[CROSS_CLOUD_WAN_DELAY] aws->azure (azure:teastore-persistence) (T_WAN=192ms)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x115.6)",
+        "[aws:teastore-auth] server_latency_p95 (lệch x28.6)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x112.1)"
+      ],
+      "detection_seconds": 16.3,
+      "passed": false
+    },
+    {
+      "id": "recovery_after_azure_wan_delay",
+      "start": "2026-11-26T20:27:03.036625+00:00",
+      "end": "2026-11-26T20:29:33.037245+00:00",
+      "samples": 12,
+      "alerts": 0,
+      "model_alerts": 0,
+      "telemetry_complete": true,
+      "probes_healthy": true,
+      "rca_ok": true,
+      "rca_causes": [],
+      "detection_seconds": 6.0,
+      "passed": true
+    }
+  ],
+  "error": null,
+  "cleanup_errors": []
+}

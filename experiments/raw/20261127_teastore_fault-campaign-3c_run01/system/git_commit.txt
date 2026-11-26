@@ -1,0 +1,17 @@
+aeaddfe190cfe59231bb65afe69d05cc79766acb
+ M ai-engine/data/preprocess.py
+ M ai-engine/inference/detector.py
+ M ai-engine/inference/replay_eval.py
+ M ai-engine/training/train.py
+ M ai-engine/training/training_report.md
+ M scripts/run_fault_campaign.sh
+?? ai-engine/configs/model_config_v3.yaml
+?? ai-engine/data/processed_v3/
+?? ai-engine/data/processed_v3a_prelim/
+?? ai-engine/models/feature_transforms.py
+?? ai-engine/models/saved_v3/
+?? ai-engine/models/saved_v3a_prelim/
+?? experiments/processed/20261127_teastore_random-users_run02_clean/
+?? experiments/processed/20261127_teastore_random-users_run02_fp-analysis.json
+?? experiments/raw/20261127_teastore_fault-campaign-3c_run01/
+?? experiments/raw/20261127_teastore_random-users_run02/

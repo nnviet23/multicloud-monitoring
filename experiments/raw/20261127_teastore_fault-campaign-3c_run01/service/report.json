@@ -1,0 +1,6 @@
+{
+  "mode": "real_service_faults",
+  "results": [],
+  "error": "Command '['kubectl', '--context', 'k3d-aws-k3d', '--request-timeout=10s', '-n', 'teastore', 'exec', 'deploy/teastore-recommender', '--', 'sh', '-c', 'cd /tmp/ai-chaos && env -u JAVA_TOOL_OPTIONS javac -J-Xmx64m --add-modules jdk.attach FaultAgent.java && printf \"Agent-Class: FaultAgent\\\\n\" > MANIFEST.MF && env -u JAVA_TOOL_OPTIONS jar -J-Xmx32m cfm fault.jar MANIFEST.MF FaultAgent.class']' returned non-zero exit status 137.",
+  "cleanup_errors": []
+}

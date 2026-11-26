@@ -1,0 +1,123 @@
+{
+  "phases": [
+    {
+      "id": "baseline",
+      "start": "2026-11-26T20:18:30.895205+00:00",
+      "end": "2026-11-26T20:20:30.895822+00:00"
+    },
+    {
+      "id": "aws_wan_delay",
+      "start": "2026-11-26T20:20:31.598123+00:00",
+      "end": "2026-11-26T20:22:31.598563+00:00",
+      "qdisc_before": [
+        {
+          "kind": "netem",
+          "handle": "8002:",
+          "root": true,
+          "refcnt": 17,
+          "options": {
+            "limit": 1000,
+            "delay": {
+              "delay": 0.01,
+              "jitter": 0.002,
+              "correlation": 0
+            },
+            "loss-random": {
+              "loss": 0.001,
+              "correlation": 0
+            },
+            "seed": 18411176851801595503,
+            "ecn": false,
+            "gap": 0
+          }
+        }
+      ],
+      "qdisc_restored": [
+        {
+          "kind": "netem",
+          "handle": "8002:",
+          "root": true,
+          "refcnt": 17,
+          "options": {
+            "limit": 1000,
+            "delay": {
+              "delay": 0.01,
+              "jitter": 0.002,
+              "correlation": 0
+            },
+            "loss-random": {
+              "loss": 0.001,
+              "correlation": 0
+            },
+            "seed": 18411176851801595503,
+            "ecn": false,
+            "gap": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "recovery_after_aws_wan_delay",
+      "start": "2026-11-26T20:22:31.971719+00:00",
+      "end": "2026-11-26T20:25:01.972021+00:00"
+    },
+    {
+      "id": "azure_wan_delay",
+      "start": "2026-11-26T20:25:02.662359+00:00",
+      "end": "2026-11-26T20:27:02.662846+00:00",
+      "qdisc_before": [
+        {
+          "kind": "netem",
+          "handle": "8003:",
+          "root": true,
+          "refcnt": 17,
+          "options": {
+            "limit": 1000,
+            "delay": {
+              "delay": 0.01,
+              "jitter": 0.002,
+              "correlation": 0
+            },
+            "loss-random": {
+              "loss": 0.001,
+              "correlation": 0
+            },
+            "seed": 6557581389416935027,
+            "ecn": false,
+            "gap": 0
+          }
+        }
+      ],
+      "qdisc_restored": [
+        {
+          "kind": "netem",
+          "handle": "8003:",
+          "root": true,
+          "refcnt": 17,
+          "options": {
+            "limit": 1000,
+            "delay": {
+              "delay": 0.01,
+              "jitter": 0.002,
+              "correlation": 0
+            },
+            "loss-random": {
+              "loss": 0.001,
+              "correlation": 0
+            },
+            "seed": 6557581389416935027,
+            "ecn": false,
+            "gap": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "recovery_after_azure_wan_delay",
+      "start": "2026-11-26T20:27:03.036625+00:00",
+      "end": "2026-11-26T20:29:33.037245+00:00"
+    }
+  ],
+  "active_helpers": {},
+  "cleanup_errors": []
+}

@@ -1,0 +1,188 @@
+{
+  "purpose": "model-only replay of v2 and v3 on the 3-cluster fault campaigns recorded with the live v2 detector (held-out for v3: recorded after v3 training)",
+  "source_run_ids": [
+    "20261127_teastore_fault-campaign-3c_run01",
+    "20261127_teastore_fault-campaign-3c_run02"
+  ],
+  "inputs": [
+    "experiments/raw/20261127_teastore_fault-campaign-3c_run01/wan",
+    "experiments/raw/20261127_teastore_fault-campaign-3c_run02/service"
+  ],
+  "transformation_steps": [
+    "ai-engine/inference/replay_eval.py --config <model config> --chaos <inputs> (settle 30 s, threshold 1.6 for both)"
+  ],
+  "notes": [
+    "normal-phase alerts are all in recovery_* phases within ~2 min after a fault (window tail); replay does not model the live detector's recovery logic (live v2 had 0 alerts in every recovery phase)",
+    "service run01 aborted: javac inside the recommender pod OOMKilled (fixed in 43c4453); WAN part of run01 is valid"
+  ],
+  "model_v2": {
+    "models_dir": "ai-engine/models/saved",
+    "threshold": 1.6,
+    "normal": [],
+    "chaos": [
+      {
+        "source": "wan",
+        "faults": [
+          {
+            "fault": "aws_wan_delay",
+            "samples": 9,
+            "detected": true,
+            "localized": true,
+            "detection_seconds": 27.4,
+            "recall_samples": 1.0
+          },
+          {
+            "fault": "azure_wan_delay",
+            "samples": 9,
+            "detected": true,
+            "localized": true,
+            "detection_seconds": 26.3,
+            "recall_samples": 1.0
+          }
+        ],
+        "normal_phase_samples": 33,
+        "normal_phase_alert_samples": 2
+      },
+      {
+        "source": "service",
+        "faults": [
+          {
+            "fault": "cpu",
+            "samples": 6,
+            "detected": true,
+            "localized": true,
+            "detection_seconds": 78.7,
+            "recall_samples": 0.333
+          },
+          {
+            "fault": "db_lock",
+            "samples": 6,
+            "detected": true,
+            "localized": true,
+            "detection_seconds": 25.8,
+            "recall_samples": 1.0
+          },
+          {
+            "fault": "memory_leak",
+            "samples": 15,
+            "detected": true,
+            "localized": true,
+            "detection_seconds": 55.1,
+            "recall_samples": 0.867
+          },
+          {
+            "fault": "http_5xx",
+            "samples": 6,
+            "detected": true,
+            "localized": true,
+            "detection_seconds": 32.5,
+            "recall_samples": 1.0
+          },
+          {
+            "fault": "webui_outage",
+            "samples": 6,
+            "detected": false,
+            "localized": false,
+            "detection_seconds": null,
+            "recall_samples": 0.0
+          }
+        ],
+        "normal_phase_samples": 63,
+        "normal_phase_alert_samples": 8
+      }
+    ],
+    "overall": {
+      "normal_samples": 96,
+      "false_positive_rate": 0.10417,
+      "faults": 7,
+      "faults_detected": 6,
+      "faults_localized": 6,
+      "median_detection_seconds": 29.95
+    }
+  },
+  "model_v3": {
+    "models_dir": "ai-engine/models/saved_v3",
+    "threshold": 1.6,
+    "normal": [],
+    "chaos": [
+      {
+        "source": "wan",
+        "faults": [
+          {
+            "fault": "aws_wan_delay",
+            "samples": 9,
+            "detected": true,
+            "localized": true,
+            "detection_seconds": 27.4,
+            "recall_samples": 1.0
+          },
+          {
+            "fault": "azure_wan_delay",
+            "samples": 9,
+            "detected": true,
+            "localized": true,
+            "detection_seconds": 26.3,
+            "recall_samples": 1.0
+          }
+        ],
+        "normal_phase_samples": 33,
+        "normal_phase_alert_samples": 2
+      },
+      {
+        "source": "service",
+        "faults": [
+          {
+            "fault": "cpu",
+            "samples": 6,
+            "detected": true,
+            "localized": true,
+            "detection_seconds": 78.7,
+            "recall_samples": 0.333
+          },
+          {
+            "fault": "db_lock",
+            "samples": 6,
+            "detected": true,
+            "localized": true,
+            "detection_seconds": 25.8,
+            "recall_samples": 1.0
+          },
+          {
+            "fault": "memory_leak",
+            "samples": 15,
+            "detected": true,
+            "localized": true,
+            "detection_seconds": 65.1,
+            "recall_samples": 0.733
+          },
+          {
+            "fault": "http_5xx",
+            "samples": 6,
+            "detected": true,
+            "localized": true,
+            "detection_seconds": 32.5,
+            "recall_samples": 1.0
+          },
+          {
+            "fault": "webui_outage",
+            "samples": 6,
+            "detected": false,
+            "localized": false,
+            "detection_seconds": null,
+            "recall_samples": 0.0
+          }
+        ],
+        "normal_phase_samples": 63,
+        "normal_phase_alert_samples": 13
+      }
+    ],
+    "overall": {
+      "normal_samples": 96,
+      "false_positive_rate": 0.15625,
+      "faults": 7,
+      "faults_detected": 6,
+      "faults_localized": 6,
+      "median_detection_seconds": 29.95
+    }
+  }
+}
