@@ -29,7 +29,6 @@ import math
 import time
 import json
 import yaml
-import html
 import signal
 import threading
 import http.server
@@ -1122,7 +1121,8 @@ class TelegramAlertSink:
         self.cooldown_seconds = cooldown_seconds if cooldown_seconds is not None else (float(env_cooldown) if env_cooldown else 60.0)
         self.last_sent = {}
 
-        if not self.token or "CHANGE_ME" in self.token:
+        # A disabled sink must never pick up real credentials from .env (experiment runs).
+        if enabled and (not self.token or "CHANGE_ME" in self.token):
             self._load_env_fallback()
 
         self.configured = bool(self.token and self.chat_id
@@ -1155,31 +1155,7 @@ class TelegramAlertSink:
         if now - last < self.cooldown_seconds:
             return
 
-        causes_items = [f"  • {html.escape(c)}" for c in causes] if causes else ["  • Soft degradation / Uncorrelated deviation"]
-        causes_text = "\n".join(causes_items)
-        wan_links = trace_summary.get("wan_links", {})
-        top_wan = max(wan_links.values()) if wan_links else 0.0
-        self_times = trace_summary.get("self_times", {})
-        top_self = self_times.get(entity_id, 0.0)
-        db_ms = trace_summary.get("db_time_ms", 0.0)
-
-        safe_entity = html.escape(str(entity_id))
-        safe_verdict = html.escape(str(verdict))
-
-        msg = (
-            "🚨 <b>[AI-OPS ALERT] Multi-Cloud Anomaly Detected</b>\n"
-            "━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-            f"📍 <b>Target Entity</b>: <code>{safe_entity}</code>\n"
-            f"📊 <b>Likelihood</b>: <code>{likelihood_pct:.1f}%</code> (MSE: <code>{mse:.4f}</code>)\n"
-            f"⚡ <b>Verdict</b>: <code>{safe_verdict}</code> (Sustained Anomaly)\n\n"
-            f"🔍 <b>Root Cause Evidence (RCA)</b>:\n{causes_text}\n\n"
-            "⏱️ <b>Tempo Trace Decomposition</b>:\n"
-            f"  • Cross-Cloud WAN Lag: <code>{top_wan:.1f}ms</code>\n"
-            f"  • Microservice Self-Exec: <code>{top_self:.1f}ms</code>\n"
-            f"  • Database Query Time: <code>{db_ms:.1f}ms</code>\n"
-            "━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-            "💡 <i>Recommendation</i>: Inspect edge WAN shaping or database slow queries."
-        )
+        msg = format_telegram_alert(entity_id, likelihood_pct, mse, verdict, causes, trace_summary, guard_reasons)
 
         try:
             url = f"https://api.telegram.org/bot{self.token}/sendMessage"
@@ -1218,7 +1194,10 @@ def parse_args():
     parser.add_argument("--metrics-host", default="127.0.0.1", help="Prometheus metrics exporter bind host (default 127.0.0.1)")
     parser.add_argument("--metrics-port", type=int, default=9108, help="Prometheus metrics exporter port (default 9108, 0 to disable)")
     parser.add_argument("--telegram-chat-id", default="", help="Telegram Chat ID for alerts")
-    parser.add_argument("--telegram-cooldown", type=float, default=60.0, help="Cooldown in seconds between alerts for same entity (default 60.0s)")
+    parser.add_argument("--telegram-cooldown", type=float, default=None,
+                        help="Cooldown in seconds between alerts for same entity (default: $TELEGRAM_COOLDOWN_SECONDS or 60)")
+    parser.add_argument("--disable-telegram", action="store_true",
+                        help="Never send Telegram alerts (experiments/chaos runs); ignores env and .env credentials")
     return parser.parse_args()
 
 
@@ -1252,6 +1231,8 @@ def main():
     # Latency/probe limits learned from fault-free training data (old constants as floors).
     limits = GuardLimits(threshold_meta.get("slo_guards"))
 
+    # The IsolationForest artifact produced by train.py is an offline baseline only;
+    # it is intentionally not part of the online verdict.
     features = cfg["data"]["features"]
     window_size = int(cfg["data"]["window_size"])
     scale_floors = cfg["data"].get("physical_scale_floors", cfg["data"].get("scale_floors", {}))
@@ -1318,6 +1299,8 @@ def main():
     endpoints = cfg.get("observability_endpoints", {})
     prom_client = PrometheusVectorClient(endpoints.get("prometheus_url", "http://localhost:9090"))
     tempo_analyzer = TempoTraceAnalyzer(endpoints.get("tempo_url", "http://localhost:3200"))
+    # WAN localisation must use the same learned SLO limits as the rest of the detector (model v2 evaluation).
+    tempo_analyzer.evidence.limits = limits
     metrics_server = PrometheusMetricsServer(host=args.metrics_host, port=args.metrics_port) if args.metrics_port > 0 else None
     alert_sink = TelegramAlertSink(
         chat_id=args.telegram_chat_id,
