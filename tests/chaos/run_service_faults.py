@@ -47,8 +47,8 @@ def fault_seconds(name, requested):
 
 class Fault:
     JVM_TARGETS = {
-        # Recommender runs on the GCP spoke in the 4-cluster topology.
-        "cpu": ("gcp", "deploy/teastore-recommender"),
+        # Recommender runs on the AWS spoke in the 3-cluster topology of main (gcp-k3d removed).
+        "cpu": ("aws", "deploy/teastore-recommender"),
         "memory_leak": ("azure", "deploy/teastore-persistence"),
     }
 
@@ -193,6 +193,8 @@ def main():
     parser.add_argument("--interval", type=int, default=10,
                         help="Detector polling interval; 10s matches the training sampling interval")
     parser.add_argument("--output", required=True)
+    parser.add_argument("--config", default="ai-engine/configs/model_config.yaml",
+                        help="Model config of the detector under test (selects the model version)")
     parser.add_argument("--aws-context", default=None, help="Kubectl context for AWS cluster")
     parser.add_argument("--azure-context", default=None, help="Kubectl context for Azure cluster")
     parser.add_argument("--gcp-context", default=None, help="Kubectl context for GCP cluster")
@@ -254,7 +256,8 @@ def main():
             children.append(subprocess.Popen([sys.executable, "tests/locust/traffic_generator.py", "--duration", str(total + 180),
                 "--min-users", str(args.users), "--max-users", str(args.users)], cwd=ROOT, env=env, stdout=tl, stderr=subprocess.STDOUT))
             children.append(subprocess.Popen([sys.executable, "ai-engine/inference/detector.py", "--interval", str(args.interval),
-                "--summary-out", str(output / "detector.json"), "--disable-telegram"], cwd=ROOT, env=env, stdout=dl, stderr=subprocess.STDOUT))
+                "--summary-out", str(output / "detector.json"), "--disable-telegram",
+                "--config", args.config], cwd=ROOT, env=env, stdout=dl, stderr=subprocess.STDOUT))
             deadline = time.monotonic() + 90
             while "Sample #" not in (output / "detector.log").read_text():
                 if children[-1].poll() is not None or time.monotonic() > deadline:
@@ -302,7 +305,7 @@ def main():
         causes = list(dict.fromkeys(cause for r in alerts for cause in r.get("rca_causes", [])))
         if event["id"] == "cpu":
             passed = passed and any(r.get("model_alert") for r in selected) and any(
-                "gcp:teastore-recommender" in cause and "cpu" in cause.lower() for cause in causes)
+                "aws:teastore-recommender" in cause and "cpu" in cause.lower() for cause in causes)
         if event["id"] == "db_lock":
             incident = [r for r in records if epoch(event["start"]) <= epoch(r["timestamp"]) < epoch(event["end"]) + 30]
             passed = passed and any(r.get("model_alert") for r in selected) and any(

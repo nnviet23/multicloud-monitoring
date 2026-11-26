@@ -199,6 +199,8 @@ def main():
                         help="Baseline WAN netem profile on spoke nodes to restore after each fault ('' if unshaped)")
     parser.add_argument("--users", type=int, default=6)
     parser.add_argument("--output", default="tests/benchmarks/results/live")
+    parser.add_argument("--config", default="ai-engine/configs/model_config.yaml",
+                        help="Model config of the detector under test (selects the model version)")
     parser.add_argument("--hub-context", default=None, help="Kubectl context for Hub cluster")
     parser.add_argument("--aws-context", default=None, help="Kubectl context for AWS Spoke cluster")
     parser.add_argument("--azure-context", default=None, help="Kubectl context for Azure Spoke cluster")
@@ -268,7 +270,8 @@ def main():
                                        stdout=traffic_log, stderr=subprocess.STDOUT)
             children.append(traffic)
             detector = subprocess.Popen([sys.executable, "ai-engine/inference/detector.py", "--interval",
-                                         str(args.interval), "--summary-out", str(output / "detector.json"), "--disable-telegram"],
+                                         str(args.interval), "--summary-out", str(output / "detector.json"), "--disable-telegram",
+                "--config", args.config],
                                         cwd=ROOT, env=env, stdout=detector_log, stderr=subprocess.STDOUT)
             children.append(detector)
             # Wait for actual inference, excluding Python imports and port-forward startup.

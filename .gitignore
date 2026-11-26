@@ -15,16 +15,16 @@ venv/
 ai-engine/data/raw/*.csv
 ai-engine/data/raw/*.parquet
 !ai-engine/data/raw/.gitkeep
-ai-engine/data/processed/*.npy
-ai-engine/data/processed/*.npz
+ai-engine/data/processed*/*.npy
+ai-engine/data/processed*/*.npz
 !ai-engine/data/processed/.gitkeep
-ai-engine/models/saved/*.pt
-ai-engine/models/saved/*.pth
-ai-engine/models/saved/*.onnx
-ai-engine/models/saved/*.joblib
-ai-engine/models/saved/*.pkl
+ai-engine/models/saved*/*.pt
+ai-engine/models/saved*/*.pth
+ai-engine/models/saved*/*.onnx
+ai-engine/models/saved*/*.joblib
+ai-engine/models/saved*/*.pkl
 # Online auto-calibration overlay written by detector.py at runtime (never edit trained baselines)
-ai-engine/models/saved/*.runtime.json
+ai-engine/models/saved*/*.runtime.json
 !ai-engine/models/saved/.gitkeep
 ai-engine/inference/*_summary.json
 ai-engine/inference/test_runs/
@@ -85,3 +85,9 @@ security/pki/ca/
 infra/ansible/playbooks/certs/
 .DS_Store
 Thumbs.db
+
+# Random-user test runs: bulky logs stay local (summaries, stats and detector.json are committed)
+experiments/raw/*_random-users_*/detector/*.log
+experiments/raw/*_random-users_*/system/port-forward.log
+experiments/raw/*_random-users_*/system/collector.log
+experiments/raw/*_random-users_*/workload/random_users.log

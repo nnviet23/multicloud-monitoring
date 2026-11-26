@@ -13,6 +13,7 @@
 # Optional env overrides (an empty value skips that stage):
 #   WAN_SCENARIOS="gcp_wan_delay azure_wan_delay aws_wan_delay"
 #   SERVICE_SCENARIOS="cpu db_lock memory_leak http_5xx webui_outage"
+#   DETECTOR_CONFIG=ai-engine/configs/model_config_v3.yaml  (model version under test)
 # memory_leak always runs >= 180s (see MIN_FAULT_SECONDS in run_service_faults.py).
 # ==============================================================================
 set -uo pipefail
@@ -24,6 +25,7 @@ SERVICE_SCENARIOS="${SERVICE_SCENARIOS-cpu db_lock memory_leak http_5xx webui_ou
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="experiments/raw/${RUN_ID}"
 PY="${PYTHON:-python3.12}"
+DETECTOR_CONFIG="${DETECTOR_CONFIG:-ai-engine/configs/model_config.yaml}"
 cd "${ROOT}" || exit 1
 if [[ -e "${OUT}" ]]; then
   echo "Refusing to overwrite existing run directory ${OUT}" >&2
@@ -32,17 +34,18 @@ fi
 mkdir -p "${OUT}/system"
 cp "$0" "${OUT}/system/run_command.sh"
 { git rev-parse HEAD; git status --porcelain; } > "${OUT}/system/git_commit.txt"
-sha256sum ai-engine/models/saved/*.pt ai-engine/models/saved/*.json > "${OUT}/system/model_sha256.txt"
+SAVE_DIR=$("${PY}" -c "import sys,yaml;print(yaml.safe_load(open(sys.argv[1]))['training']['save_dir'])" "${DETECTOR_CONFIG}")
+{ echo "# ${DETECTOR_CONFIG} -> ${SAVE_DIR}"; sha256sum "${SAVE_DIR}"/*.pt "${SAVE_DIR}"/*.json; } > "${OUT}/system/model_sha256.txt"
 ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 log() { echo "$(ts) $*" | tee -a "${OUT}/system/run.log"; }
 
 # Prometheus/Tempo port-forwards are spawned by the detector itself when absent.
-log "campaign ${RUN_ID} start users=${USERS} wan=[${WAN_SCENARIOS}] service=[${SERVICE_SCENARIOS}]"
+log "campaign ${RUN_ID} start config=${DETECTOR_CONFIG} users=${USERS} wan=[${WAN_SCENARIOS}] service=[${SERVICE_SCENARIOS}]"
 WAN_RC=skipped
 if [[ -n "${WAN_SCENARIOS}" ]]; then
   # shellcheck disable=SC2086
   OMP_NUM_THREADS=1 "${PY}" tests/chaos/run_live.py \
-    --scenarios ${WAN_SCENARIOS} \
+    --scenarios ${WAN_SCENARIOS} --config "${DETECTOR_CONFIG}" \
     --baseline 120 --fault 120 --recovery 150 --settle 30 --interval 10 --users "${USERS}" \
     --output "${OUT}/wan" > "${OUT}/system/wan_runner.log" 2>&1
   WAN_RC=$?
@@ -54,7 +57,7 @@ SERVICE_RC=skipped
 if [[ -n "${SERVICE_SCENARIOS}" ]]; then
   # shellcheck disable=SC2086
   OMP_NUM_THREADS=1 "${PY}" tests/chaos/run_service_faults.py \
-    --scenarios ${SERVICE_SCENARIOS} \
+    --scenarios ${SERVICE_SCENARIOS} --config "${DETECTOR_CONFIG}" \
     --fault 90 --recovery 150 --users "${USERS}" --interval 10 \
     --output "${OUT}/service" > "${OUT}/system/service_runner.log" 2>&1
   SERVICE_RC=$?
