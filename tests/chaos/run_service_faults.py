@@ -72,10 +72,17 @@ class Fault:
         "memory_leak": ("azure", "deploy/teastore-persistence"),
     }
 
+    # Lean client JVM: it runs inside the TeaStore container, whose main JVM sits close to the
+    # 512Mi limit; a default client JVM pushed the recommender over it (OOMKilled on "stop").
+    ATTACH_JVM_FLAGS = ("-Xmx16m", "-Xss256k", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1",
+                        "-XX:CICompilerCount=1", "-XX:ReservedCodeCacheSize=8m", "-XX:MaxMetaspaceSize=32m")
+    STOP_GRACE_S = 3
+
     def __init__(self, name, duration):
         self.name, self.duration = name, duration
         self.pid = self.connection = self.original_replicas = self.watchdog = self.process = None
         self.evidence = {}
+        self.agent_deadline = None
 
     def prepare(self):
         if self.name in self.JVM_TARGETS:
@@ -91,14 +98,16 @@ class Fault:
 
     def attach(self, action):
         cloud, deploy = self.JVM_TARGETS[self.name]
-        return command(kubectl(cloud, "exec", deploy, "--", "env", "-u", "JAVA_TOOL_OPTIONS", "java", "-Xmx32m", "--add-modules", "jdk.attach",
+        return command(kubectl(cloud, "exec", deploy, "--", "env", "-u", "JAVA_TOOL_OPTIONS", "java", *self.ATTACH_JVM_FLAGS, "--add-modules", "jdk.attach",
                                "-cp", "/tmp/ai-chaos", "FaultAgent", self.pid, "/tmp/ai-chaos/fault.jar", str(action)))
 
     def start(self):
         if self.name == "cpu":
             self.attach(self.duration)
+            self.agent_deadline = time.monotonic() + self.duration  # never earlier than the agent's own
         elif self.name == "memory_leak":
             self.attach(f"memory:{self.duration}")
+            self.agent_deadline = time.monotonic() + self.duration
             self.evidence = {"jvm_memory_agent_attached": True, "target": "azure:teastore-persistence"}
         elif self.name == "http_5xx":
             url = "http://localhost:8080/tools.descartes.teastore.webui/cartAction?addToCart=&productid=abc"
@@ -172,7 +181,13 @@ class Fault:
 
     def close(self):
         if self.name in self.JVM_TARGETS and self.pid:
-            self.attach("stop")
+            # The agent's worker ends itself at its deadline and releases pinned memory, so the
+            # extra attach (another JVM inside the container) is only needed when stopping early.
+            if self.agent_deadline is None or time.monotonic() < self.agent_deadline:
+                self.attach("stop")
+            else:
+                time.sleep(self.STOP_GRACE_S)  # let the worker finish its last tick and release memory
+                self.evidence["agent_stopped_at_own_deadline"] = True
         elif self.name == "db_lock" and self.connection:
             result = subprocess.run(sql_command(f"KILL {self.connection}"), capture_output=True, text=True, timeout=15)
             if result.returncode and "Unknown thread id" not in result.stderr:
