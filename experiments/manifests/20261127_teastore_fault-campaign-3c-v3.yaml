@@ -1,0 +1,56 @@
+schema_version: "1.0"
+experiment_id: "20261127_teastore_fault-campaign-3c-v3 (run01, run02, run03)"
+status: "valid" # run01: WAN part valid, service part aborted after cpu; run02: invalid (aborted after cpu); run03: valid
+purpose: "Live fault-injection test of model v3 on the main 3-cluster lab (detector started with --config ai-engine/configs/model_config_v3.yaml), to check live detection, RCA and the recovery phases that model-only replay cannot judge; compared with the same campaign under live v2 (20261127_teastore_fault-campaign-3c_run01 WAN and _run02 service)."
+started_at_utc: "2026-11-26T22:00:25Z"
+ended_at_utc: "2026-11-26T22:47:37Z"
+
+repository:
+  commit: "run01/run02: f50b10d; run03: 26eb7ec (runner fix below)"
+  branch: "AI"
+  dirty: true   # only the untracked raw dirs of the earlier runs (system/git_commit.txt)
+
+workload:
+  application: "TeaStore"
+  version_or_image_digest: "descartesresearch/teastore-*:1.4.1"
+  scenario: "fault campaign: WAN delay (aws, azure) + service faults (cpu, db_lock, memory_leak, http_5xx, webui_outage)"
+  entrypoint: "http://localhost:8080/tools.descartes.teastore.webui"
+  load_tool: "runner background traffic, 12 users"
+  duration_seconds: null
+  fault_injection: "tests/chaos/run_live.py (WAN, tc netem via mc-tc-helper:alpine3.20) and tests/chaos/run_service_faults.py"
+  anomaly_label: "per phase (fault phases = 1, baseline/recovery = 0)"
+
+environment:
+  clusters: ["hub-k3d", "aws-k3d", "azure-k3d"]
+  network_impairment: {rtt_ms: 10, jitter_ms: 2, packet_loss_percent: 0.1}
+  lab_events_during_run:
+    - "run01 service and run02: the client JVM of 'FaultAgent stop' OOMKilled the teastore-recommender container (main JVM ~468 of 512Mi at idle) right after the cpu phase; the runner aborted. Fixed in 26eb7ec (stop attach skipped when the fault ends at its own deadline; lean attach JVM flags). run03 ran clean, no restart."
+
+ai_model:
+  version: "v3"
+  config: "ai-engine/configs/model_config_v3.yaml (threshold 1.6)"
+  artifacts_sha256: "raw/<run>/system/model_sha256.txt"
+  detector_flags: "--disable-telegram (runner defaults)"
+
+artifacts:
+  raw:
+    - "experiments/raw/20261127_teastore_fault-campaign-3c-v3_run01/wan/{detector,events,report}.json"
+    - "experiments/raw/20261127_teastore_fault-campaign-3c-v3_run01/service/ (aborted after cpu)"
+    - "experiments/raw/20261127_teastore_fault-campaign-3c-v3_run02/service/ (aborted after cpu)"
+    - "experiments/raw/20261127_teastore_fault-campaign-3c-v3_run03/service/{detector,events,report}.json"
+  logs: ["system/*_runner.log, */detector.log, */traffic.log (local only, gitignored)"]
+
+results:
+  wan_run01:
+    aws_wan_delay: {alerts: "9/9 samples", model_alerts: 9, detection_s: 18.2, rca: "CROSS_CLOUD_WAN_DELAY aws->azure (T_WAN 213 ms)", runner_rca_check: "FAIL by design: 3 clusters give one link, so the side cannot be told"}
+    azure_wan_delay: {alerts: "9/9 samples", model_alerts: 9, detection_s: 17.1, rca: "CROSS_CLOUD_WAN_DELAY aws->azure (T_WAN 191 ms)", runner_rca_check: "FAIL by design"}
+    recovery_alerts: 0
+    v2_same_campaign: "aws 17.4 s, azure 16.3 s, 9/9 alerts each, 0 recovery alerts"
+  service_run03:
+    cpu: {passed: true, first_alert_s: 88.5, rca: "aws:teastore-recommender max_pod_cpu_pct", v2_first_alert_s: 78.7}
+    db_lock: {passed: true, first_alert_s: 23.0, rca: "DATABASE_BOTTLENECK persistence -> MariaDB (T_DB 350 ms)", v2_first_alert_s: 25.8}
+    memory_leak: {passed: true, first_alert_s: 72.4, rca: "azure:teastore-persistence gc_pause_rate", v2_first_alert_s: 65.1}
+    http_5xx: {passed: true, first_alert_s: 19.3, model_first_alert_s: 29.3, rca: "aws:teastore-webui error_rate_5xx", v2_first_alert_s: 22.5}
+    webui_outage: {passed: true, first_alert_s: 49.1, model_alerts: 0, rca: "end-to-end probe failure (no telemetry from a stopped service)", v2_first_alert_s: 42.3}
+    recovery_alerts: "0 in all 5 recovery phases (v2: 0)"
+  note: "first_alert_s = first detector cycle with verdict ALERT minus the phase start; one campaign per model, so differences of one 10 s cycle are within run-to-run noise"

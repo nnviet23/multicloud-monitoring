@@ -1,0 +1,3475 @@
+{
+  "total_samples": 16,
+  "healthy_count": 13,
+  "transient_spike_count": 1,
+  "alert_count": 2,
+  "likelihood_calibrated": true,
+  "discovered_entities": [
+    "aws:teastore-auth",
+    "aws:teastore-image",
+    "aws:teastore-recommender",
+    "aws:teastore-registry",
+    "aws:teastore-webui",
+    "azure:teastore-persistence"
+  ],
+  "records": [
+    {
+      "sample": 1,
+      "timestamp": "2026-11-26T22:12:59Z",
+      "entity_count": 6,
+      "qps": 5.96,
+      "webui_qps": 0.0,
+      "latency_p95_ms": 0.0,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 268.4,
+      "error_5xx": 0.0,
+      "worst_entity": "azure:teastore-persistence",
+      "alert_entity": "azure:teastore-persistence",
+      "model_sustained_entities": [],
+      "instant_mse": 0.11936,
+      "short_window_mse": 0.11936,
+      "likelihood_pct": 1.34,
+      "window_likelihood_pct": 1.34,
+      "likelihood_calibrated": true,
+      "verdict": "HEALTHY",
+      "model_alert": false,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": null,
+          "client_required": true,
+          "client": null
+        },
+        "aws:teastore-image": {
+          "server": null,
+          "client_required": true,
+          "client": null
+        },
+        "aws:teastore-recommender": {
+          "server": null,
+          "client_required": true,
+          "client": null
+        },
+        "aws:teastore-registry": {
+          "server": null,
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": null,
+          "client_required": true,
+          "client": null
+        },
+        "azure:teastore-persistence": {
+          "server": null,
+          "client_required": true,
+          "client": null
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 6,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.0719,
+        "aws:teastore-image": 0.05189,
+        "aws:teastore-recommender": 0.0276,
+        "aws:teastore-registry": 0.00043,
+        "aws:teastore-webui": 0.1057,
+        "azure:teastore-persistence": 0.11936
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 0.0,
+          "server_latency_p95": 0.0,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.854545,
+          "max_pod_ram_pct": 69.994188,
+          "ram_floor_2m_pct": 69.994188,
+          "gc_pause_rate": 0.001309
+        },
+        "aws:teastore-image": {
+          "qps": 0.0,
+          "server_latency_p95": 0.0,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.563636,
+          "max_pod_ram_pct": 69.662626,
+          "ram_floor_2m_pct": 69.662626,
+          "gc_pause_rate": 0.000909
+        },
+        "aws:teastore-recommender": {
+          "qps": 0.0,
+          "server_latency_p95": 0.0,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.836364,
+          "max_pod_ram_pct": 68.738857,
+          "ram_floor_2m_pct": 68.738857,
+          "gc_pause_rate": 0.001527
+        },
+        "aws:teastore-registry": {
+          "qps": 5.672727,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.309091,
+          "max_pod_ram_pct": 18.420678,
+          "ram_floor_2m_pct": 18.420678,
+          "gc_pause_rate": 0.0
+        },
+        "aws:teastore-webui": {
+          "qps": 0.0,
+          "server_latency_p95": 0.0,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.472727,
+          "max_pod_ram_pct": 70.261058,
+          "ram_floor_2m_pct": 70.261058,
+          "gc_pause_rate": 0.006091
+        },
+        "azure:teastore-persistence": {
+          "qps": 0.290909,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.02425,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.381818,
+          "max_pod_ram_pct": 75.3228,
+          "ram_floor_2m_pct": 75.3228,
+          "gc_pause_rate": 0.000218
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 1.17,
+        "aws:teastore-image": 1.1,
+        "aws:teastore-recommender": 1.03,
+        "aws:teastore-registry": 0.95,
+        "aws:teastore-webui": 1.28,
+        "azure:teastore-persistence": 1.34
+      }
+    },
+    {
+      "sample": 2,
+      "timestamp": "2026-11-26T22:13:09Z",
+      "entity_count": 6,
+      "qps": 9.45,
+      "webui_qps": 0.27,
+      "latency_p95_ms": 312.5,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 518.8,
+      "error_5xx": 0.0,
+      "worst_entity": "aws:teastore-webui",
+      "alert_entity": "aws:teastore-webui",
+      "model_sustained_entities": [],
+      "instant_mse": 0.0918,
+      "short_window_mse": 0.09875,
+      "likelihood_pct": 1.23,
+      "window_likelihood_pct": 1.26,
+      "likelihood_calibrated": true,
+      "verdict": "HEALTHY",
+      "model_alert": false,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": {
+            "value": 0.02833333333333332,
+            "observed_at": 1795731189.4532738,
+            "requests": 52.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731189.4532738,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-image": {
+          "server": null,
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731189.4532738,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-recommender": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731189.4532738,
+            "requests": 17.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731189.4532738,
+            "requests": 12.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-registry": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731189.4532738,
+            "requests": 57.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": {
+            "value": 0.3125,
+            "observed_at": 1795731189.4532738,
+            "requests": 15.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731189.4532738,
+            "requests": 20.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "azure:teastore-persistence": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731189.4532738,
+            "requests": 119.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.02425,
+            "observed_at": 1795731189.4532738,
+            "requests": 4.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 3,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.0751,
+        "aws:teastore-image": 0.05468,
+        "aws:teastore-recommender": 0.0275,
+        "aws:teastore-registry": 0.00042,
+        "aws:teastore-webui": 0.0918,
+        "azure:teastore-persistence": 0.08399
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 0.945455,
+          "server_latency_p95": 0.028333,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.836364,
+          "max_pod_ram_pct": 81.700004,
+          "ram_floor_2m_pct": 69.994188,
+          "gc_pause_rate": 0.000945
+        },
+        "aws:teastore-image": {
+          "qps": 0.0,
+          "server_latency_p95": 0.0,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.545455,
+          "max_pod_ram_pct": 79.068229,
+          "ram_floor_2m_pct": 69.662626,
+          "gc_pause_rate": 0.000909
+        },
+        "aws:teastore-recommender": {
+          "qps": 0.309091,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.854545,
+          "max_pod_ram_pct": 83.35769,
+          "ram_floor_2m_pct": 68.738857,
+          "gc_pause_rate": 0.001527
+        },
+        "aws:teastore-registry": {
+          "qps": 5.763636,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.345455,
+          "max_pod_ram_pct": 19.389889,
+          "ram_floor_2m_pct": 18.420678,
+          "gc_pause_rate": 0.0
+        },
+        "aws:teastore-webui": {
+          "qps": 0.272727,
+          "server_latency_p95": 0.3125,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.581818,
+          "max_pod_ram_pct": 75.998584,
+          "ram_floor_2m_pct": 70.261058,
+          "gc_pause_rate": 0.006127
+        },
+        "azure:teastore-persistence": {
+          "qps": 2.163636,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.02425,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.545455,
+          "max_pod_ram_pct": 60.902757,
+          "ram_floor_2m_pct": 60.902757,
+          "gc_pause_rate": 0.000618
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 1.17,
+        "aws:teastore-image": 1.11,
+        "aws:teastore-recommender": 1.03,
+        "aws:teastore-registry": 0.95,
+        "aws:teastore-webui": 1.23,
+        "azure:teastore-persistence": 1.21
+      }
+    },
+    {
+      "sample": 3,
+      "timestamp": "2026-11-26T22:13:19Z",
+      "entity_count": 6,
+      "qps": 21.96,
+      "webui_qps": 1.45,
+      "latency_p95_ms": 445.83,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 269.8,
+      "error_5xx": 0.0,
+      "worst_entity": "aws:teastore-webui",
+      "alert_entity": "aws:teastore-webui",
+      "model_sustained_entities": [],
+      "instant_mse": 0.0687,
+      "short_window_mse": 0.08873,
+      "likelihood_pct": 1.16,
+      "window_likelihood_pct": 1.22,
+      "likelihood_calibrated": true,
+      "verdict": "HEALTHY",
+      "model_alert": false,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": {
+            "value": 0.01674999999999999,
+            "observed_at": 1795731199.453436,
+            "requests": 66.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731199.453436,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-image": {
+          "server": {
+            "value": 0.004750000000000001,
+            "observed_at": 1795731199.453436,
+            "requests": 142.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731199.453436,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-recommender": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731199.453436,
+            "requests": 35.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731199.453436,
+            "requests": 12.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-registry": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731199.453436,
+            "requests": 67.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": {
+            "value": 0.4458333333333333,
+            "observed_at": 1795731199.453436,
+            "requests": 65.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731199.453436,
+            "requests": 30.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "azure:teastore-persistence": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731199.453436,
+            "requests": 365.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.02425,
+            "observed_at": 1795731199.453436,
+            "requests": 4.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 3,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.05151,
+        "aws:teastore-image": 0.05226,
+        "aws:teastore-recommender": 0.02719,
+        "aws:teastore-registry": 0.00042,
+        "aws:teastore-webui": 0.0687,
+        "azure:teastore-persistence": 0.06227
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 2.145455,
+          "server_latency_p95": 0.01675,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.272727,
+          "max_pod_ram_pct": 39.597057,
+          "ram_floor_2m_pct": 39.597057,
+          "gc_pause_rate": 0.004782
+        },
+        "aws:teastore-image": {
+          "qps": 2.581818,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.745455,
+          "max_pod_ram_pct": 77.258408,
+          "ram_floor_2m_pct": 69.662626,
+          "gc_pause_rate": 0.000945
+        },
+        "aws:teastore-recommender": {
+          "qps": 0.945455,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.909091,
+          "max_pod_ram_pct": 77.324737,
+          "ram_floor_2m_pct": 68.738857,
+          "gc_pause_rate": 0.001636
+        },
+        "aws:teastore-registry": {
+          "qps": 6.036364,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.327273,
+          "max_pod_ram_pct": 20.523719,
+          "ram_floor_2m_pct": 18.420678,
+          "gc_pause_rate": 0.0
+        },
+        "aws:teastore-webui": {
+          "qps": 1.454545,
+          "server_latency_p95": 0.445833,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 2.218182,
+          "max_pod_ram_pct": 68.512242,
+          "ram_floor_2m_pct": 68.512242,
+          "gc_pause_rate": 0.006473
+        },
+        "azure:teastore-persistence": {
+          "qps": 8.8,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.02425,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.909091,
+          "max_pod_ram_pct": 81.047376,
+          "ram_floor_2m_pct": 60.902757,
+          "gc_pause_rate": 0.000618
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 1.1,
+        "aws:teastore-image": 1.1,
+        "aws:teastore-recommender": 1.03,
+        "aws:teastore-registry": 0.95,
+        "aws:teastore-webui": 1.16,
+        "azure:teastore-persistence": 1.13
+      }
+    },
+    {
+      "sample": 4,
+      "timestamp": "2026-11-26T22:13:29Z",
+      "entity_count": 6,
+      "qps": 32.87,
+      "webui_qps": 2.84,
+      "latency_p95_ms": 450.0,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 270.9,
+      "error_5xx": 0.0,
+      "worst_entity": "aws:teastore-webui",
+      "alert_entity": "aws:teastore-webui",
+      "model_sustained_entities": [],
+      "instant_mse": 0.05269,
+      "short_window_mse": 0.07106,
+      "likelihood_pct": 1.1,
+      "window_likelihood_pct": 1.16,
+      "likelihood_calibrated": true,
+      "verdict": "HEALTHY",
+      "model_alert": false,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": {
+            "value": 0.019449999999999995,
+            "observed_at": 1795731209.4583592,
+            "requests": 74.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731209.4583592,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-image": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731209.4583592,
+            "requests": 128.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731209.4583592,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-recommender": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731209.4583592,
+            "requests": 32.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731209.4583592,
+            "requests": 12.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-registry": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731209.4583592,
+            "requests": 57.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": {
+            "value": 0.45000000000000007,
+            "observed_at": 1795731209.4583592,
+            "requests": 76.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731209.4583592,
+            "requests": 30.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "azure:teastore-persistence": {
+          "server": {
+            "value": 0.004766725352112676,
+            "observed_at": 1795731209.4583592,
+            "requests": 285.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.02425,
+            "observed_at": 1795731209.4583592,
+            "requests": 4.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 4,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.03533,
+        "aws:teastore-image": 0.03696,
+        "aws:teastore-recommender": 0.02642,
+        "aws:teastore-registry": 0.00042,
+        "aws:teastore-webui": 0.05269,
+        "azure:teastore-persistence": 0.05009
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 3.490909,
+          "server_latency_p95": 0.01945,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.290909,
+          "max_pod_ram_pct": 52.127032,
+          "ram_floor_2m_pct": 39.597057,
+          "gc_pause_rate": 0.004345
+        },
+        "aws:teastore-image": {
+          "qps": 4.909091,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.254545,
+          "max_pod_ram_pct": 38.969007,
+          "ram_floor_2m_pct": 38.969007,
+          "gc_pause_rate": 0.004418
+        },
+        "aws:teastore-recommender": {
+          "qps": 1.527273,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.036364,
+          "max_pod_ram_pct": 71.232499,
+          "ram_floor_2m_pct": 68.738857,
+          "gc_pause_rate": 0.002127
+        },
+        "aws:teastore-registry": {
+          "qps": 6.127273,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.345455,
+          "max_pod_ram_pct": 21.513169,
+          "ram_floor_2m_pct": 18.420678,
+          "gc_pause_rate": 0.0
+        },
+        "aws:teastore-webui": {
+          "qps": 2.836364,
+          "server_latency_p95": 0.45,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 2.781818,
+          "max_pod_ram_pct": 81.665138,
+          "ram_floor_2m_pct": 68.512242,
+          "gc_pause_rate": 0.006327
+        },
+        "azure:teastore-persistence": {
+          "qps": 13.981818,
+          "server_latency_p95": 0.004767,
+          "client_latency_p95": 0.02425,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.2,
+          "max_pod_ram_pct": 71.618188,
+          "ram_floor_2m_pct": 60.902757,
+          "gc_pause_rate": 0.000564
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 1.05,
+        "aws:teastore-image": 1.05,
+        "aws:teastore-recommender": 1.02,
+        "aws:teastore-registry": 0.95,
+        "aws:teastore-webui": 1.1,
+        "azure:teastore-persistence": 1.1
+      }
+    },
+    {
+      "sample": 5,
+      "timestamp": "2026-11-26T22:13:39Z",
+      "entity_count": 6,
+      "qps": 44.65,
+      "webui_qps": 4.13,
+      "latency_p95_ms": 447.79,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 279.1,
+      "error_5xx": 0.0,
+      "worst_entity": "aws:teastore-webui",
+      "alert_entity": "aws:teastore-webui",
+      "model_sustained_entities": [],
+      "instant_mse": 0.04041,
+      "short_window_mse": 0.05394,
+      "likelihood_pct": 1.07,
+      "window_likelihood_pct": 1.11,
+      "likelihood_calibrated": true,
+      "verdict": "HEALTHY",
+      "model_alert": false,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": {
+            "value": 0.018531249999999996,
+            "observed_at": 1795731219.45553,
+            "requests": 69.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731219.45553,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-image": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731219.45553,
+            "requests": 135.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731219.45553,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-recommender": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731219.45553,
+            "requests": 33.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731219.45553,
+            "requests": 12.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-registry": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731219.45553,
+            "requests": 62.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": {
+            "value": 0.4477941176470589,
+            "observed_at": 1795731219.45553,
+            "requests": 71.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731219.45553,
+            "requests": 25.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "azure:teastore-persistence": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731219.45553,
+            "requests": 330.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.02425,
+            "observed_at": 1795731219.45553,
+            "requests": 4.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 7,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.02964,
+        "aws:teastore-image": 0.02891,
+        "aws:teastore-recommender": 0.02414,
+        "aws:teastore-registry": 0.00409,
+        "aws:teastore-webui": 0.04041,
+        "azure:teastore-persistence": 0.03811
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 4.745455,
+          "server_latency_p95": 0.018531,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.4,
+          "max_pod_ram_pct": 43.704135,
+          "ram_floor_2m_pct": 39.597057,
+          "gc_pause_rate": 0.004636
+        },
+        "aws:teastore-image": {
+          "qps": 7.363636,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.418182,
+          "max_pod_ram_pct": 58.528169,
+          "ram_floor_2m_pct": 38.969007,
+          "gc_pause_rate": 0.004418
+        },
+        "aws:teastore-recommender": {
+          "qps": 2.127273,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.018182,
+          "max_pod_ram_pct": 86.482945,
+          "ram_floor_2m_pct": 68.738857,
+          "gc_pause_rate": 0.001655
+        },
+        "aws:teastore-registry": {
+          "qps": 6.309091,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.345455,
+          "max_pod_ram_pct": 12.245974,
+          "ram_floor_2m_pct": 12.245974,
+          "gc_pause_rate": 3.6e-05
+        },
+        "aws:teastore-webui": {
+          "qps": 4.127273,
+          "server_latency_p95": 0.447794,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 3.4,
+          "max_pod_ram_pct": 65.705805,
+          "ram_floor_2m_pct": 65.705805,
+          "gc_pause_rate": 0.005
+        },
+        "azure:teastore-persistence": {
+          "qps": 19.981818,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.02425,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.545455,
+          "max_pod_ram_pct": 62.216649,
+          "ram_floor_2m_pct": 60.902757,
+          "gc_pause_rate": 0.000709
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 1.03,
+        "aws:teastore-image": 1.03,
+        "aws:teastore-recommender": 1.02,
+        "aws:teastore-registry": 0.95,
+        "aws:teastore-webui": 1.07,
+        "azure:teastore-persistence": 1.06
+      }
+    },
+    {
+      "sample": 6,
+      "timestamp": "2026-11-26T22:13:49Z",
+      "entity_count": 6,
+      "qps": 55.65,
+      "webui_qps": 5.47,
+      "latency_p95_ms": 415.91,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 295.3,
+      "error_5xx": 0.0,
+      "worst_entity": "azure:teastore-persistence",
+      "alert_entity": "azure:teastore-persistence",
+      "model_sustained_entities": [],
+      "instant_mse": 0.03233,
+      "short_window_mse": 0.04017,
+      "likelihood_pct": 1.04,
+      "window_likelihood_pct": 1.06,
+      "likelihood_calibrated": true,
+      "verdict": "HEALTHY",
+      "model_alert": false,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": {
+            "value": 0.019449999999999995,
+            "observed_at": 1795731229.4548686,
+            "requests": 74.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731229.4548686,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-image": {
+          "server": {
+            "value": 0.0047857142857142855,
+            "observed_at": 1795731229.4548686,
+            "requests": 134.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731229.4548686,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-recommender": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731229.4548686,
+            "requests": 31.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731229.4548686,
+            "requests": 12.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-registry": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731229.4548686,
+            "requests": 62.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": {
+            "value": 0.41590909090909084,
+            "observed_at": 1795731229.4548686,
+            "requests": 74.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731229.4548686,
+            "requests": 40.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "azure:teastore-persistence": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731229.4548686,
+            "requests": 282.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.02425,
+            "observed_at": 1795731229.4548686,
+            "requests": 4.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 8,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.02438,
+        "aws:teastore-image": 0.02766,
+        "aws:teastore-recommender": 0.0165,
+        "aws:teastore-registry": 0.00371,
+        "aws:teastore-webui": 0.0316,
+        "azure:teastore-persistence": 0.03233
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 6.090909,
+          "server_latency_p95": 0.01945,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.490909,
+          "max_pod_ram_pct": 56.525373,
+          "ram_floor_2m_pct": 39.597057,
+          "gc_pause_rate": 0.004636
+        },
+        "aws:teastore-image": {
+          "qps": 9.8,
+          "server_latency_p95": 0.004786,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.563636,
+          "max_pod_ram_pct": 55.746721,
+          "ram_floor_2m_pct": 38.969007,
+          "gc_pause_rate": 0.004127
+        },
+        "aws:teastore-recommender": {
+          "qps": 2.690909,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.436364,
+          "max_pod_ram_pct": 48.549825,
+          "ram_floor_2m_pct": 48.549825,
+          "gc_pause_rate": 0.005
+        },
+        "aws:teastore-registry": {
+          "qps": 6.490909,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.363636,
+          "max_pod_ram_pct": 13.338105,
+          "ram_floor_2m_pct": 12.245974,
+          "gc_pause_rate": 3.6e-05
+        },
+        "aws:teastore-webui": {
+          "qps": 5.472727,
+          "server_latency_p95": 0.415909,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 3.654545,
+          "max_pod_ram_pct": 87.498183,
+          "ram_floor_2m_pct": 65.705805,
+          "gc_pause_rate": 0.003255
+        },
+        "azure:teastore-persistence": {
+          "qps": 25.109091,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.02425,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.854545,
+          "max_pod_ram_pct": 79.684195,
+          "ram_floor_2m_pct": 60.902757,
+          "gc_pause_rate": 0.000709
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 1.02,
+        "aws:teastore-image": 1.03,
+        "aws:teastore-recommender": 0.99,
+        "aws:teastore-registry": 0.96,
+        "aws:teastore-webui": 1.04,
+        "azure:teastore-persistence": 1.04
+      }
+    },
+    {
+      "sample": 7,
+      "timestamp": "2026-11-26T22:13:59Z",
+      "entity_count": 6,
+      "qps": 67.58,
+      "webui_qps": 6.53,
+      "latency_p95_ms": 423.96,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 282.0,
+      "error_5xx": 0.0,
+      "worst_entity": "azure:teastore-persistence",
+      "alert_entity": "azure:teastore-persistence",
+      "model_sustained_entities": [],
+      "instant_mse": 0.03522,
+      "short_window_mse": 0.03522,
+      "likelihood_pct": 1.05,
+      "window_likelihood_pct": 1.05,
+      "likelihood_calibrated": true,
+      "verdict": "HEALTHY",
+      "model_alert": false,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": {
+            "value": 0.018916666666666658,
+            "observed_at": 1795731239.454449,
+            "requests": 73.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731239.454449,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-image": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731239.454449,
+            "requests": 138.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731239.454449,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-recommender": {
+          "server": {
+            "value": 0.004893939393939393,
+            "observed_at": 1795731239.454449,
+            "requests": 34.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731239.454449,
+            "requests": 12.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-registry": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731239.454449,
+            "requests": 57.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": {
+            "value": 0.4239583333333332,
+            "observed_at": 1795731239.454449,
+            "requests": 73.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731239.454449,
+            "requests": 25.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "azure:teastore-persistence": {
+          "server": {
+            "value": 0.004763688760806916,
+            "observed_at": 1795731239.454449,
+            "requests": 348.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.045,
+            "observed_at": 1795731239.454449,
+            "requests": 4.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 6,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.02054,
+        "aws:teastore-image": 0.02931,
+        "aws:teastore-recommender": 0.0142,
+        "aws:teastore-registry": 0.00232,
+        "aws:teastore-webui": 0.0224,
+        "azure:teastore-persistence": 0.03522
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 7.418182,
+          "server_latency_p95": 0.018917,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.581818,
+          "max_pod_ram_pct": 46.692938,
+          "ram_floor_2m_pct": 39.597057,
+          "gc_pause_rate": 0.004491
+        },
+        "aws:teastore-image": {
+          "qps": 12.309091,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 2.109091,
+          "max_pod_ram_pct": 50.260737,
+          "ram_floor_2m_pct": 38.969007,
+          "gc_pause_rate": 0.004309
+        },
+        "aws:teastore-recommender": {
+          "qps": 3.309091,
+          "server_latency_p95": 0.004894,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.472727,
+          "max_pod_ram_pct": 43.632677,
+          "ram_floor_2m_pct": 43.632677,
+          "gc_pause_rate": 0.005
+        },
+        "aws:teastore-registry": {
+          "qps": 6.581818,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.381818,
+          "max_pod_ram_pct": 14.273167,
+          "ram_floor_2m_pct": 12.245974,
+          "gc_pause_rate": 3.6e-05
+        },
+        "aws:teastore-webui": {
+          "qps": 6.527273,
+          "server_latency_p95": 0.423958,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 4.090909,
+          "max_pod_ram_pct": 67.993941,
+          "ram_floor_2m_pct": 65.705805,
+          "gc_pause_rate": 0.003509
+        },
+        "azure:teastore-persistence": {
+          "qps": 31.436364,
+          "server_latency_p95": 0.004764,
+          "client_latency_p95": 0.045,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 2.254545,
+          "max_pod_ram_pct": 73.014323,
+          "ram_floor_2m_pct": 60.902757,
+          "gc_pause_rate": 0.000855
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 1.01,
+        "aws:teastore-image": 1.03,
+        "aws:teastore-recommender": 0.99,
+        "aws:teastore-registry": 0.95,
+        "aws:teastore-webui": 1.01,
+        "azure:teastore-persistence": 1.05
+      }
+    },
+    {
+      "sample": 8,
+      "timestamp": "2026-11-26T22:14:09Z",
+      "entity_count": 6,
+      "qps": 72.8,
+      "webui_qps": 6.65,
+      "latency_p95_ms": 462.5,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 265.3,
+      "error_5xx": 0.0,
+      "worst_entity": "aws:teastore-webui",
+      "alert_entity": "aws:teastore-webui",
+      "model_sustained_entities": [],
+      "instant_mse": 0.03132,
+      "short_window_mse": 0.02844,
+      "likelihood_pct": 1.03,
+      "window_likelihood_pct": 1.03,
+      "likelihood_calibrated": true,
+      "verdict": "HEALTHY",
+      "model_alert": false,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": {
+            "value": 0.00490079365079365,
+            "observed_at": 1795731249.456296,
+            "requests": 65.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731249.456296,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-image": {
+          "server": {
+            "value": 0.004783928571428571,
+            "observed_at": 1795731249.456296,
+            "requests": 141.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731249.456296,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-recommender": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731249.456296,
+            "requests": 31.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731249.456296,
+            "requests": 12.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-registry": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731249.456296,
+            "requests": 67.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": {
+            "value": 0.4624999999999999,
+            "observed_at": 1795731249.456296,
+            "requests": 72.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731249.456296,
+            "requests": 30.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "azure:teastore-persistence": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731249.456296,
+            "requests": 363.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.02425,
+            "observed_at": 1795731249.456296,
+            "requests": 4.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 3,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.01469,
+        "aws:teastore-image": 0.02524,
+        "aws:teastore-recommender": 0.01025,
+        "aws:teastore-registry": 0.00138,
+        "aws:teastore-webui": 0.03132,
+        "azure:teastore-persistence": 0.02726
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 7.654545,
+          "server_latency_p95": 0.004901,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.581818,
+          "max_pod_ram_pct": 58.861536,
+          "ram_floor_2m_pct": 39.597057,
+          "gc_pause_rate": 0.004491
+        },
+        "aws:teastore-image": {
+          "qps": 12.290909,
+          "server_latency_p95": 0.004784,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 2.127273,
+          "max_pod_ram_pct": 44.709806,
+          "ram_floor_2m_pct": 38.969007,
+          "gc_pause_rate": 0.004091
+        },
+        "aws:teastore-recommender": {
+          "qps": 3.563636,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.490909,
+          "max_pod_ram_pct": 58.953155,
+          "ram_floor_2m_pct": 43.632677,
+          "gc_pause_rate": 0.005
+        },
+        "aws:teastore-registry": {
+          "qps": 6.763636,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.381818,
+          "max_pod_ram_pct": 15.408208,
+          "ram_floor_2m_pct": 12.245974,
+          "gc_pause_rate": 3.6e-05
+        },
+        "aws:teastore-webui": {
+          "qps": 6.654545,
+          "server_latency_p95": 0.4625,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 4.018182,
+          "max_pod_ram_pct": 86.855313,
+          "ram_floor_2m_pct": 65.705805,
+          "gc_pause_rate": 0.002909
+        },
+        "azure:teastore-persistence": {
+          "qps": 35.872727,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.02425,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 2.454545,
+          "max_pod_ram_pct": 65.62569,
+          "ram_floor_2m_pct": 60.902757,
+          "gc_pause_rate": 0.000582
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 0.99,
+        "aws:teastore-image": 1.02,
+        "aws:teastore-recommender": 0.98,
+        "aws:teastore-registry": 0.95,
+        "aws:teastore-webui": 1.03,
+        "azure:teastore-persistence": 1.03
+      }
+    },
+    {
+      "sample": 9,
+      "timestamp": "2026-11-26T22:14:19Z",
+      "entity_count": 6,
+      "qps": 71.45,
+      "webui_qps": 6.47,
+      "latency_p95_ms": 448.44,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 272.6,
+      "error_5xx": 0.0,
+      "worst_entity": "azure:teastore-persistence",
+      "alert_entity": "azure:teastore-persistence",
+      "model_sustained_entities": [],
+      "instant_mse": 0.02952,
+      "short_window_mse": 0.03067,
+      "likelihood_pct": 1.03,
+      "window_likelihood_pct": 1.04,
+      "likelihood_calibrated": true,
+      "verdict": "HEALTHY",
+      "model_alert": false,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": {
+            "value": 0.015549999999999984,
+            "observed_at": 1795731259.4553947,
+            "requests": 63.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731259.4553947,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-image": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731259.4553947,
+            "requests": 128.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731259.4553947,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-recommender": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731259.4553947,
+            "requests": 30.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731259.4553947,
+            "requests": 12.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-registry": {
+          "server": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731259.4553947,
+            "requests": 72.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": {
+            "value": 0.44843749999999993,
+            "observed_at": 1795731259.4553947,
+            "requests": 66.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731259.4553947,
+            "requests": 40.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "azure:teastore-persistence": {
+          "server": {
+            "value": 0.004750000000000001,
+            "observed_at": 1795731259.4553947,
+            "requests": 304.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.02425,
+            "observed_at": 1795731259.4553947,
+            "requests": 4.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 10,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.00964,
+        "aws:teastore-image": 0.01588,
+        "aws:teastore-recommender": 0.01357,
+        "aws:teastore-registry": 0.00086,
+        "aws:teastore-webui": 0.02531,
+        "azure:teastore-persistence": 0.02952
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 7.6,
+          "server_latency_p95": 0.01555,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.218182,
+          "max_pod_ram_pct": 48.752943,
+          "ram_floor_2m_pct": 39.597057,
+          "gc_pause_rate": 0.001055
+        },
+        "aws:teastore-image": {
+          "qps": 12.290909,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.8,
+          "max_pod_ram_pct": 39.133749,
+          "ram_floor_2m_pct": 38.969007,
+          "gc_pause_rate": 0.000818
+        },
+        "aws:teastore-recommender": {
+          "qps": 3.472727,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 14.272727,
+          "max_pod_ram_pct": 52.894353,
+          "ram_floor_2m_pct": 43.632677,
+          "gc_pause_rate": 0.005
+        },
+        "aws:teastore-registry": {
+          "qps": 6.854545,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.381818,
+          "max_pod_ram_pct": 16.643239,
+          "ram_floor_2m_pct": 12.245974,
+          "gc_pause_rate": 3.6e-05
+        },
+        "aws:teastore-webui": {
+          "qps": 6.472727,
+          "server_latency_p95": 0.448437,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 4.109091,
+          "max_pod_ram_pct": 88.919978,
+          "ram_floor_2m_pct": 65.705805,
+          "gc_pause_rate": 0.003255
+        },
+        "azure:teastore-persistence": {
+          "qps": 34.763636,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.02425,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 2.381818,
+          "max_pod_ram_pct": 83.542682,
+          "ram_floor_2m_pct": 60.902757,
+          "gc_pause_rate": 0.000582
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 0.97,
+        "aws:teastore-image": 0.99,
+        "aws:teastore-recommender": 0.98,
+        "aws:teastore-registry": 0.95,
+        "aws:teastore-webui": 1.02,
+        "azure:teastore-persistence": 1.03
+      }
+    },
+    {
+      "sample": 10,
+      "timestamp": "2026-11-26T22:14:29Z",
+      "entity_count": 6,
+      "qps": 72.05,
+      "webui_qps": 6.49,
+      "latency_p95_ms": 457.14,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 276.3,
+      "error_5xx": 0.0,
+      "worst_entity": "aws:teastore-recommender",
+      "alert_entity": "azure:teastore-persistence",
+      "model_sustained_entities": [],
+      "instant_mse": 0.03164,
+      "short_window_mse": 0.02717,
+      "likelihood_pct": 1.02,
+      "window_likelihood_pct": 1.03,
+      "likelihood_calibrated": true,
+      "verdict": "HEALTHY",
+      "model_alert": false,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": {
+            "value": 0.015099999999999988,
+            "observed_at": 1795731269.4568315,
+            "requests": 66.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731269.4568315,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-image": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731269.4568315,
+            "requests": 128.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731269.4568315,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-recommender": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731269.4568315,
+            "requests": 27.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731269.4568315,
+            "requests": 12.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-registry": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731269.4568315,
+            "requests": 67.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": {
+            "value": 0.4571428571428571,
+            "observed_at": 1795731269.4568315,
+            "requests": 72.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731269.4568315,
+            "requests": 35.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "azure:teastore-persistence": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731269.4568315,
+            "requests": 327.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.02425,
+            "observed_at": 1795731269.4568315,
+            "requests": 4.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 11,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.00848,
+        "aws:teastore-image": 0.01047,
+        "aws:teastore-recommender": 0.03164,
+        "aws:teastore-registry": 0.00073,
+        "aws:teastore-webui": 0.02219,
+        "azure:teastore-persistence": 0.02473
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 7.454545,
+          "server_latency_p95": 0.0151,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.218182,
+          "max_pod_ram_pct": 61.062875,
+          "ram_floor_2m_pct": 39.597057,
+          "gc_pause_rate": 0.001055
+        },
+        "aws:teastore-image": {
+          "qps": 12.163636,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.8,
+          "max_pod_ram_pct": 57.434152,
+          "ram_floor_2m_pct": 38.969007,
+          "gc_pause_rate": 0.000818
+        },
+        "aws:teastore-recommender": {
+          "qps": 3.381818,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 32.418182,
+          "max_pod_ram_pct": 68.093611,
+          "ram_floor_2m_pct": 43.632677,
+          "gc_pause_rate": 0.0046
+        },
+        "aws:teastore-registry": {
+          "qps": 7.036364,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.4,
+          "max_pod_ram_pct": 17.792596,
+          "ram_floor_2m_pct": 12.245974,
+          "gc_pause_rate": 3.6e-05
+        },
+        "aws:teastore-webui": {
+          "qps": 6.490909,
+          "server_latency_p95": 0.457143,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 4.581818,
+          "max_pod_ram_pct": 62.011731,
+          "ram_floor_2m_pct": 62.011731,
+          "gc_pause_rate": 0.005
+        },
+        "azure:teastore-persistence": {
+          "qps": 35.527273,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.02425,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 2.436364,
+          "max_pod_ram_pct": 74.852348,
+          "ram_floor_2m_pct": 60.902757,
+          "gc_pause_rate": 0.000545
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 0.97,
+        "aws:teastore-image": 0.98,
+        "aws:teastore-recommender": 1.0,
+        "aws:teastore-registry": 0.95,
+        "aws:teastore-webui": 1.01,
+        "azure:teastore-persistence": 1.02
+      }
+    },
+    {
+      "sample": 11,
+      "timestamp": "2026-11-26T22:14:39Z",
+      "entity_count": 6,
+      "qps": 71.76,
+      "webui_qps": 6.42,
+      "latency_p95_ms": 420.45,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 266.5,
+      "error_5xx": 0.0,
+      "worst_entity": "aws:teastore-recommender",
+      "alert_entity": "aws:teastore-recommender",
+      "model_sustained_entities": [],
+      "instant_mse": 0.31258,
+      "short_window_mse": 0.11926,
+      "likelihood_pct": 1.34,
+      "window_likelihood_pct": 1.34,
+      "likelihood_calibrated": true,
+      "verdict": "HEALTHY",
+      "model_alert": false,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": {
+            "value": 0.01224999999999998,
+            "observed_at": 1795731279.456544,
+            "requests": 68.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731279.456544,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-image": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731279.456544,
+            "requests": 131.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731279.456544,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-recommender": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731279.456544,
+            "requests": 27.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731279.456544,
+            "requests": 12.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-registry": {
+          "server": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731279.456544,
+            "requests": 77.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": {
+            "value": 0.4204545454545454,
+            "observed_at": 1795731279.456544,
+            "requests": 70.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731279.456544,
+            "requests": 40.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "azure:teastore-persistence": {
+          "server": {
+            "value": 0.004765224358974359,
+            "observed_at": 1795731279.456544,
+            "requests": 313.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.02425,
+            "observed_at": 1795731279.456544,
+            "requests": 4.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 10,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.00861,
+        "aws:teastore-image": 0.01015,
+        "aws:teastore-recommender": 0.31258,
+        "aws:teastore-registry": 0.00076,
+        "aws:teastore-webui": 0.01925,
+        "azure:teastore-persistence": 0.0221
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 7.436364,
+          "server_latency_p95": 0.01225,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.381818,
+          "max_pod_ram_pct": 50.822178,
+          "ram_floor_2m_pct": 39.597057,
+          "gc_pause_rate": 0.001164
+        },
+        "aws:teastore-image": {
+          "qps": 12.109091,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.8,
+          "max_pod_ram_pct": 52.082026,
+          "ram_floor_2m_pct": 38.969007,
+          "gc_pause_rate": 0.000836
+        },
+        "aws:teastore-recommender": {
+          "qps": 3.272727,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 50.581818,
+          "max_pod_ram_pct": 61.65113,
+          "ram_floor_2m_pct": 43.632677,
+          "gc_pause_rate": 0.005
+        },
+        "aws:teastore-registry": {
+          "qps": 7.309091,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.4,
+          "max_pod_ram_pct": 19.056976,
+          "ram_floor_2m_pct": 12.245974,
+          "gc_pause_rate": 0.0
+        },
+        "aws:teastore-webui": {
+          "qps": 6.418182,
+          "server_latency_p95": 0.420455,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 4.545455,
+          "max_pod_ram_pct": 59.085081,
+          "ram_floor_2m_pct": 59.085081,
+          "gc_pause_rate": 0.005
+        },
+        "azure:teastore-persistence": {
+          "qps": 35.218182,
+          "server_latency_p95": 0.004765,
+          "client_latency_p95": 0.02425,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 2.418182,
+          "max_pod_ram_pct": 65.926201,
+          "ram_floor_2m_pct": 60.902757,
+          "gc_pause_rate": 0.000545
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 0.97,
+        "aws:teastore-image": 0.98,
+        "aws:teastore-recommender": 1.34,
+        "aws:teastore-registry": 0.95,
+        "aws:teastore-webui": 1.0,
+        "azure:teastore-persistence": 1.01
+      }
+    },
+    {
+      "sample": 12,
+      "timestamp": "2026-11-26T22:14:49Z",
+      "entity_count": 6,
+      "qps": 72.36,
+      "webui_qps": 6.35,
+      "latency_p95_ms": 449.26,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 274.0,
+      "error_5xx": 0.0,
+      "worst_entity": "aws:teastore-recommender",
+      "alert_entity": "aws:teastore-recommender",
+      "model_sustained_entities": [],
+      "instant_mse": 0.64381,
+      "short_window_mse": 0.32934,
+      "likelihood_pct": 2.43,
+      "window_likelihood_pct": 2.43,
+      "likelihood_calibrated": true,
+      "verdict": "HEALTHY",
+      "model_alert": false,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": {
+            "value": 0.01890625,
+            "observed_at": 1795731289.4550264,
+            "requests": 65.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731289.4550264,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-image": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731289.4550264,
+            "requests": 128.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731289.4550264,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-recommender": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731289.4550264,
+            "requests": 30.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731289.4550264,
+            "requests": 12.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-registry": {
+          "server": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731289.4550264,
+            "requests": 77.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": {
+            "value": 0.4492647058823529,
+            "observed_at": 1795731289.4550264,
+            "requests": 69.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731289.4550264,
+            "requests": 35.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "azure:teastore-persistence": {
+          "server": {
+            "value": 0.004750000000000001,
+            "observed_at": 1795731289.4550264,
+            "requests": 324.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.02425,
+            "observed_at": 1795731289.4550264,
+            "requests": 4.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 9,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.01281,
+        "aws:teastore-image": 0.01166,
+        "aws:teastore-recommender": 0.64381,
+        "aws:teastore-registry": 0.00078,
+        "aws:teastore-webui": 0.02419,
+        "azure:teastore-persistence": 0.02095
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 7.272727,
+          "server_latency_p95": 0.018906,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.472727,
+          "max_pod_ram_pct": 63.420402,
+          "ram_floor_2m_pct": 39.597057,
+          "gc_pause_rate": 0.001164
+        },
+        "aws:teastore-image": {
+          "qps": 11.927273,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.454545,
+          "max_pod_ram_pct": 46.177337,
+          "ram_floor_2m_pct": 38.969007,
+          "gc_pause_rate": 0.000891
+        },
+        "aws:teastore-recommender": {
+          "qps": 3.254545,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 68.381818,
+          "max_pod_ram_pct": 55.222994,
+          "ram_floor_2m_pct": 43.632677,
+          "gc_pause_rate": 0.001855
+        },
+        "aws:teastore-registry": {
+          "qps": 7.581818,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.381818,
+          "max_pod_ram_pct": 20.3409,
+          "ram_floor_2m_pct": 12.245974,
+          "gc_pause_rate": 0.0
+        },
+        "aws:teastore-webui": {
+          "qps": 6.345455,
+          "server_latency_p95": 0.449265,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 4.6,
+          "max_pod_ram_pct": 80.179542,
+          "ram_floor_2m_pct": 59.085081,
+          "gc_pause_rate": 0.007764
+        },
+        "azure:teastore-persistence": {
+          "qps": 35.981818,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.02425,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 2.454545,
+          "max_pod_ram_pct": 84.201767,
+          "ram_floor_2m_pct": 60.902757,
+          "gc_pause_rate": 0.000545
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 0.98,
+        "aws:teastore-image": 0.98,
+        "aws:teastore-recommender": 2.43,
+        "aws:teastore-registry": 0.95,
+        "aws:teastore-webui": 1.01,
+        "azure:teastore-persistence": 1.01
+      }
+    },
+    {
+      "sample": 13,
+      "timestamp": "2026-11-26T22:14:59Z",
+      "entity_count": 6,
+      "qps": 70.31,
+      "webui_qps": 6.29,
+      "latency_p95_ms": 413.75,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 282.5,
+      "error_5xx": 0.0,
+      "worst_entity": "aws:teastore-recommender",
+      "alert_entity": "aws:teastore-recommender",
+      "model_sustained_entities": [],
+      "instant_mse": 1.1667,
+      "short_window_mse": 0.7077,
+      "likelihood_pct": 6.96,
+      "window_likelihood_pct": 6.96,
+      "likelihood_calibrated": true,
+      "verdict": "HEALTHY",
+      "model_alert": false,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": {
+            "value": 0.01584999999999999,
+            "observed_at": 1795731299.4592464,
+            "requests": 61.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731299.4592464,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-image": {
+          "server": {
+            "value": 0.004788617886178861,
+            "observed_at": 1795731299.4592464,
+            "requests": 124.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731299.4592464,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-recommender": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731299.4592464,
+            "requests": 26.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731299.4592464,
+            "requests": 12.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-registry": {
+          "server": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731299.4592464,
+            "requests": 77.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": {
+            "value": 0.41374999999999995,
+            "observed_at": 1795731299.4592464,
+            "requests": 69.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731299.4592464,
+            "requests": 45.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "azure:teastore-persistence": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731299.4592464,
+            "requests": 255.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.02425,
+            "observed_at": 1795731299.4592464,
+            "requests": 4.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 7,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.01044,
+        "aws:teastore-image": 0.01419,
+        "aws:teastore-recommender": 1.1667,
+        "aws:teastore-registry": 0.00057,
+        "aws:teastore-webui": 0.01808,
+        "azure:teastore-persistence": 0.01202
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 7.054545,
+          "server_latency_p95": 0.01585,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.454545,
+          "max_pod_ram_pct": 53.086998,
+          "ram_floor_2m_pct": 39.597057,
+          "gc_pause_rate": 0.0012
+        },
+        "aws:teastore-image": {
+          "qps": 11.618182,
+          "server_latency_p95": 0.004789,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.4,
+          "max_pod_ram_pct": 39.707492,
+          "ram_floor_2m_pct": 38.969007,
+          "gc_pause_rate": 0.000909
+        },
+        "aws:teastore-recommender": {
+          "qps": 3.109091,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 86.490909,
+          "max_pod_ram_pct": 70.32869,
+          "ram_floor_2m_pct": 43.632677,
+          "gc_pause_rate": 0.001509
+        },
+        "aws:teastore-registry": {
+          "qps": 7.945455,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.418182,
+          "max_pod_ram_pct": 11.335754,
+          "ram_floor_2m_pct": 11.335754,
+          "gc_pause_rate": 3.6e-05
+        },
+        "aws:teastore-webui": {
+          "qps": 6.290909,
+          "server_latency_p95": 0.41375,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 4.672727,
+          "max_pod_ram_pct": 80.635555,
+          "ram_floor_2m_pct": 59.085081,
+          "gc_pause_rate": 0.008382
+        },
+        "azure:teastore-persistence": {
+          "qps": 34.290909,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.02425,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 2.363636,
+          "max_pod_ram_pct": 73.691969,
+          "ram_floor_2m_pct": 60.902757,
+          "gc_pause_rate": 0.000564
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 0.98,
+        "aws:teastore-image": 0.98,
+        "aws:teastore-recommender": 6.96,
+        "aws:teastore-registry": 0.95,
+        "aws:teastore-webui": 1.0,
+        "azure:teastore-persistence": 0.98
+      }
+    },
+    {
+      "sample": 14,
+      "timestamp": "2026-11-26T22:15:09Z",
+      "entity_count": 6,
+      "qps": 67.91,
+      "webui_qps": 6.38,
+      "latency_p95_ms": 419.32,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 274.8,
+      "error_5xx": 0.0,
+      "worst_entity": "aws:teastore-recommender",
+      "alert_entity": "aws:teastore-recommender",
+      "model_sustained_entities": [],
+      "instant_mse": 1.74442,
+      "short_window_mse": 1.18498,
+      "likelihood_pct": 23.04,
+      "window_likelihood_pct": 23.04,
+      "likelihood_calibrated": true,
+      "verdict": "TRANSIENT_SPIKE_SUPPRESSED",
+      "model_alert": false,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": {
+            "value": 0.015399999999999992,
+            "observed_at": 1795731309.4608684,
+            "requests": 64.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731309.4608684,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-image": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731309.4608684,
+            "requests": 118.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731309.4608684,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-recommender": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731309.4608684,
+            "requests": 21.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731309.4608684,
+            "requests": 12.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-registry": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731309.4608684,
+            "requests": 67.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": {
+            "value": 0.4193181818181819,
+            "observed_at": 1795731309.4608684,
+            "requests": 71.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731309.4608684,
+            "requests": 45.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "azure:teastore-persistence": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731309.4608684,
+            "requests": 247.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.02425,
+            "observed_at": 1795731309.4608684,
+            "requests": 4.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 8,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.00108,
+        "aws:teastore-image": 0.0147,
+        "aws:teastore-recommender": 1.74442,
+        "aws:teastore-registry": 0.0004,
+        "aws:teastore-webui": 0.01669,
+        "azure:teastore-persistence": 0.00678
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 7.036364,
+          "server_latency_p95": 0.0154,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.454545,
+          "max_pod_ram_pct": 65.267926,
+          "ram_floor_2m_pct": 39.597057,
+          "gc_pause_rate": 0.0012
+        },
+        "aws:teastore-image": {
+          "qps": 11.436364,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.363636,
+          "max_pod_ram_pct": 57.756052,
+          "ram_floor_2m_pct": 38.969007,
+          "gc_pause_rate": 0.000709
+        },
+        "aws:teastore-recommender": {
+          "qps": 2.927273,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 100.0,
+          "max_pod_ram_pct": 63.727423,
+          "ram_floor_2m_pct": 43.632677,
+          "gc_pause_rate": 0.002
+        },
+        "aws:teastore-registry": {
+          "qps": 7.945455,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.418182,
+          "max_pod_ram_pct": 12.516288,
+          "ram_floor_2m_pct": 11.335754,
+          "gc_pause_rate": 3.6e-05
+        },
+        "aws:teastore-webui": {
+          "qps": 6.381818,
+          "server_latency_p95": 0.419318,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 4.709091,
+          "max_pod_ram_pct": 82.655769,
+          "ram_floor_2m_pct": 59.085081,
+          "gc_pause_rate": 0.008564
+        },
+        "azure:teastore-persistence": {
+          "qps": 32.181818,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.02425,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 2.290909,
+          "max_pod_ram_pct": 61.908703,
+          "ram_floor_2m_pct": 61.908703,
+          "gc_pause_rate": 0.0006
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 0.95,
+        "aws:teastore-image": 0.99,
+        "aws:teastore-recommender": 23.04,
+        "aws:teastore-registry": 0.95,
+        "aws:teastore-webui": 0.99,
+        "azure:teastore-persistence": 0.97
+      }
+    },
+    {
+      "sample": 15,
+      "timestamp": "2026-11-26T22:15:19Z",
+      "entity_count": 6,
+      "qps": 67.33,
+      "webui_qps": 6.27,
+      "latency_p95_ms": 451.47,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 275.8,
+      "error_5xx": 0.0,
+      "worst_entity": "aws:teastore-recommender",
+      "alert_entity": "aws:teastore-recommender",
+      "model_sustained_entities": [
+        "aws:teastore-recommender"
+      ],
+      "instant_mse": 2.14813,
+      "short_window_mse": 1.68642,
+      "likelihood_pct": 56.24,
+      "window_likelihood_pct": 56.24,
+      "likelihood_calibrated": true,
+      "verdict": "ALERT",
+      "model_alert": true,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": {
+            "value": 0.019937499999999997,
+            "observed_at": 1795731319.463735,
+            "requests": 67.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731319.463735,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-image": {
+          "server": {
+            "value": 0.004788934426229508,
+            "observed_at": 1795731319.463735,
+            "requests": 123.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731319.463735,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-recommender": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731319.463735,
+            "requests": 32.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.0075,
+            "observed_at": 1795731319.463735,
+            "requests": 10.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-registry": {
+          "server": {
+            "value": 0.004749999999999999,
+            "observed_at": 1795731319.463735,
+            "requests": 72.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": {
+            "value": 0.45147058823529407,
+            "observed_at": 1795731319.463735,
+            "requests": 66.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731319.463735,
+            "requests": 40.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "azure:teastore-persistence": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731319.463735,
+            "requests": 277.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.02425,
+            "observed_at": 1795731319.463735,
+            "requests": 4.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 7,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [
+        "[aws:teastore-recommender] max_pod_cpu_pct (l\u1ec7ch x40.0)",
+        "[aws:teastore-recommender] ram_floor_2m_pct (l\u1ec7ch x1.4)"
+      ],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.00191,
+        "aws:teastore-image": 0.00168,
+        "aws:teastore-recommender": 2.14813,
+        "aws:teastore-registry": 0.00035,
+        "aws:teastore-webui": 0.01699,
+        "azure:teastore-persistence": 0.00637
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 7.109091,
+          "server_latency_p95": 0.019937,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.490909,
+          "max_pod_ram_pct": 55.342339,
+          "ram_floor_2m_pct": 43.704135,
+          "gc_pause_rate": 0.001164
+        },
+        "aws:teastore-image": {
+          "qps": 11.345455,
+          "server_latency_p95": 0.004789,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.381818,
+          "max_pod_ram_pct": 51.068037,
+          "ram_floor_2m_pct": 38.969007,
+          "gc_pause_rate": 0.000927
+        },
+        "aws:teastore-recommender": {
+          "qps": 2.963636,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0075,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 100.0,
+          "max_pod_ram_pct": 56.495102,
+          "ram_floor_2m_pct": 43.632677,
+          "gc_pause_rate": 0.002
+        },
+        "aws:teastore-registry": {
+          "qps": 7.945455,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.436364,
+          "max_pod_ram_pct": 13.773961,
+          "ram_floor_2m_pct": 11.335754,
+          "gc_pause_rate": 3.6e-05
+        },
+        "aws:teastore-webui": {
+          "qps": 6.272727,
+          "server_latency_p95": 0.451471,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 4.363636,
+          "max_pod_ram_pct": 76.344956,
+          "ram_floor_2m_pct": 59.085081,
+          "gc_pause_rate": 0.004727
+        },
+        "azure:teastore-persistence": {
+          "qps": 31.690909,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.02425,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 2.290909,
+          "max_pod_ram_pct": 78.439148,
+          "ram_floor_2m_pct": 61.908703,
+          "gc_pause_rate": 0.0006
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 0.95,
+        "aws:teastore-image": 0.95,
+        "aws:teastore-recommender": 56.24,
+        "aws:teastore-registry": 0.95,
+        "aws:teastore-webui": 1.0,
+        "azure:teastore-persistence": 0.97
+      }
+    },
+    {
+      "sample": 16,
+      "timestamp": "2026-11-26T22:15:29Z",
+      "entity_count": 6,
+      "qps": 67.84,
+      "webui_qps": 6.25,
+      "latency_p95_ms": 449.26,
+      "probe_ok": true,
+      "probe_code": 200,
+      "probe_ms": 306.9,
+      "error_5xx": 0.0,
+      "worst_entity": "aws:teastore-recommender",
+      "alert_entity": "aws:teastore-recommender",
+      "model_sustained_entities": [
+        "aws:teastore-recommender"
+      ],
+      "instant_mse": 2.40139,
+      "short_window_mse": 2.09798,
+      "likelihood_pct": 80.95,
+      "window_likelihood_pct": 80.95,
+      "likelihood_calibrated": true,
+      "verdict": "ALERT",
+      "model_alert": true,
+      "telemetry_complete": true,
+      "query_failures": 0,
+      "missing_entities": [],
+      "latency_history_refreshed": [],
+      "cpu_history_refreshed": [],
+      "fast_metrics": {
+        "aws:teastore-auth": {
+          "server": {
+            "value": 0.018750000000000003,
+            "observed_at": 1795731329.4560773,
+            "requests": 75.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731329.4560773,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-image": {
+          "server": {
+            "value": 0.004789915966386555,
+            "observed_at": 1795731329.4560773,
+            "requests": 120.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731329.4560773,
+            "requests": 8.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-recommender": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731329.4560773,
+            "requests": 35.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731329.4560773,
+            "requests": 14.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "aws:teastore-registry": {
+          "server": {
+            "value": 0.00475,
+            "observed_at": 1795731329.4560773,
+            "requests": 62.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": false,
+          "client": null
+        },
+        "aws:teastore-webui": {
+          "server": {
+            "value": 0.4492647058823529,
+            "observed_at": 1795731329.4560773,
+            "requests": 69.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.00475,
+            "observed_at": 1795731329.4560773,
+            "requests": 30.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        },
+        "azure:teastore-persistence": {
+          "server": {
+            "value": 0.004763418079096045,
+            "observed_at": 1795731329.4560773,
+            "requests": 355.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          },
+          "client_required": true,
+          "client": {
+            "value": 0.02425,
+            "observed_at": 1795731329.4560773,
+            "requests": 4.0,
+            "fresh": true,
+            "age_seconds": 0.0
+          }
+        }
+      },
+      "rca_evidence": {},
+      "guard_reasons": [],
+      "traces_inspected": 5,
+      "tempo_ok": true,
+      "tempo_errors": [],
+      "rca_causes": [
+        "[aws:teastore-recommender] max_pod_cpu_pct (l\u1ec7ch x43.3)",
+        "[aws:teastore-recommender] ram_floor_2m_pct (l\u1ec7ch x2.0)"
+      ],
+      "tempo_wan_links": {},
+      "wan_localization": null,
+      "tempo_self_times": {},
+      "entity_mse_map": {
+        "aws:teastore-auth": 0.00164,
+        "aws:teastore-image": 0.00079,
+        "aws:teastore-recommender": 2.40139,
+        "aws:teastore-registry": 0.00032,
+        "aws:teastore-webui": 0.01246,
+        "azure:teastore-persistence": 0.00779
+      },
+      "entity_features": {
+        "aws:teastore-auth": {
+          "qps": 7.272727,
+          "server_latency_p95": 0.01875,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.509091,
+          "max_pod_ram_pct": 68.11932,
+          "ram_floor_2m_pct": 43.704135,
+          "gc_pause_rate": 0.001164
+        },
+        "aws:teastore-image": {
+          "qps": 11.145455,
+          "server_latency_p95": 0.00479,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 1.381818,
+          "max_pod_ram_pct": 43.93976,
+          "ram_floor_2m_pct": 38.969007,
+          "gc_pause_rate": 0.000945
+        },
+        "aws:teastore-recommender": {
+          "qps": 3.109091,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 100.0,
+          "max_pod_ram_pct": 72.735185,
+          "ram_floor_2m_pct": 43.632677,
+          "gc_pause_rate": 0.002
+        },
+        "aws:teastore-registry": {
+          "qps": 7.854545,
+          "server_latency_p95": 0.00475,
+          "client_latency_p95": 0.0,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 0.418182,
+          "max_pod_ram_pct": 14.849927,
+          "ram_floor_2m_pct": 11.335754,
+          "gc_pause_rate": 3.6e-05
+        },
+        "aws:teastore-webui": {
+          "qps": 6.254545,
+          "server_latency_p95": 0.449265,
+          "client_latency_p95": 0.00475,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 4.272727,
+          "max_pod_ram_pct": 89.106458,
+          "ram_floor_2m_pct": 59.085081,
+          "gc_pause_rate": 0.004455
+        },
+        "azure:teastore-persistence": {
+          "qps": 32.2,
+          "server_latency_p95": 0.004763,
+          "client_latency_p95": 0.02425,
+          "error_rate_5xx": 0.0,
+          "max_pod_cpu_pct": 2.327273,
+          "max_pod_ram_pct": 71.521584,
+          "ram_floor_2m_pct": 61.908703,
+          "gc_pause_rate": 0.000655
+        }
+      },
+      "entity_response_healthy": {
+        "aws:teastore-auth": true,
+        "aws:teastore-image": true,
+        "aws:teastore-recommender": true,
+        "aws:teastore-registry": true,
+        "aws:teastore-webui": true,
+        "azure:teastore-persistence": true
+      },
+      "entity_likelihood_pct": {
+        "aws:teastore-auth": 0.95,
+        "aws:teastore-image": 0.95,
+        "aws:teastore-recommender": 80.95,
+        "aws:teastore-registry": 0.95,
+        "aws:teastore-webui": 0.98,
+        "azure:teastore-persistence": 0.97
+      }
+    }
+  ]
+}

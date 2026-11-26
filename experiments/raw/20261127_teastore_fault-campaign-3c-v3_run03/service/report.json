@@ -1,0 +1,184 @@
+{
+  "mode": "real_service_faults",
+  "results": [
+    {
+      "id": "baseline",
+      "start": "2026-11-26T22:24:25.081751+00:00",
+      "end": "2026-11-26T22:25:25.087666+00:00",
+      "samples": 3,
+      "alerts": 0,
+      "model_alerts": 0,
+      "rca_causes": [],
+      "passed": true
+    },
+    {
+      "id": "cpu",
+      "start": "2026-11-26T22:25:25.522919+00:00",
+      "end": "2026-11-26T22:26:55.531966+00:00",
+      "samples": 6,
+      "alerts": 1,
+      "model_alerts": 1,
+      "rca_causes": [
+        "[aws:teastore-recommender] max_pod_cpu_pct (lệch x35.5)",
+        "[aws:teastore-recommender] ram_floor_2m_pct (lệch x2.6)"
+      ],
+      "passed": true
+    },
+    {
+      "id": "recovery_after_cpu",
+      "start": "2026-11-26T22:26:58.532351+00:00",
+      "end": "2026-11-26T22:29:28.549748+00:00",
+      "samples": 12,
+      "alerts": 0,
+      "model_alerts": 0,
+      "rca_causes": [],
+      "passed": true
+    },
+    {
+      "id": "db_lock",
+      "start": "2026-11-26T22:29:31.031926+00:00",
+      "end": "2026-11-26T22:31:01.041250+00:00",
+      "sql_lock_verified": true,
+      "independent_reader_exit_code": 124,
+      "samples": 6,
+      "alerts": 6,
+      "model_alerts": 6,
+      "rca_causes": [
+        "[DATABASE_BOTTLENECK] azure:teastore-persistence -> MariaDB (T_DB=350ms, trace_age=17s)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x65.3)",
+        "[azure:teastore-persistence] server_latency_p95 (lệch x52.5)",
+        "[DATABASE_BOTTLENECK] azure:teastore-persistence -> MariaDB (T_DB=224ms, trace_age=22s)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x70.9)",
+        "[azure:teastore-persistence] server_latency_p95 (lệch x61.8)",
+        "[DATABASE_BOTTLENECK] azure:teastore-persistence -> MariaDB (T_DB=315ms, trace_age=17s)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x72.9)",
+        "[azure:teastore-persistence] server_latency_p95 (lệch x68.4)",
+        "[DATABASE_BOTTLENECK] azure:teastore-persistence -> MariaDB (T_DB=237ms, trace_age=27s)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x73.8)",
+        "[azure:teastore-persistence] server_latency_p95 (lệch x71.9)",
+        "[DATABASE_BOTTLENECK] azure:teastore-persistence -> MariaDB (T_DB=350ms, trace_age=18s)",
+        "[azure:teastore-persistence] server_latency_p95 (lệch x74.0)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x74.5)",
+        "[DATABASE_BOTTLENECK] azure:teastore-persistence -> MariaDB (T_DB=350ms, trace_age=28s)",
+        "[azure:teastore-persistence] server_latency_p95 (lệch x75.4)",
+        "[aws:teastore-webui] server_latency_p95 (lệch x75.0)"
+      ],
+      "passed": true
+    },
+    {
+      "id": "recovery_after_db_lock",
+      "start": "2026-11-26T22:31:01.211470+00:00",
+      "end": "2026-11-26T22:33:31.226492+00:00",
+      "samples": 12,
+      "alerts": 0,
+      "model_alerts": 0,
+      "rca_causes": [],
+      "passed": true
+    },
+    {
+      "id": "memory_leak",
+      "start": "2026-11-26T22:33:31.585398+00:00",
+      "end": "2026-11-26T22:36:31.602992+00:00",
+      "jvm_memory_agent_attached": true,
+      "target": "azure:teastore-persistence",
+      "samples": 15,
+      "alerts": 9,
+      "model_alerts": 9,
+      "rca_causes": [
+        "[azure:teastore-persistence] gc_pause_rate (lệch x57.6)",
+        "[azure:teastore-persistence] gc_pause_rate (lệch x66.5)",
+        "[azure:teastore-persistence] gc_pause_rate (lệch x73.8)",
+        "[azure:teastore-persistence] error_rate_5xx (lệch x1.3)",
+        "[azure:teastore-persistence] gc_pause_rate (lệch x82.0)",
+        "[azure:teastore-persistence] error_rate_5xx (lệch x1.4)",
+        "[azure:teastore-persistence] gc_pause_rate (lệch x80.6)",
+        "[azure:teastore-persistence] gc_pause_rate (lệch x83.7)",
+        "[azure:teastore-persistence] gc_pause_rate (lệch x77.5)",
+        "[MEMORY_LEAK_GC_STALL] azure:teastore-persistence (RAM_Floor=75.9%, GC=0.045s/s)",
+        "[azure:teastore-persistence] gc_pause_rate (lệch x54.0)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (lệch x1.7)",
+        "[MEMORY_LEAK_GC_STALL] azure:teastore-persistence (RAM_Floor=86.7%, GC=0.045s/s)",
+        "[azure:teastore-persistence] gc_pause_rate (lệch x36.5)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (lệch x3.0)"
+      ],
+      "passed": true
+    },
+    {
+      "id": "recovery_after_memory_leak",
+      "start": "2026-11-26T22:36:34.603413+00:00",
+      "end": "2026-11-26T22:39:04.618074+00:00",
+      "samples": 12,
+      "alerts": 0,
+      "model_alerts": 0,
+      "rca_causes": [],
+      "passed": true
+    },
+    {
+      "id": "http_5xx",
+      "start": "2026-11-26T22:39:04.650724+00:00",
+      "end": "2026-11-26T22:40:34.659496+00:00",
+      "http_500_verified": true,
+      "status_code": 500,
+      "samples": 6,
+      "alerts": 6,
+      "model_alerts": 6,
+      "rca_causes": [
+        "[aws:teastore-webui] error_rate_5xx (lệch x12459.9)",
+        "[aws:teastore-webui] client_latency_p95 (lệch x2990.4)",
+        "[aws:teastore-webui] error_rate_5xx (lệch x15912.8)",
+        "[aws:teastore-webui] client_latency_p95 (lệch x5250.3)",
+        "[aws:teastore-webui] error_rate_5xx (lệch x16652.9)",
+        "[aws:teastore-webui] client_latency_p95 (lệch x7062.1)",
+        "[aws:teastore-webui] error_rate_5xx (lệch x16910.3)",
+        "[aws:teastore-webui] client_latency_p95 (lệch x8384.6)",
+        "[aws:teastore-webui] error_rate_5xx (lệch x17326.7)",
+        "[aws:teastore-webui] client_latency_p95 (lệch x9157.6)",
+        "[aws:teastore-webui] error_rate_5xx (lệch x17314.1)",
+        "[aws:teastore-webui] max_pod_ram_pct (lệch x14039.9)"
+      ],
+      "passed": true
+    },
+    {
+      "id": "recovery_after_http_5xx",
+      "start": "2026-11-26T22:40:34.663145+00:00",
+      "end": "2026-11-26T22:43:04.682129+00:00",
+      "samples": 12,
+      "alerts": 0,
+      "model_alerts": 0,
+      "rca_causes": [],
+      "passed": true
+    },
+    {
+      "id": "webui_outage",
+      "start": "2026-11-26T22:43:04.879593+00:00",
+      "end": "2026-11-26T22:44:34.889692+00:00",
+      "samples": 6,
+      "alerts": 5,
+      "model_alerts": 0,
+      "rca_causes": [
+        "End-to-End Multi-Cloud Probe Failure (HTTP 0, 2x)",
+        "Sustained Cross-Cloud Latency SLO Breach (Probe=2002ms, WebUI_P95=448ms)",
+        "End-to-End Multi-Cloud Probe Failure (HTTP 0, 3x)",
+        "Sustained Cross-Cloud Latency SLO Breach (Probe=2000ms, WebUI_P95=448ms)",
+        "End-to-End Multi-Cloud Probe Failure (HTTP 0, 4x)",
+        "Sustained Cross-Cloud Latency SLO Breach (Probe=2001ms, WebUI_P95=454ms)",
+        "End-to-End Multi-Cloud Probe Failure (HTTP 0, 5x)",
+        "End-to-End Multi-Cloud Probe Failure (HTTP 0, 6x)",
+        "Sustained Cross-Cloud Latency SLO Breach (Probe=2001ms, WebUI_P95=448ms)"
+      ],
+      "passed": true
+    },
+    {
+      "id": "recovery_after_webui_outage",
+      "start": "2026-11-26T22:44:55.971468+00:00",
+      "end": "2026-11-26T22:47:25.987593+00:00",
+      "samples": 12,
+      "alerts": 0,
+      "model_alerts": 0,
+      "rca_causes": [],
+      "passed": true
+    }
+  ],
+  "error": null,
+  "cleanup_errors": []
+}
