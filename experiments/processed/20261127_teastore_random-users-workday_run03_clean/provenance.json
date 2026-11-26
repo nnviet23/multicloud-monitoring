@@ -1,0 +1,51 @@
+{
+  "derived_dataset": "20261127_teastore_random-users-workday_run03_clean",
+  "source_run_ids": [
+    "20261127_teastore_random-users-workday_run03"
+  ],
+  "inputs": {
+    "experiments/raw/20261127_teastore_random-users-workday_run03/metrics/entity_features.csv": "aab68c3d4eb423bb5b294293e4da61aaf96f376bc2acc015d4cd86c53cfac8c3",
+    "experiments/raw/20261127_teastore_random-users-workday_run03/workload/random_users_stats.jsonl": "7faf899c0fc01dca1c13b9b2d5c2c455fcfdcccdd72d2b29dbea50d06432ab50"
+  },
+  "output": {
+    "experiments/processed/20261127_teastore_random-users-workday_run03_clean/metrics/entity_features.csv": "a43e36506feaa4f85cbac4b809cca5001c7906849907ca4cd900a63de5ac8bae"
+  },
+  "created_at_utc": "2026-11-26T21:58:58Z",
+  "script": "scripts/build_clean_training_set.py",
+  "transformation_steps": [
+    "read collector rows from experiments/raw/20261127_teastore_random-users-workday_run03/metrics/entity_features.csv",
+    "mark 10 s load windows with error_rate >= 0.05 (requests >= 5) or p95 >= 2000.0 ms as user-visible incidents (load generator record only)",
+    "drop collector rows within [incident_start - 30 s, incident_end + 180 s]",
+    "copy every other row unchanged (no value is modified)"
+  ],
+  "incidents": [
+    {
+      "excluded_from_utc": "2026-11-26T21:13:47.892032+00:00",
+      "excluded_to_utc": "2026-11-26T21:17:37.892505+00:00",
+      "bad_load_windows": [
+        "2026-11-26T21:14:27.892032+00:00",
+        "2026-11-26T21:14:37.892505+00:00"
+      ]
+    },
+    {
+      "excluded_from_utc": "2026-11-26T21:17:37.908220+00:00",
+      "excluded_to_utc": "2026-11-26T21:21:47.917745+00:00",
+      "bad_load_windows": [
+        "2026-11-26T21:18:17.908220+00:00",
+        "2026-11-26T21:18:27.916633+00:00",
+        "2026-11-26T21:18:37.917173+00:00",
+        "2026-11-26T21:18:47.917745+00:00"
+      ]
+    },
+    {
+      "excluded_from_utc": "2026-11-26T21:33:07.978775+00:00",
+      "excluded_to_utc": "2026-11-26T21:36:57.979164+00:00",
+      "bad_load_windows": [
+        "2026-11-26T21:33:47.978775+00:00",
+        "2026-11-26T21:33:57.979164+00:00"
+      ]
+    }
+  ],
+  "rows_kept": 1734,
+  "rows_dropped": 426
+}
