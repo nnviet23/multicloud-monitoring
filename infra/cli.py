@@ -100,6 +100,7 @@ def run_cmd(
     check: bool = False,
     capture: bool = True,
     stdin_data: str | None = None,
+    env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Run an external CLI command safely."""
     return subprocess.run(
@@ -108,6 +109,7 @@ def run_cmd(
         capture_output=capture,
         text=True,
         check=check,
+        env={**os.environ, **env} if env else None,
     )
 
 
@@ -165,7 +167,10 @@ def up_cmd(
         for port in cfg["ports"]:
             cmd.extend(["-p", port])
 
-        create_res = run_cmd(cmd)
+        # K3D_FIX_DNS=0 keeps Docker's embedded DNS (127.0.0.11) in the node. k3d's DNS fix points nodes
+        # at the bridge gateway instead, which fails on hosts whose resolver is systemd-resolved
+        # (127.0.0.53) or where outbound UDP/53 is blocked: image pulls then die with "lookup ... Try again".
+        create_res = run_cmd(cmd, env={"K3D_FIX_DNS": os.environ.get("K3D_FIX_DNS", "0")})
         if create_res.returncode == 0:
             console.print(f"[green][OK] Cluster {cluster_name} provisioned successfully.[/green]")
         else:
