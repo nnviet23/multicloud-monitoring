@@ -1,0 +1,82 @@
+schema_version: "1.0"
+experiment_id: "20261127_teastore_random-users_run02"
+status: "valid" # planned | running | valid | invalid | incomplete
+purpose: "Second live false-positive test of model v2 (new seed, higher flash-crowd ceiling) on the main 3-cluster lab under randomised persona load (no fault injected); every ALERT is judged against the load generator's own record of user experience. Fault-free rows (incident windows removed) later used as model v3 training data."
+started_at_utc: "2026-11-26T19:13:32Z"   # runner start; detector and collector start after the 180s warm-up
+ended_at_utc: "2026-11-26T20:16:36Z"     # sampling 19:16:33Z-20:16:33Z
+
+repository:
+  commit: "b15eab9517efb11b36b16b8ec8f3f9cb95c5c1c6"
+  branch: "AI"
+  dirty: true   # runner/analyzer scripts untracked at start (committed in fd51a0f); detector code identical to b15eab9
+
+workload:
+  application: "TeaStore"
+  version_or_image_digest: "descartesresearch/teastore-*:1.4.1 (raw/20261127_teastore_random-users_run02/system/pods_start.txt)"
+  scenario: "random-users (profile default)"
+  entrypoint: "http://localhost:8080/tools.descartes.teastore.webui"
+  load_tool: "tests/locust/random_users.py --profile default --seed 20261128 --max-users 80 (stdlib generator; not Locust)"
+  concurrency: {min_users: 1, max_users: 80, profile: "4 equal phases: mixed 10-40, buyers 10-35, bot_flash 15-30 + flash crowds to 80, night 1-5; segments 10-60s"}
+  personas: ["browser", "buyer (login, cart, checkout, order)", "clicker", "bot (cookie-less crawler)"]
+  duration_seconds: 3600
+  warmup_seconds: 180
+  cooldown_seconds: 0
+  fault_injection: none
+  anomaly_label: 0
+
+environment:
+  clusters: ["hub-k3d", "aws-k3d", "azure-k3d"]
+  placement:
+    aws-k3d: [teastore-webui, teastore-auth, teastore-image, teastore-recommender, teastore-registry]
+    azure-k3d: [teastore-persistence, teastore-db]
+  node_profile: "k3s v1.31.2+k3s1, 1 server per cluster, single host 16 vCPU / 12 GiB RAM"
+  resource_limits_snapshot: "raw/20261127_teastore_random-users_run02/system/pods_start.txt"
+  network_profile: "baseline"
+  network_impairment:
+    rtt_ms: 10
+    jitter_ms: 2
+    packet_loss_percent: 0.1
+    bandwidth_mbps: null
+  lab_events_during_run:
+    - "teastore-image OOMKilled twice and teastore-recommender once (20:02:46Z) at their 512Mi limit; users saw HTTP 500 bursts at 19:31, 19:36 and 20:03 (real incidents, not injected)"
+    - "preliminary model v3 training (CPU, 4 threads) ran on the same host 19:18-19:35Z"
+    - "robusta-runner and pyrra in CrashLoopBackOff for the whole run (not on the AI path)"
+
+ai_model:
+  version: "v2"
+  config: "ai-engine/configs/model_config.yaml"
+  artifacts_sha256: "raw/20261127_teastore_random-users_run02/system/model_sha256.txt"
+  detector_flags: "--interval 10 --disable-telegram --metrics-port 0 --max-samples 360"
+  model_v3_role: "held-out normal data for the preliminary v3 (saved_v3a_prelim); training data of the final v3"
+
+artifacts:
+  raw:
+    - "experiments/raw/20261127_teastore_random-users_run02/metrics/entity_features.csv"
+    - "experiments/raw/20261127_teastore_random-users_run02/detector/detector.json"
+    - "experiments/raw/20261127_teastore_random-users_run02/workload/random_users_stats.jsonl"
+    - "experiments/raw/20261127_teastore_random-users_run02/workload/load_curve.jsonl"
+  processed:
+    - "experiments/processed/20261127_teastore_random-users_run02_fp-analysis.json (scripts/analyze_detector_fp.py)"
+    - "experiments/processed/20261127_teastore_random-users_run02_clean/ (scripts/build_clean_training_set.py; 3 incident windows, 414/2160 rows dropped)"
+  logs:
+    - "experiments/raw/20261127_teastore_random-users_run02/system/run.log"
+  notes:
+    - "experiments/raw/20261127_teastore_random-users_run02/system/run_command.sh is the exact runner"
+
+results:
+  cycles: 360
+  alerts: 52
+  truth_cycles: {healthy: 301, grey: 17, degraded: 42}
+  false_positive_cycles: 47
+  false_positive_episodes: 5
+  false_positive_rate_on_healthy: 0.1561
+  false_positive_entities: {"azure:teastore-persistence": 42, "aws:teastore-recommender": 5}
+  false_positive_phase: "bot_flash only (users healthy: load p95 <= 526 ms, 0 errors); persistence peaked at 924 QPS"
+  user_visible_incidents_detected: "3/3, first ALERT ~21.5 s after the incident start"
+  replay_model_only_on_clean_rows: "v2 47/291 alert samples (5 episodes); preliminary v3 (trained without this run) 0/291 at thresholds 1.6, 2.0 and 2.4628 (max-MSE p99 0.338)"
+
+quality:
+  validity_reason: "360/360 detector cycles and 360/360 collector cycles x 6 entities, 0 skipped; load 71833 requests, 346 errors (inside the OOM incidents)"
+  missing_data_notes: ["none"]
+  deviations:
+    - "truth labels use a 120 s look-back, so one bad 10 s load window marks ~13 following cycles 'degraded'; incident-level recall is the meaningful miss metric"
