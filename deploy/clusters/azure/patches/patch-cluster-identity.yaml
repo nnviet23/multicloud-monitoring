@@ -10,7 +10,7 @@ spec:
         - name: otel-collector
           args:
             - --config=/etc/otelcol/config.yaml
-            - --config=/etc/otelcol/mysql.yaml
+            - --config=/etc/otelcol-mysql/mysql.yaml
           env:
             - name: CLUSTER_NAME
               value: "azure-k3d"
@@ -27,9 +27,10 @@ spec:
                   key: root-password
                   optional: false
           volumeMounts:
+            # Own directory: a subPath file inside the /etc/otelcol ConfigMap mount fails with
+            # "error mounting ... not a directory" (runc), crash-looping the azure collector.
             - name: mysql-config
-              mountPath: /etc/otelcol/mysql.yaml
-              subPath: mysql.yaml
+              mountPath: /etc/otelcol-mysql
               readOnly: true
       volumes:
         - name: certs

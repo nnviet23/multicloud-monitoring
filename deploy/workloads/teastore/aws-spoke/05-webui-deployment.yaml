@@ -19,9 +19,9 @@ spec:
         app: teastore-webui
         tier: compute
     spec:
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 1000
+      # TeaStore 1.4.1 images rewrite Tomcat/Kieker files owned by root at startup (start.sh: sed -i, setenv.sh),
+      # so they cannot run as UID 1000 ("Permission denied", pod Error). They keep the image's default user,
+      # with capabilities dropped and privilege escalation disabled below. Lab benchmark exception.
       initContainers:
         - name: opentelemetry-auto-instrumentation
           image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.10.0
@@ -53,8 +53,6 @@ spec:
             - containerPort: 8080
               name: http
           securityContext:
-            runAsNonRoot: true
-            runAsUser: 1000
             allowPrivilegeEscalation: false
             privileged: false
             capabilities:

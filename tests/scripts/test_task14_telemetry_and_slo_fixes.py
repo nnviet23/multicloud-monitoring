@@ -91,7 +91,8 @@ class TestTask14TelemetryAndSloFixes(unittest.TestCase):
         container = patch["spec"]["template"]["spec"]["containers"][0]
         args = container.get("args", [])
         self.assertIn("--config=/etc/otelcol/config.yaml", args)
-        self.assertIn("--config=/etc/otelcol/mysql.yaml", args)
+        # Own directory: a subPath file inside the /etc/otelcol ConfigMap mount fails in runc ("not a directory").
+        self.assertIn("--config=/etc/otelcol-mysql/mysql.yaml", args)
 
         envs = {e["name"]: e for e in container.get("env", [])}
         self.assertIn("MYSQL_ROOT_PASSWORD", envs)
@@ -99,7 +100,8 @@ class TestTask14TelemetryAndSloFixes(unittest.TestCase):
         self.assertFalse(secret_ref.get("optional"), "MYSQL_ROOT_PASSWORD secretKeyRef should be optional: false")
 
         mounts = {m["mountPath"]: m for m in container.get("volumeMounts", [])}
-        self.assertIn("/etc/otelcol/mysql.yaml", mounts)
+        self.assertIn("/etc/otelcol-mysql", mounts)
+        self.assertNotIn("subPath", mounts["/etc/otelcol-mysql"])
 
         volumes = {v["name"]: v for v in patch["spec"]["template"]["spec"].get("volumes", [])}
         self.assertIn("mysql-config", volumes)

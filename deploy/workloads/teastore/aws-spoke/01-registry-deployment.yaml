@@ -19,9 +19,30 @@ spec:
         app: teastore-registry
         tier: compute
     spec:
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 1000
+      # TeaStore 1.4.1 images rewrite Tomcat/Kieker files owned by root at startup (start.sh: sed -i, setenv.sh),
+      # so they cannot run as UID 1000 ("Permission denied", pod Error). They keep the image's default user,
+      # with capabilities dropped and privilege escalation disabled below. Lab benchmark exception.
+      initContainers:
+        - name: opentelemetry-auto-instrumentation
+          image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.10.0
+          imagePullPolicy: IfNotPresent
+          command: ["cp", "/javaagent.jar", "/otel-auto-instrumentation/javaagent.jar"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: otel-auto-instrumentation
+              mountPath: /otel-auto-instrumentation
       containers:
         - name: teastore-registry
           image: descartesresearch/teastore-registry:1.4.1
@@ -30,19 +51,44 @@ spec:
             - containerPort: 8080
               name: http
           securityContext:
-            runAsNonRoot: true
-            runAsUser: 1000
             allowPrivilegeEscalation: false
             privileged: false
             capabilities:
               drop:
                 - ALL
+          env:
+            - name: SERVICE_PORT
+              value: "8080"
+            - name: HOST_NAME
+              value: "teastore-registry"
+            # The registry is an AI-engine entity (aws:teastore-registry) and the end point of the
+            # cross-cloud heartbeat round trips used for WAN localisation, so it needs the OTel agent.
+            - name: CATALINA_OPTS
+              value: "-javaagent:/otel-auto-instrumentation/javaagent.jar -Dkieker.monitoring.skipDefaultAOPConfiguration=true -Xms96m -Xmx256m -XX:+UseSerialGC"
+            - name: OTEL_SERVICE_NAME
+              value: "teastore-registry"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://otel-collector-spoke.monitoring.svc.cluster.local:4317"
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: "grpc"
+            - name: OTEL_TRACES_EXPORTER
+              value: "otlp"
+            - name: OTEL_METRICS_EXPORTER
+              value: "otlp"
+            # 10s export (agent default is 60s) so counters/histograms advance every AI sampling cycle.
+            - name: OTEL_METRIC_EXPORT_INTERVAL
+              value: "10000"
+            - name: OTEL_LOGS_EXPORTER
+              value: "otlp"
           resources:
             requests:
               cpu: 50m
               memory: 128Mi
             limits:
-              memory: 256Mi
+              memory: 512Mi
+          volumeMounts:
+            - name: otel-auto-instrumentation
+              mountPath: /otel-auto-instrumentation
           startupProbe:
             tcpSocket:
               port: 8080
@@ -56,3 +102,6 @@ spec:
             tcpSocket:
               port: 8080
             periodSeconds: 15
+      volumes:
+        - name: otel-auto-instrumentation
+          emptyDir: {}

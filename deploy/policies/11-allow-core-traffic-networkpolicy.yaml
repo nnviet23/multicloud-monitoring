@@ -22,6 +22,17 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+    # 1b. Traffic that reaches pods through a node, not from a pod: the WebUI LoadBalancer (svclb) and
+    #     the cross-cluster NodePorts 31111/31112 arrive with node / bridge source IPs, which
+    #     namespaceSelector never matches (every request was dropped: curl "empty reply").
+    - from:
+        - ipBlock:
+            cidr: 172.28.0.0/16   # mc-monitoring-net (simulated WAN bridge, k3d nodes and serverlbs)
+        - ipBlock:
+            cidr: 10.42.0.0/16    # k3s pod CIDR incl. cni0 gateway used for NodePort SNAT
+      ports:
+        - protocol: TCP
+          port: 8080
     # 2. Allow intra-namespace MySQL database traffic (3306) and Spoke OTel Collector monitoring
     - from:
         - podSelector: {}
@@ -71,6 +82,8 @@ spec:
     # 5. Cross-cluster Spoke-to-Spoke WAN communication (Registry 31112, Persistence 31111)
     - to:
         - namespaceSelector: {}
+        - ipBlock:
+            cidr: 172.28.0.0/16   # the other spoke's serverlb on the WAN bridge (not a pod)
       ports:
         - protocol: TCP
           port: 31111

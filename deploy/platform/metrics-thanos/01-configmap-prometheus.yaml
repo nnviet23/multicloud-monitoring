@@ -26,10 +26,10 @@ data:
         scrape_interval: 5s
         honor_labels: true
         static_configs:
-          - targets: ['otel-collector-hub.monitoring.svc.cluster.local:8889']
+          - targets: ['otel-collector-hub-metrics.monitoring.svc.cluster.local:8889']
             labels:
               app: otel-collector-hub
-          - targets: ['otel-collector-hub.monitoring.svc.cluster.local:8888']
+          - targets: ['otel-collector-hub-metrics.monitoring.svc.cluster.local:8888']
             labels:
               app: otel-collector-internal
               k8s_cluster_name: hub-k3d
