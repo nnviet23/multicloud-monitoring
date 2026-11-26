@@ -1,0 +1,1026 @@
+{
+ "purpose": "ablation of the log1p qps transform in model v3: v3 (log1p qps, qps floor 0.25) vs v3_nolog (same data and training, no transform, qps floor 5.0); v2 for reference. Model-only replay at threshold 1.6.",
+ "source_run_ids": [
+  "20261127_teastore_random-users-workday_run03",
+  "20261127_teastore_random-users-flash_run04",
+  "20261112_teastore_fault-campaign_run02",
+  "20261112_teastore_fault-campaign_run03",
+  "20261113_teastore_fault-campaign-b_run01",
+  "20261113_teastore_fault-campaign-c_run01",
+  "20261113_teastore_fault-campaign-d_run01",
+  "20261113_teastore_fault-campaign-e_run01",
+  "20261127_teastore_fault-campaign-3c-v3_run01",
+  "20261127_teastore_fault-campaign-3c-v3_run03",
+  "20261127_teastore_fault-campaign-3c_run01",
+  "20261127_teastore_fault-campaign-3c_run02"
+ ],
+ "models": {
+  "v2": "ai-engine/configs/model_config.yaml",
+  "v3": "ai-engine/configs/model_config_v3.yaml",
+  "v3_nolog": "ai-engine/configs/model_config_v3_ablation_nolog.yaml (artifacts ai-engine/models/saved_v3_nolog, not committed; threshold_config 2.4618 trained, 1.6 used)"
+ },
+ "transformation_steps": [
+  "ai-engine/inference/replay_eval.py --config <model> --threshold 1.6 --normal <run>_clean/metrics/entity_features.csv <raw>/metrics/entity_features.csv",
+  "ai-engine/inference/replay_eval.py --config <model> --threshold 1.6 --chaos <fault dirs>",
+  "max-MSE distribution: replay_eval.replay() on the clean CSVs (per-cycle max over entities)"
+ ],
+ "held_out_normal": {
+  "20261127_teastore_random-users-workday_run03": {
+   "v2": [
+    {
+     "source": "20261127_teastore_random-users-workday_run03_clean",
+     "samples": 289,
+     "alert_samples": 0,
+     "false_positive_rate": 0.0,
+     "alert_episodes": 0,
+     "episodes_per_hour": 0.0,
+     "max_mse_p99": 0.9246
+    },
+    {
+     "source": "20261127_teastore_random-users-workday_run03",
+     "samples": 360,
+     "alert_samples": 32,
+     "false_positive_rate": 0.08889,
+     "alert_episodes": 3,
+     "episodes_per_hour": 3.0,
+     "max_mse_p99": 9.7288
+    }
+   ],
+   "v3": [
+    {
+     "source": "20261127_teastore_random-users-workday_run03_clean",
+     "samples": 289,
+     "alert_samples": 0,
+     "false_positive_rate": 0.0,
+     "alert_episodes": 0,
+     "episodes_per_hour": 0.0,
+     "max_mse_p99": 0.2144
+    },
+    {
+     "source": "20261127_teastore_random-users-workday_run03",
+     "samples": 360,
+     "alert_samples": 44,
+     "false_positive_rate": 0.12222,
+     "alert_episodes": 3,
+     "episodes_per_hour": 3.0,
+     "max_mse_p99": 2977.2948
+    }
+   ],
+   "v3_nolog": [
+    {
+     "source": "20261127_teastore_random-users-workday_run03_clean",
+     "samples": 289,
+     "alert_samples": 0,
+     "false_positive_rate": 0.0,
+     "alert_episodes": 0,
+     "episodes_per_hour": 0.0,
+     "max_mse_p99": 0.2132
+    },
+    {
+     "source": "20261127_teastore_random-users-workday_run03",
+     "samples": 360,
+     "alert_samples": 38,
+     "false_positive_rate": 0.10556,
+     "alert_episodes": 3,
+     "episodes_per_hour": 3.0,
+     "max_mse_p99": 80.4127
+    }
+   ]
+  },
+  "20261127_teastore_random-users-flash_run04": {
+   "v2": [
+    {
+     "source": "20261127_teastore_random-users-flash_run04_clean",
+     "samples": 337,
+     "alert_samples": 16,
+     "false_positive_rate": 0.04748,
+     "alert_episodes": 2,
+     "episodes_per_hour": 2.136,
+     "max_mse_p99": 3.4835
+    },
+    {
+     "source": "20261127_teastore_random-users-flash_run04",
+     "samples": 360,
+     "alert_samples": 29,
+     "false_positive_rate": 0.08056,
+     "alert_episodes": 4,
+     "episodes_per_hour": 4.0,
+     "max_mse_p99": 4.056
+    }
+   ],
+   "v3": [
+    {
+     "source": "20261127_teastore_random-users-flash_run04_clean",
+     "samples": 337,
+     "alert_samples": 0,
+     "false_positive_rate": 0.0,
+     "alert_episodes": 0,
+     "episodes_per_hour": 0.0,
+     "max_mse_p99": 0.6471
+    },
+    {
+     "source": "20261127_teastore_random-users-flash_run04",
+     "samples": 360,
+     "alert_samples": 12,
+     "false_positive_rate": 0.03333,
+     "alert_episodes": 1,
+     "episodes_per_hour": 1.0,
+     "max_mse_p99": 700.1506
+    }
+   ],
+   "v3_nolog": [
+    {
+     "source": "20261127_teastore_random-users-flash_run04_clean",
+     "samples": 337,
+     "alert_samples": 0,
+     "false_positive_rate": 0.0,
+     "alert_episodes": 0,
+     "episodes_per_hour": 0.0,
+     "max_mse_p99": 0.7326
+    },
+    {
+     "source": "20261127_teastore_random-users-flash_run04",
+     "samples": 360,
+     "alert_samples": 11,
+     "false_positive_rate": 0.03056,
+     "alert_episodes": 1,
+     "episodes_per_hour": 1.0,
+     "max_mse_p99": 18.7653
+    }
+   ]
+  },
+  "max_mse_clean": {
+   "20261127_teastore_random-users-workday_run03_clean": {
+    "v2": {
+     "p50": 0.071,
+     "p99": 0.925,
+     "max": 1.084
+    },
+    "v3": {
+     "p50": 0.009,
+     "p99": 0.214,
+     "max": 0.711
+    },
+    "v3_nolog": {
+     "p50": 0.01,
+     "p99": 0.213,
+     "max": 0.715
+    }
+   },
+   "20261127_teastore_random-users-flash_run04_clean": {
+    "v2": {
+     "p50": 0.116,
+     "p99": 3.483,
+     "max": 3.828,
+     "top_entities": "persistence 3, recommender 2"
+    },
+    "v3": {
+     "p50": 0.012,
+     "p99": 0.66,
+     "max": 1.173,
+     "top_entities": "persistence 4, webui 1"
+    },
+    "v3_nolog": {
+     "p50": 0.012,
+     "p99": 0.734,
+     "max": 1.164
+    }
+   }
+  }
+ },
+ "faults": {
+  "v3": {
+   "overall": {
+    "normal_samples": 546,
+    "false_positive_rate": 0.11355,
+    "faults": 40,
+    "faults_detected": 36,
+    "faults_localized": 35,
+    "median_detection_seconds": 26.3
+   },
+   "per_source": [
+    {
+     "source": "experiments/raw/20261112_teastore_fault-campaign_run02/wan",
+     "faults": [
+      {
+       "fault": "gcp_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 17.3,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "azure_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 26.1,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "aws_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 24.8,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 2,
+     "normal_phase_samples": 45
+    },
+    {
+     "source": "experiments/raw/20261113_teastore_fault-campaign-b_run01/wan",
+     "faults": [
+      {
+       "fault": "gcp_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 27.4,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "azure_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 26.1,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "aws_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 24.9,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 3,
+     "normal_phase_samples": 45
+    },
+    {
+     "source": "experiments/raw/20261113_teastore_fault-campaign-c_run01/wan",
+     "faults": [
+      {
+       "fault": "gcp_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 27.2,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "azure_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 26.0,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "aws_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 24.7,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 3,
+     "normal_phase_samples": 45
+    },
+    {
+     "source": "experiments/raw/20261113_teastore_fault-campaign-d_run01/wan",
+     "faults": [
+      {
+       "fault": "gcp_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 27.7,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "azure_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 26.4,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "aws_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 25.2,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 3,
+     "normal_phase_samples": 45
+    },
+    {
+     "source": "experiments/raw/20261113_teastore_fault-campaign-e_run01/wan",
+     "faults": [
+      {
+       "fault": "gcp_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 17.6,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "azure_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 26.3,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "aws_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 25.1,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 0,
+     "normal_phase_samples": 45
+    },
+    {
+     "source": "experiments/raw/20261112_teastore_fault-campaign_run02/service",
+     "faults": [
+      {
+       "fault": "cpu",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 78.0,
+       "recall_samples": 0.333
+      },
+      {
+       "fault": "db_lock",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 25.2,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "memory_leak",
+       "samples": 6,
+       "detected": true,
+       "localized": false,
+       "detection_seconds": 24.6,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 1,
+     "normal_phase_samples": 27
+    },
+    {
+     "source": "experiments/raw/20261112_teastore_fault-campaign_run03/service",
+     "faults": [
+      {
+       "fault": "memory_leak",
+       "samples": 15,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 68.2,
+       "recall_samples": 0.8
+      },
+      {
+       "fault": "http_5xx",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 25.7,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "webui_outage",
+       "samples": 6,
+       "detected": false,
+       "localized": false,
+       "detection_seconds": null,
+       "recall_samples": 0.0
+      }
+     ],
+     "normal_phase_alert_samples": 10,
+     "normal_phase_samples": 39
+    },
+    {
+     "source": "experiments/raw/20261113_teastore_fault-campaign-b_run01/service",
+     "faults": [
+      {
+       "fault": "cpu",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 78.1,
+       "recall_samples": 0.333
+      },
+      {
+       "fault": "db_lock",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 25.3,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "memory_leak",
+       "samples": 15,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 74.7,
+       "recall_samples": 0.6
+      },
+      {
+       "fault": "http_5xx",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 21.8,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "webui_outage",
+       "samples": 6,
+       "detected": false,
+       "localized": false,
+       "detection_seconds": null,
+       "recall_samples": 0.0
+      }
+     ],
+     "normal_phase_alert_samples": 11,
+     "normal_phase_samples": 63
+    },
+    {
+     "source": "experiments/raw/20261127_teastore_fault-campaign-3c_run01/wan",
+     "faults": [
+      {
+       "fault": "aws_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 27.4,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "azure_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 26.3,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 2,
+     "normal_phase_samples": 33
+    },
+    {
+     "source": "experiments/raw/20261127_teastore_fault-campaign-3c_run02/service",
+     "faults": [
+      {
+       "fault": "cpu",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 78.7,
+       "recall_samples": 0.333
+      },
+      {
+       "fault": "db_lock",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 25.8,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "memory_leak",
+       "samples": 15,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 65.1,
+       "recall_samples": 0.733
+      },
+      {
+       "fault": "http_5xx",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 32.5,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "webui_outage",
+       "samples": 6,
+       "detected": false,
+       "localized": false,
+       "detection_seconds": null,
+       "recall_samples": 0.0
+      }
+     ],
+     "normal_phase_alert_samples": 13,
+     "normal_phase_samples": 63
+    },
+    {
+     "source": "experiments/raw/20261127_teastore_fault-campaign-3c-v3_run01/wan",
+     "faults": [
+      {
+       "fault": "aws_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 28.2,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "azure_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 27.1,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 2,
+     "normal_phase_samples": 33
+    },
+    {
+     "source": "experiments/raw/20261127_teastore_fault-campaign-3c-v3_run03/service",
+     "faults": [
+      {
+       "fault": "cpu",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 88.5,
+       "recall_samples": 0.167
+      },
+      {
+       "fault": "db_lock",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 23.0,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "memory_leak",
+       "samples": 15,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 72.4,
+       "recall_samples": 0.6
+      },
+      {
+       "fault": "http_5xx",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 29.3,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "webui_outage",
+       "samples": 6,
+       "detected": false,
+       "localized": false,
+       "detection_seconds": null,
+       "recall_samples": 0.0
+      }
+     ],
+     "normal_phase_alert_samples": 12,
+     "normal_phase_samples": 63
+    }
+   ]
+  },
+  "v3_nolog": {
+   "overall": {
+    "normal_samples": 546,
+    "false_positive_rate": 0.11355,
+    "faults": 40,
+    "faults_detected": 35,
+    "faults_localized": 34,
+    "median_detection_seconds": 26.3
+   },
+   "per_source": [
+    {
+     "source": "experiments/raw/20261112_teastore_fault-campaign_run02/wan",
+     "faults": [
+      {
+       "fault": "gcp_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 17.3,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "azure_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 26.1,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "aws_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 24.8,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 2,
+     "normal_phase_samples": 45
+    },
+    {
+     "source": "experiments/raw/20261113_teastore_fault-campaign-b_run01/wan",
+     "faults": [
+      {
+       "fault": "gcp_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 27.4,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "azure_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 26.1,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "aws_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 24.9,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 3,
+     "normal_phase_samples": 45
+    },
+    {
+     "source": "experiments/raw/20261113_teastore_fault-campaign-c_run01/wan",
+     "faults": [
+      {
+       "fault": "gcp_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 27.2,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "azure_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 16.0,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "aws_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 24.7,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 3,
+     "normal_phase_samples": 45
+    },
+    {
+     "source": "experiments/raw/20261113_teastore_fault-campaign-d_run01/wan",
+     "faults": [
+      {
+       "fault": "gcp_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 27.7,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "azure_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 26.4,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "aws_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 25.2,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 3,
+     "normal_phase_samples": 45
+    },
+    {
+     "source": "experiments/raw/20261113_teastore_fault-campaign-e_run01/wan",
+     "faults": [
+      {
+       "fault": "gcp_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 17.6,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "azure_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 26.3,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "aws_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 25.1,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 0,
+     "normal_phase_samples": 45
+    },
+    {
+     "source": "experiments/raw/20261112_teastore_fault-campaign_run02/service",
+     "faults": [
+      {
+       "fault": "cpu",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 88.0,
+       "recall_samples": 0.167
+      },
+      {
+       "fault": "db_lock",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 25.2,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "memory_leak",
+       "samples": 6,
+       "detected": true,
+       "localized": false,
+       "detection_seconds": 24.6,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 1,
+     "normal_phase_samples": 27
+    },
+    {
+     "source": "experiments/raw/20261112_teastore_fault-campaign_run03/service",
+     "faults": [
+      {
+       "fault": "memory_leak",
+       "samples": 15,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 78.2,
+       "recall_samples": 0.733
+      },
+      {
+       "fault": "http_5xx",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 25.7,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "webui_outage",
+       "samples": 6,
+       "detected": false,
+       "localized": false,
+       "detection_seconds": null,
+       "recall_samples": 0.0
+      }
+     ],
+     "normal_phase_alert_samples": 10,
+     "normal_phase_samples": 39
+    },
+    {
+     "source": "experiments/raw/20261113_teastore_fault-campaign-b_run01/service",
+     "faults": [
+      {
+       "fault": "cpu",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 78.1,
+       "recall_samples": 0.333
+      },
+      {
+       "fault": "db_lock",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 25.3,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "memory_leak",
+       "samples": 15,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 74.7,
+       "recall_samples": 0.667
+      },
+      {
+       "fault": "http_5xx",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 21.8,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "webui_outage",
+       "samples": 6,
+       "detected": false,
+       "localized": false,
+       "detection_seconds": null,
+       "recall_samples": 0.0
+      }
+     ],
+     "normal_phase_alert_samples": 11,
+     "normal_phase_samples": 63
+    },
+    {
+     "source": "experiments/raw/20261127_teastore_fault-campaign-3c_run01/wan",
+     "faults": [
+      {
+       "fault": "aws_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 27.4,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "azure_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 26.3,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 2,
+     "normal_phase_samples": 33
+    },
+    {
+     "source": "experiments/raw/20261127_teastore_fault-campaign-3c_run02/service",
+     "faults": [
+      {
+       "fault": "cpu",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 98.7,
+       "recall_samples": 0.0
+      },
+      {
+       "fault": "db_lock",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 25.8,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "memory_leak",
+       "samples": 15,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 65.1,
+       "recall_samples": 0.8
+      },
+      {
+       "fault": "http_5xx",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 32.5,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "webui_outage",
+       "samples": 6,
+       "detected": false,
+       "localized": false,
+       "detection_seconds": null,
+       "recall_samples": 0.0
+      }
+     ],
+     "normal_phase_alert_samples": 13,
+     "normal_phase_samples": 63
+    },
+    {
+     "source": "experiments/raw/20261127_teastore_fault-campaign-3c-v3_run01/wan",
+     "faults": [
+      {
+       "fault": "aws_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 28.2,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "azure_wan_delay",
+       "samples": 9,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 27.1,
+       "recall_samples": 1.0
+      }
+     ],
+     "normal_phase_alert_samples": 2,
+     "normal_phase_samples": 33
+    },
+    {
+     "source": "experiments/raw/20261127_teastore_fault-campaign-3c-v3_run03/service",
+     "faults": [
+      {
+       "fault": "cpu",
+       "samples": 6,
+       "detected": false,
+       "localized": false,
+       "detection_seconds": null,
+       "recall_samples": 0.0
+      },
+      {
+       "fault": "db_lock",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 23.0,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "memory_leak",
+       "samples": 15,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 72.4,
+       "recall_samples": 0.733
+      },
+      {
+       "fault": "http_5xx",
+       "samples": 6,
+       "detected": true,
+       "localized": true,
+       "detection_seconds": 29.3,
+       "recall_samples": 1.0
+      },
+      {
+       "fault": "webui_outage",
+       "samples": 6,
+       "detected": false,
+       "localized": false,
+       "detection_seconds": null,
+       "recall_samples": 0.0
+      }
+     ],
+     "normal_phase_alert_samples": 12,
+     "normal_phase_samples": 63
+    }
+   ]
+  }
+ },
+ "finding": "Held-out normal: v3 and v3_nolog equal (0 alerts on both clean sets, same max-MSE), both far below v2 -> the false-alert fix comes from the 3-cluster random-users training data. Faults (40): v3 36 detected / 35 localised, v3_nolog 35 / 34; the difference is cpu: v3_nolog misses cpu in 3c-v3_run03 and is 10-20 s slower on cpu in 2 of the other 3 cpu faults. Normal-phase (baseline/recovery) replay alerts identical (62/546). Evidence is small (4 cpu faults)."
+}

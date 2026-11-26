@@ -1,0 +1,81 @@
+schema_version: "1.0"
+experiment_id: "20261127_teastore_random-users-flash_run04"
+status: "valid" # planned | running | valid | invalid | incomplete
+purpose: "Held-out flash-crowd false-positive test (the case that fooled v2 in run01/run02) with a new seed and a higher crowd ceiling (100 users) than any training data; three detectors live side by side on the same lab and load: v2, v3, and the v3 no-log ablation."
+started_at_utc: "2026-11-26T22:47:53Z"   # runner start; detectors and collector start after the 180s warm-up
+ended_at_utc: "2026-11-26T23:50:57Z"     # sampling 22:50:57Z-23:50:57Z
+
+repository:
+  commit: "26eb7ec79af6fee30b308dfa4ed3532feba6199c"
+  branch: "AI"
+  dirty: true   # only untracked raw dirs of the v3 fault campaign (system/git_commit.txt); AI code identical to 26eb7ec
+
+workload:
+  application: "TeaStore"
+  version_or_image_digest: "descartesresearch/teastore-*:1.4.1 (raw/20261127_teastore_random-users-flash_run04/system/pods_start.txt)"
+  scenario: "random-users (profile default)"
+  entrypoint: "http://localhost:8080/tools.descartes.teastore.webui"
+  load_tool: "tests/locust/random_users.py --profile default --seed 20261130 --max-users 100 (stdlib generator; not Locust)"
+  concurrency: {min_users: 1, max_users: 100, profile: "4 equal phases: mixed (peak 40 users, 29.9 rps), buyers (35, 26.1 rps), bot_flash (98 users, 117.3 rps), night (5, 16.8 rps)"}
+  personas: ["browser", "buyer", "clicker", "bot (cookie-less crawler)"]
+  duration_seconds: 3600
+  warmup_seconds: 180
+  cooldown_seconds: 0
+  fault_injection: none
+  anomaly_label: 0
+
+environment:
+  clusters: ["hub-k3d", "aws-k3d", "azure-k3d"]
+  placement:
+    aws-k3d: [teastore-webui, teastore-auth, teastore-image, teastore-recommender, teastore-registry]
+    azure-k3d: [teastore-persistence, teastore-db]
+  node_profile: "k3s v1.31.2+k3s1, 1 server per cluster, single host 16 vCPU / 12 GiB RAM"
+  resource_limits_snapshot: "raw/20261127_teastore_random-users-flash_run04/system/pods_start.txt"
+  network_profile: "baseline"
+  network_impairment: {rtt_ms: 10, jitter_ms: 2, packet_loss_percent: 0.1, bandwidth_mbps: null}
+  lab_events_during_run:
+    - "teastore-recommender restarted once during bot_flash (restart count 4 -> 5, 512Mi limit); users saw HTTP 500 at 23:31:34Z-23:31:54Z (real incident, not injected)"
+    - "persistence peaked at 1160 QPS (v2 training max 115, v3 training max 924)"
+    - "robusta-runner and pyrra in CrashLoopBackOff for the whole run (not on the AI path)"
+
+ai_model:
+  version: "v2, v3 and v3_nolog (three detectors in parallel)"
+  config:
+    - "ai-engine/configs/model_config.yaml -> detector/detector.json"
+    - "ai-engine/configs/model_config_v3.yaml -> detector/detector_model_config_v3.json"
+    - "ai-engine/configs/model_config_v3_ablation_nolog.yaml -> detector/detector_model_config_v3_ablation_nolog.json (artifacts not committed)"
+  artifacts_sha256: "raw/20261127_teastore_random-users-flash_run04/system/model_sha256.txt"
+  detector_flags: "--interval 10 --disable-telegram --metrics-port 0 --max-samples 360"
+  model_v3_role: "held-out for all three models"
+
+artifacts:
+  raw:
+    - "experiments/raw/20261127_teastore_random-users-flash_run04/metrics/entity_features.csv"
+    - "experiments/raw/20261127_teastore_random-users-flash_run04/detector/detector*.json"
+    - "experiments/raw/20261127_teastore_random-users-flash_run04/workload/random_users_stats.jsonl"
+    - "experiments/raw/20261127_teastore_random-users-flash_run04/workload/load_curve.jsonl"
+  processed:
+    - "experiments/processed/20261127_teastore_random-users-flash_run04_fp-analysis.json (v2)"
+    - "experiments/processed/20261127_teastore_random-users-flash_run04_model_config_v3_fp-analysis.json"
+    - "experiments/processed/20261127_teastore_random-users-flash_run04_model_config_v3_ablation_nolog_fp-analysis.json"
+    - "experiments/processed/20261127_teastore_random-users-flash_run04_clean/ (1 incident window, 138/2160 rows dropped; NOT used for training)"
+    - "experiments/processed/20261127_ablation_log1p-qps_v3-vs-nolog.json"
+  logs: ["experiments/raw/20261127_teastore_random-users-flash_run04/system/run.log"]
+  notes: ["experiments/raw/20261127_teastore_random-users-flash_run04/system/run_command.sh is the exact runner"]
+
+results:
+  cycles: 360
+  truth_cycles: {healthy: 333, grey: 13, degraded: 14}
+  v2_live: {alerts: 29, false_positive_cycles: 26, false_positive_episodes: 3, false_positive_rate_on_healthy: 0.0781, fp_entities: {"azure:teastore-persistence": 22, "aws:teastore-webui": 3, "aws:teastore-recommender": 1}, fp_phase: "bot_flash 24, night 2 (tail of the last crowd); RCA top feature qps (persistence x49)", incident: "1/1, 21.5 s"}
+  v3_live: {alerts: 2, false_positive_cycles: 0, false_positive_episodes: 0, incident: "1/1, 21.5 s"}
+  v3_nolog_live: {alerts: 2, false_positive_cycles: 0, false_positive_episodes: 0, incident: "1/1, 21.5 s"}
+  replay_model_only_threshold_1_6_clean_337_samples:
+    v2: "16 alerts / 2 episodes, max-MSE p50 0.116 p99 3.483 max 3.828"
+    v3: "0 alerts, max-MSE p50 0.012 p99 0.660 max 1.173 (top: persistence)"
+    v3_nolog: "0 alerts, max-MSE p50 0.012 p99 0.734 max 1.164"
+
+quality:
+  validity_reason: "360/360 cycles for each detector and 360/360 collector cycles x 6 entities; load 66346 requests, 128 errors (inside the one incident)"
+  missing_data_notes: ["none"]
+  deviations:
+    - "three detectors plus collector share the host CPU with the lab; the same is true for every detector, so the comparison is fair, but absolute timings may differ from a single detector"

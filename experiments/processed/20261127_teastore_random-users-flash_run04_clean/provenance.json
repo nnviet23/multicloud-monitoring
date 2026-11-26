@@ -1,0 +1,33 @@
+{
+  "derived_dataset": "20261127_teastore_random-users-flash_run04_clean",
+  "source_run_ids": [
+    "20261127_teastore_random-users-flash_run04"
+  ],
+  "inputs": {
+    "experiments/raw/20261127_teastore_random-users-flash_run04/metrics/entity_features.csv": "79b3b69d262f8b84b9aef2b614c9282c0b543f6f0bfae2a3865d1aa45cd44011",
+    "experiments/raw/20261127_teastore_random-users-flash_run04/workload/random_users_stats.jsonl": "18723818eb0cca55728827580342a8e957738617c4605269fa100e069178aba8"
+  },
+  "output": {
+    "experiments/processed/20261127_teastore_random-users-flash_run04_clean/metrics/entity_features.csv": "0434be4b7b76b5bb2863af54d6322bdcc72447fa80031abb3f9106f83f8a16cf"
+  },
+  "created_at_utc": "2026-11-26T23:51:16Z",
+  "script": "scripts/build_clean_training_set.py",
+  "transformation_steps": [
+    "read collector rows from experiments/raw/20261127_teastore_random-users-flash_run04/metrics/entity_features.csv",
+    "mark 10 s load windows with error_rate >= 0.05 (requests >= 5) or p95 >= 2000.0 ms as user-visible incidents (load generator record only)",
+    "drop collector rows within [incident_start - 30 s, incident_end + 180 s]",
+    "copy every other row unchanged (no value is modified)"
+  ],
+  "incidents": [
+    {
+      "excluded_from_utc": "2026-11-26T23:31:04.466164+00:00",
+      "excluded_to_utc": "2026-11-26T23:34:54.466541+00:00",
+      "bad_load_windows": [
+        "2026-11-26T23:31:44.466164+00:00",
+        "2026-11-26T23:31:54.466541+00:00"
+      ]
+    }
+  ],
+  "rows_kept": 2022,
+  "rows_dropped": 138
+}
