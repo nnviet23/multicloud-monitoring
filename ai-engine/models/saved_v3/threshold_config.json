@@ -1,0 +1,252 @@
+{
+  "architecture": "Universal Per-Entity GRU + TCN Autoencoder Ensemble (V3)",
+  "scoring_module": "models.scoring.compute_directional_errors",
+  "calibration_scope": "disjoint_validation_set (blocked_interleaved_with_embargo)",
+  "training_data": {
+    "source_runs": [
+      "20261112_teastore_normal-baseline_run02",
+      "20261127_teastore_random-users_run01_clean",
+      "20261127_teastore_random-users_run02_clean"
+    ],
+    "split_strategy": "blocked_interleaved_with_embargo",
+    "split_parameters": {
+      "split_block_rows": 60,
+      "val_every_n_blocks": 5,
+      "embargo_rows": 12,
+      "max_gap_seconds": 25,
+      "sampling_interval_seconds": 10,
+      "val_split": 0.2
+    }
+  },
+  "num_features": 8,
+  "features": [
+    "qps",
+    "server_latency_p95",
+    "client_latency_p95",
+    "error_rate_5xx",
+    "max_pod_cpu_pct",
+    "max_pod_ram_pct",
+    "ram_floor_2m_pct",
+    "gc_pause_rate"
+  ],
+  "error_distribution": {
+    "mean": 0.018443,
+    "std": 0.11617,
+    "p95": 0.033968,
+    "p99": 0.432963,
+    "p99_5": 0.73574,
+    "max": 2.175353
+  },
+  "recommended_threshold_p99": 1.6,
+  "dual_sliding_window": {
+    "short_window": 3,
+    "long_window": 18,
+    "min_consecutive_breaches": 2
+  },
+  "likelihood_calibration": {
+    "calibration_method": "logistic_boundary_anchored",
+    "score_input": "min(current_mse,short_mean_mse)",
+    "temperature": 0.344182,
+    "threshold_anchor_prob_pct": 50.0,
+    "brier_score": 0.000214,
+    "expected_calibration_error": 0.010444,
+    "log_loss": 0.010561,
+    "normal_val_mean_prob_pct": 1.05,
+    "normal_val_p95_prob_pct": 1.04,
+    "normal_val_max_prob_pct": 28.55,
+    "fault_min_prob_pct": 98.03,
+    "fault_mean_prob_pct": 99.46,
+    "calibration_verified": true,
+    "scope": "normal_validation_and_synthetic_reference_faults",
+    "validation_sha256": "642ba27d9a5b5ce3c433ef39226b1d44fe71014b18faf82cef60c1abbf7a3d4f",
+    "model_sha256": {
+      "gru_autoencoder.pt": "5ebea88c2e217de6a05c8379c9df95ed4fd2f6bc07cb4ef643b66ac9cd0046c9",
+      "tcn_autoencoder.pt": "03396f8a79e2505199f2e67682654ab5b627267145d7e6402c1a0aba6796737c"
+    }
+  },
+  "feature_rca_baselines": {
+    "qps": {
+      "mean_sq_err": 0.001456,
+      "p95_sq_err": 0.005898,
+      "p99_sq_err": 0.027332,
+      "rca_trigger_threshold": 0.4
+    },
+    "server_latency_p95": {
+      "mean_sq_err": 0.019192,
+      "p95_sq_err": 0.078282,
+      "p99_sq_err": 0.372034,
+      "rca_trigger_threshold": 0.5581
+    },
+    "client_latency_p95": {
+      "mean_sq_err": 0.111072,
+      "p95_sq_err": 0.060345,
+      "p99_sq_err": 3.440217,
+      "rca_trigger_threshold": 5.1603
+    },
+    "error_rate_5xx": {
+      "mean_sq_err": 1.5e-05,
+      "p95_sq_err": 7.2e-05,
+      "p99_sq_err": 0.000147,
+      "rca_trigger_threshold": 0.4
+    },
+    "max_pod_cpu_pct": {
+      "mean_sq_err": 0.000521,
+      "p95_sq_err": 0.002546,
+      "p99_sq_err": 0.007768,
+      "rca_trigger_threshold": 0.4
+    },
+    "max_pod_ram_pct": {
+      "mean_sq_err": 0.006637,
+      "p95_sq_err": 0.02353,
+      "p99_sq_err": 0.047201,
+      "rca_trigger_threshold": 0.4
+    },
+    "ram_floor_2m_pct": {
+      "mean_sq_err": 0.007331,
+      "p95_sq_err": 0.034064,
+      "p99_sq_err": 0.092255,
+      "rca_trigger_threshold": 0.4
+    },
+    "gc_pause_rate": {
+      "mean_sq_err": 0.001318,
+      "p95_sq_err": 0.007028,
+      "p99_sq_err": 0.016,
+      "rca_trigger_threshold": 0.4
+    }
+  },
+  "isolation_forest_val_normal_pct": 100.0,
+  "slo_guards": {
+    "method": "max(old_constant, p99.5 x 1.3); recovery max(old_constant, p99 x 1.1)",
+    "global": {
+      "probe_healthy_ms": 702.0,
+      "probe_slow_ms": 722.0,
+      "probe_recovered_ms": 603.4,
+      "entry_healthy_ms": 651.7,
+      "entry_slo_ms": 681.7,
+      "server_healthy_s": 0.5,
+      "server_recovered_s": 0.25,
+      "client_healthy_s": 0.05
+    },
+    "entities": {
+      "aws:teastore-auth": {
+        "server_healthy_s": 0.5,
+        "server_recovered_s": 0.25,
+        "client_healthy_s": 0.05
+      },
+      "aws:teastore-image": {
+        "server_healthy_s": 0.5,
+        "server_recovered_s": 0.25,
+        "client_healthy_s": 0.05
+      },
+      "aws:teastore-recommender": {
+        "server_healthy_s": 0.5,
+        "server_recovered_s": 0.25,
+        "client_healthy_s": 0.05
+      },
+      "aws:teastore-registry": {
+        "server_healthy_s": 0.5,
+        "server_recovered_s": 0.25,
+        "client_healthy_s": 0.05
+      },
+      "aws:teastore-webui": {
+        "server_healthy_s": 0.6317,
+        "server_recovered_s": 0.5323,
+        "client_healthy_s": 0.05
+      },
+      "azure:teastore-auth": {
+        "server_healthy_s": 0.5,
+        "server_recovered_s": 0.25,
+        "client_healthy_s": 0.247
+      },
+      "azure:teastore-persistence": {
+        "server_healthy_s": 0.5,
+        "server_recovered_s": 0.25,
+        "client_healthy_s": 0.286
+      },
+      "gcp:teastore-recommender": {
+        "server_healthy_s": 0.5,
+        "server_recovered_s": 0.25,
+        "client_healthy_s": 0.455
+      }
+    },
+    "evidence": {
+      "aws:teastore-auth": {
+        "rows": 456,
+        "server_p99_s": 0.0693,
+        "server_p99_5_s": 0.0846,
+        "client_p99_s": 0.0047,
+        "client_p99_5_s": 0.008
+      },
+      "aws:teastore-image": {
+        "rows": 1560,
+        "server_p99_s": 0.0054,
+        "server_p99_5_s": 0.0061,
+        "client_p99_s": 0.0047,
+        "client_p99_5_s": 0.008
+      },
+      "aws:teastore-recommender": {
+        "rows": 456,
+        "server_p99_s": 0.0049,
+        "server_p99_5_s": 0.0049,
+        "client_p99_s": 0.016,
+        "client_p99_5_s": 0.016
+      },
+      "aws:teastore-registry": {
+        "rows": 1560,
+        "server_p99_s": 0.0047,
+        "server_p99_5_s": 0.0048,
+        "client_p99_s": 0.0,
+        "client_p99_5_s": 0.0
+      },
+      "aws:teastore-webui": {
+        "rows": 1560,
+        "server_p99_s": 0.4839,
+        "server_p99_5_s": 0.486,
+        "client_p99_s": 0.0049,
+        "client_p99_5_s": 0.005
+      },
+      "azure:teastore-auth": {
+        "rows": 1104,
+        "server_p99_s": 0.0049,
+        "server_p99_5_s": 0.0049,
+        "client_p99_s": 0.19,
+        "client_p99_5_s": 0.19
+      },
+      "azure:teastore-persistence": {
+        "rows": 1560,
+        "server_p99_s": 0.005,
+        "server_p99_5_s": 0.005,
+        "client_p99_s": 0.045,
+        "client_p99_5_s": 0.22
+      },
+      "gcp:teastore-recommender": {
+        "rows": 1104,
+        "server_p99_s": 0.0049,
+        "server_p99_5_s": 0.005,
+        "client_p99_s": 0.3203,
+        "client_p99_5_s": 0.35
+      },
+      "probe": {
+        "samples": 1088,
+        "p99_ms": 548.5,
+        "p99_5_ms": 555.4
+      }
+    },
+    "fit_scope": "train_only",
+    "probe_sources": [
+      {
+        "file": "experiments/raw/20261112_teastore_normal-baseline_run02/workload/probe.csv",
+        "probes_ok": 1424,
+        "probes_in_train": 1088
+      }
+    ]
+  },
+  "training_duration_sec": 902.0,
+  "threshold_selection": {
+    "method": "operating point chosen by replay sweep (ai-engine/inference/replay_eval.py)",
+    "statistical_threshold": 2.5017,
+    "selected_threshold": 1.6,
+    "evidence": "experiments/processed/20261127_threshold-sweep_model-v3.json",
+    "reason": "replay sweep: 1.6 keeps v2 fault recall (24/26) while v3 holds 0 FP on held-out flash-crowd data"
+  }
+}

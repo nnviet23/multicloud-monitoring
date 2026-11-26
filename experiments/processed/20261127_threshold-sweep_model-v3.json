@@ -1,0 +1,73 @@
+{
+  "purpose": "threshold sweep for model v3 (replay, model-only) on tuning data: recorded fault campaigns of the 4-cluster lab (20261112/20261113) + normal-erratic run01; and preliminary-v3 held-out check on random-users run02",
+  "source_run_ids": [
+    "20261112_teastore_normal-erratic_run01",
+    "20261112_teastore_fault-campaign_run02",
+    "20261113_teastore_fault-campaign-b_run01",
+    "20261113_teastore_fault-campaign-c_run01",
+    "20261113_teastore_fault-campaign-d_run01",
+    "20261113_teastore_fault-campaign-e_run01",
+    "20261112_teastore_fault-campaign_run02",
+    "20261112_teastore_fault-campaign_run03",
+    "20261113_teastore_fault-campaign-b_run01"
+  ],
+  "transformation_steps": [
+    "ai-engine/inference/replay_eval.py --config ai-engine/configs/model_config_v3.yaml --threshold T for T in 2.5017 (trained), 2.0, 1.6"
+  ],
+  "sweep": {
+    "2.5017": {
+      "normal_samples": 624,
+      "false_positive_rate": 0.03686,
+      "faults": 26,
+      "faults_detected": 22,
+      "faults_localized": 20,
+      "median_detection_seconds": 35.150000000000006
+    },
+    "2.0": {
+      "normal_samples": 624,
+      "false_positive_rate": 0.04808,
+      "faults": 26,
+      "faults_detected": 23,
+      "faults_localized": 22,
+      "median_detection_seconds": 34.7
+    },
+    "1.6": {
+      "normal_samples": 624,
+      "false_positive_rate": 0.05288,
+      "faults": 26,
+      "faults_detected": 24,
+      "faults_localized": 23,
+      "median_detection_seconds": 25.85
+    }
+  },
+  "model_v2_at_1.6": {
+    "normal_samples": 910,
+    "false_positive_rate": 0.07143,
+    "faults": 26,
+    "faults_detected": 24,
+    "faults_localized": 23,
+    "median_detection_seconds": 25.5
+  },
+  "preliminary_v3a_heldout_run02_clean": {
+    "v2_1.6": {
+      "source": "20261127_teastore_random-users_run02_clean",
+      "samples": 291,
+      "alert_samples": 47,
+      "false_positive_rate": 0.16151,
+      "alert_episodes": 5,
+      "episodes_per_hour": 6.186,
+      "max_mse_p99": 3.7567
+    },
+    "v3a_1.6": {
+      "source": "20261127_teastore_random-users_run02_clean",
+      "samples": 291,
+      "alert_samples": 0,
+      "false_positive_rate": 0.0,
+      "alert_episodes": 0,
+      "episodes_per_hour": 0.0,
+      "max_mse_p99": 0.3381
+    }
+  },
+  "chosen_threshold": 1.6,
+  "reason": "Same fault detection as v2 on the tuning faults (24/26 detected, 23 localised, median 25.9 s); trained bound 2.5017 misses both cpu faults. Normal max-MSE p99 on held-out run02 is 0.34, far below 1.6."
+}

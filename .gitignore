@@ -91,3 +91,9 @@ experiments/raw/*_random-users_*/detector/*.log
 experiments/raw/*_random-users_*/system/port-forward.log
 experiments/raw/*_random-users_*/system/collector.log
 experiments/raw/*_random-users_*/workload/random_users.log
+
+# Preliminary / ablation model artifacts (results are recorded in experiments/processed)
+ai-engine/models/saved_v3a_prelim/
+ai-engine/data/processed_v3a_prelim/
+ai-engine/models/saved_v3_nolog/
+ai-engine/data/processed_v3_nolog/

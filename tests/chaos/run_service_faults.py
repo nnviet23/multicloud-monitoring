@@ -29,6 +29,26 @@ def kubectl(cloud, *args):
     return ["kubectl", "--context", ctx, "--request-timeout=10s", "-n", "teastore", *args]
 
 
+_AGENT_CACHE = {}
+
+
+def compiled_agent(image="descartesresearch/teastore-recommender:1.4.1"):
+    """Build FaultAgent.class and fault.jar in a throw-away local container; base64 per file."""
+    if not _AGENT_CACHE:
+        import base64
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix="ai-chaos-") as work:
+            (Path(work) / "FaultAgent.java").write_text((ROOT / "tests/chaos/java/FaultAgent.java").read_text())
+            subprocess.run(["docker", "run", "--rm", "--pull=never", "--user", f"{os.getuid()}:{os.getgid()}",
+                            "-v", f"{work}:/w", "-w", "/w", "--entrypoint", "sh", image, "-c",
+                            'javac --add-modules jdk.attach FaultAgent.java && printf "Agent-Class: FaultAgent\\n" > MANIFEST.MF '
+                            '&& jar cfm fault.jar MANIFEST.MF FaultAgent.class'],
+                           check=True, capture_output=True, text=True, timeout=180)
+            for fname in ("FaultAgent.class", "fault.jar"):
+                _AGENT_CACHE[fname] = base64.b64encode((Path(work) / fname).read_bytes()).decode("ascii")
+    return _AGENT_CACHE
+
+
 def sql_command(sql, timeout=150):
     return kubectl("azure", "exec", "statefulset/teastore-db", "--", "sh", "-c",
                    'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec timeout "$2" mysql -uroot -N --unbuffered -e "$1"',
@@ -60,12 +80,11 @@ class Fault:
     def prepare(self):
         if self.name in self.JVM_TARGETS:
             cloud, deploy = self.JVM_TARGETS[self.name]
-            source = (ROOT / "tests/chaos/java/FaultAgent.java").read_text()
-            command(kubectl(cloud, "exec", "-i", deploy, "--", "sh", "-c",
-                            "mkdir -p /tmp/ai-chaos; cat > /tmp/ai-chaos/FaultAgent.java"), input=source)
-            command(kubectl(cloud, "exec", deploy, "--", "sh", "-c",
-                            'cd /tmp/ai-chaos && env -u JAVA_TOOL_OPTIONS javac -J-Xmx64m --add-modules jdk.attach FaultAgent.java && '
-                            'printf "Agent-Class: FaultAgent\\n" > MANIFEST.MF && env -u JAVA_TOOL_OPTIONS jar -J-Xmx32m cfm fault.jar MANIFEST.MF FaultAgent.class'))
+            # Compiled once on the host with the same TeaStore image (same JDK), then copied in:
+            # javac inside the pod pushed TeaStore 1.4.1 over its 512Mi limit (exit 137, OOMKilled).
+            for fname, payload in compiled_agent().items():
+                command(kubectl(cloud, "exec", "-i", deploy, "--", "sh", "-c",
+                                f"mkdir -p /tmp/ai-chaos && base64 -d > /tmp/ai-chaos/{fname}"), input=payload)
             processes = command(kubectl(cloud, "exec", deploy, "--", "ps", "-eo", "pid,comm,args"))
             self.pid = next(line.split()[0] for line in processes.splitlines()
                             if len(line.split()) > 2 and line.split()[1] == "java" and "org.apache.catalina.startup.Bootstrap" in line)
