@@ -34,13 +34,16 @@ from models.gru_autoencoder import GRUAutoencoder  # noqa: E402
 from models.tcn_autoencoder import TCNAutoencoder  # noqa: E402
 from models.scoring import DualSlidingWindowScorer, MultiEntityScorer, compute_batch_directional_errors  # noqa: E402
 from models.guards import GuardLimits  # noqa: E402
+from models import feature_transforms as ft  # noqa: E402
 
 # Entity a fault is expected to be localised to (any one of them counts).
 FAULT_TARGETS = {
+    # 4-cluster lab (model v1/v2 campaigns) and 3-cluster lab of main (recommender and auth on aws).
     "gcp_wan_delay": ["gcp:teastore-recommender"],
     "azure_wan_delay": ["azure:teastore-auth", "azure:teastore-persistence"],
-    "aws_wan_delay": ["aws:teastore-webui", "aws:teastore-image", "aws:teastore-registry"],
-    "cpu": ["gcp:teastore-recommender"],
+    "aws_wan_delay": ["aws:teastore-webui", "aws:teastore-image", "aws:teastore-registry",
+                      "aws:teastore-auth", "aws:teastore-recommender"],
+    "cpu": ["gcp:teastore-recommender", "aws:teastore-recommender"],
     "db_lock": ["azure:teastore-persistence"],
     "memory_leak": ["azure:teastore-persistence"],
     "http_5xx": ["aws:teastore-webui"],
@@ -65,6 +68,7 @@ class ModelBundle:
         self.limits = GuardLimits(self.meta.get("slo_guards"))
         with open(os.path.join(self.models_dir, "entity_baselines.json"), encoding="utf-8") as f:
             self.baselines = json.load(f)
+        self.transforms = ft.from_baselines(self.baselines)
         m = self.cfg["model"]
         common = dict(input_dim=len(self.features), hidden_dim=m.get("hidden_dim", 64), latent_dim=m.get("latent_dim", 16))
         self.models = []
@@ -92,6 +96,7 @@ class ModelBundle:
 
     def standardize(self, eid, raw):
         meta = self.entity_meta(eid)
+        raw = ft.apply_to_dict(raw, self.transforms)
         out = np.zeros(len(self.features), dtype=np.float32)
         for j, name in enumerate(self.features):
             scale = max(float(meta[name]["scale"]), float(self.floors.get(name, 1e-3)), 1e-6)

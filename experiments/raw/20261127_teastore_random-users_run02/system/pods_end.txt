@@ -1,0 +1,41 @@
+NAMESPACE      NAME                                         READY   STATUS             RESTARTS         AGE    IP           NODE                   NOMINATED NODE   READINESS GATES
+cert-manager   cert-manager-74b56b6655-gh4ss                1/1     Running            0                159m   10.42.0.7    k3d-hub-k3d-server-0   <none>           <none>
+cert-manager   cert-manager-cainjector-55d94dc4cc-49tzp     1/1     Running            0                159m   10.42.0.5    k3d-hub-k3d-server-0   <none>           <none>
+cert-manager   cert-manager-webhook-564f647c66-pw54n        1/1     Running            0                159m   10.42.0.6    k3d-hub-k3d-server-0   <none>           <none>
+kube-system    coredns-6d5f4fbfb-htjl4                      1/1     Running            0                160m   10.42.0.4    k3d-hub-k3d-server-0   <none>           <none>
+kube-system    local-path-provisioner-5cf85fd84d-qvjj2      1/1     Running            0                161m   10.42.0.2    k3d-hub-k3d-server-0   <none>           <none>
+kube-system    sealed-secrets-controller-5d574b4bc4-98dmg   1/1     Running            0                158m   10.42.0.12   k3d-hub-k3d-server-0   <none>           <none>
+kube-system    svclb-grafana-e5bd10b8-rlgj2                 1/1     Running            0                158m   10.42.0.9    k3d-hub-k3d-server-0   <none>           <none>
+kube-system    svclb-minio-console-90c3a119-bh7wk           1/1     Running            0                158m   10.42.0.11   k3d-hub-k3d-server-0   <none>           <none>
+kube-system    svclb-minio-f64fddc1-wjjfc                   1/1     Running            0                158m   10.42.0.10   k3d-hub-k3d-server-0   <none>           <none>
+kube-system    svclb-otel-collector-hub-6fa3e250-rnrw2      2/2     Running            0                158m   10.42.0.8    k3d-hub-k3d-server-0   <none>           <none>
+monitoring     alertmanager-55ddd5d77d-fcbhw                1/1     Running            0                158m   10.42.0.13   k3d-hub-k3d-server-0   <none>           <none>
+monitoring     grafana-dfdc8f44b-xc74x                      2/2     Running            0                158m   10.42.0.31   k3d-hub-k3d-server-0   <none>           <none>
+monitoring     loki-0                                       1/1     Running            0                156m   10.42.0.28   k3d-hub-k3d-server-0   <none>           <none>
+monitoring     otel-collector-hub-54dc766798-sp84k          1/1     Running            0                158m   10.42.0.14   k3d-hub-k3d-server-0   <none>           <none>
+monitoring     prometheus-0                                 3/3     Running            0                137m   10.42.0.32   k3d-hub-k3d-server-0   <none>           <none>
+monitoring     pyrra-5fbc64f8d8-fhxpn                       1/2     CrashLoopBackOff   35 (3m ago)      158m   10.42.0.15   k3d-hub-k3d-server-0   <none>           <none>
+monitoring     robusta-runner-5c66d4d744-4t4mp              0/1     CrashLoopBackOff   34 (3m35s ago)   158m   10.42.0.20   k3d-hub-k3d-server-0   <none>           <none>
+monitoring     tempo-0                                      1/1     Running            1 (155m ago)     155m   10.42.0.30   k3d-hub-k3d-server-0   <none>           <none>
+monitoring     thanos-compact-0                             1/1     Running            0                158m   10.42.0.18   k3d-hub-k3d-server-0   <none>           <none>
+monitoring     thanos-query-7687f4cc8c-wk572                1/1     Running            0                158m   10.42.0.21   k3d-hub-k3d-server-0   <none>           <none>
+monitoring     thanos-store-68448c9757-87b6q                1/1     Running            0                158m   10.42.0.22   k3d-hub-k3d-server-0   <none>           <none>
+storage        minio-0                                      1/1     Running            0                158m   10.42.0.26   k3d-hub-k3d-server-0   <none>           <none>
+NAMESPACE     NAME                                         READY   STATUS    RESTARTS       AGE    IP           NODE                   NOMINATED NODE   READINESS GATES
+kube-system   coredns-6765d7cb7f-zvlw6                     1/1     Running   0              160m   10.42.0.4    k3d-aws-k3d-server-0   <none>           <none>
+kube-system   local-path-provisioner-5cf85fd84d-t7cxl      1/1     Running   0              161m   10.42.0.3    k3d-aws-k3d-server-0   <none>           <none>
+kube-system   sealed-secrets-controller-5d574b4bc4-ljngc   1/1     Running   0              158m   10.42.0.6    k3d-aws-k3d-server-0   <none>           <none>
+kube-system   svclb-teastore-webui-05a06fe4-ljkdp          1/1     Running   0              158m   10.42.0.5    k3d-aws-k3d-server-0   <none>           <none>
+monitoring    otel-collector-spoke-646cf889cd-4mjfv        1/1     Running   0              158m   10.42.0.7    k3d-aws-k3d-server-0   <none>           <none>
+teastore      teastore-auth-6497649d4b-7hpxm               1/1     Running   1 (122m ago)   133m   10.42.0.28   k3d-aws-k3d-server-0   <none>           <none>
+teastore      teastore-image-dc85998d-s7h64                1/1     Running   6 (40m ago)    133m   10.42.0.29   k3d-aws-k3d-server-0   <none>           <none>
+teastore      teastore-recommender-87f4c9bbd-4qwwc         1/1     Running   1 (13m ago)    133m   10.42.0.30   k3d-aws-k3d-server-0   <none>           <none>
+teastore      teastore-registry-9bf9f799-98xmf             1/1     Running   0              133m   10.42.0.26   k3d-aws-k3d-server-0   <none>           <none>
+teastore      teastore-webui-86dfb6cfd4-66qbr              1/1     Running   0              133m   10.42.0.27   k3d-aws-k3d-server-0   <none>           <none>
+NAMESPACE     NAME                                         READY   STATUS    RESTARTS   AGE    IP           NODE                     NOMINATED NODE   READINESS GATES
+kube-system   coredns-547b69bb5f-fs7bn                     1/1     Running   0          160m   10.42.0.4    k3d-azure-k3d-server-0   <none>           <none>
+kube-system   local-path-provisioner-5cf85fd84d-cgst4      1/1     Running   0          161m   10.42.0.3    k3d-azure-k3d-server-0   <none>           <none>
+kube-system   sealed-secrets-controller-5d574b4bc4-sjvk9   1/1     Running   0          158m   10.42.0.5    k3d-azure-k3d-server-0   <none>           <none>
+monitoring    otel-collector-spoke-f86d6c576-pgjn5         1/1     Running   0          156m   10.42.0.9    k3d-azure-k3d-server-0   <none>           <none>
+teastore      teastore-db-0                                1/1     Running   0          158m   10.42.0.7    k3d-azure-k3d-server-0   <none>           <none>
+teastore      teastore-persistence-5c56f7869-vxd7z         1/1     Running   0          133m   10.42.0.12   k3d-azure-k3d-server-0   <none>           <none>

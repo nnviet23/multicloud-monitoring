@@ -49,6 +49,7 @@ from models.gru_autoencoder import GRUAutoencoder
 from models.tcn_autoencoder import TCNAutoencoder
 from inference.streaming import HistogramDeltas, LatencyRecovery, TraceEvidence
 from models.guards import GuardLimits
+from models import feature_transforms as ft
 from models.scoring import (
     UPPER_BOUND_SATURATION_METRICS,
     ACTIVE_RESOURCE_METRICS,
@@ -687,6 +688,9 @@ class EntityCalibrator:
         with open(baselines_path, "r", encoding="utf-8") as f:
             data = json.load(f)
         self.entities = dict(data.get("entities", data))
+        # Feature transforms the model was trained with (v3: log1p qps); empty for v1/v2.
+        self.transforms = ft.from_baselines(self.entities)
+        self.entities.pop(ft.TRANSFORMS_KEY, None)
         self.runtime_entities = {}
         if os.path.isfile(self.runtime_path):
             try:
@@ -727,6 +731,7 @@ class EntityCalibrator:
         5xx). When it is False the sample is not used for calibration, so an entity that
         appears during an incident cannot learn the fault as its baseline.
         """
+        raw_feature_dict = ft.apply_to_dict(raw_feature_dict, self.transforms)
         if entity_id not in self.entities:
             fallback_meta = self._find_service_fallback(entity_id)
             buf = self.calibration_buffers.setdefault(entity_id, [])

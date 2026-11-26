@@ -22,9 +22,12 @@ import torch
 import torch.nn as nn
 from torch.utils.data import TensorDataset, DataLoader
 from sklearn.ensemble import IsolationForest
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+try:  # the loss plot is optional: matplotlib is not in requirements.txt
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+except ImportError:
+    plt = None
 
 current_dir = os.path.dirname(os.path.abspath(__file__))
 ai_engine_root = os.path.abspath(os.path.join(current_dir, ".."))
@@ -337,27 +340,30 @@ def main():
         json.dump(threshold_meta, f, indent=2)
 
     # 6. Plot Convergence Curve
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
-    axes[0].plot(gru_t_hist, label="GRU Train Loss", linewidth=1.8)
-    axes[0].plot(gru_v_hist, label="GRU Val Loss", linewidth=1.8)
-    axes[0].set_title(f"Universal GRU Autoencoder (Best Val={gru_best_val:.5f} @ Ep {gru_best_ep})")
-    axes[0].set_xlabel("Epoch")
-    axes[0].set_ylabel("SmoothL1 Loss")
-    axes[0].grid(True, alpha=0.3)
-    axes[0].legend()
-
-    axes[1].plot(tcn_t_hist, label="TCN Train Loss", linewidth=1.8)
-    axes[1].plot(tcn_v_hist, label="TCN Val Loss", linewidth=1.8)
-    axes[1].set_title(f"Universal TCN Autoencoder (Best Val={tcn_best_val:.5f} @ Ep {tcn_best_ep})")
-    axes[1].set_xlabel("Epoch")
-    axes[1].set_ylabel("SmoothL1 Loss")
-    axes[1].grid(True, alpha=0.3)
-    axes[1].legend()
-
-    plt.tight_layout()
     loss_plot_path = os.path.join(processed_dir, "training_loss.png")
-    plt.savefig(loss_plot_path, dpi=150)
-    plt.close()
+    if plt is None:
+        print("[train] matplotlib not installed; skipping training_loss.png", flush=True)
+    else:
+        fig, axes = plt.subplots(1, 2, figsize=(13, 5))
+        axes[0].plot(gru_t_hist, label="GRU Train Loss", linewidth=1.8)
+        axes[0].plot(gru_v_hist, label="GRU Val Loss", linewidth=1.8)
+        axes[0].set_title(f"Universal GRU Autoencoder (Best Val={gru_best_val:.5f} @ Ep {gru_best_ep})")
+        axes[0].set_xlabel("Epoch")
+        axes[0].set_ylabel("SmoothL1 Loss")
+        axes[0].grid(True, alpha=0.3)
+        axes[0].legend()
+
+        axes[1].plot(tcn_t_hist, label="TCN Train Loss", linewidth=1.8)
+        axes[1].plot(tcn_v_hist, label="TCN Val Loss", linewidth=1.8)
+        axes[1].set_title(f"Universal TCN Autoencoder (Best Val={tcn_best_val:.5f} @ Ep {tcn_best_ep})")
+        axes[1].set_xlabel("Epoch")
+        axes[1].set_ylabel("SmoothL1 Loss")
+        axes[1].grid(True, alpha=0.3)
+        axes[1].legend()
+
+        plt.tight_layout()
+        plt.savefig(loss_plot_path, dpi=150)
+        plt.close()
 
     # 7. Generate Training Report Markdown
     report_lines = [

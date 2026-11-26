@@ -28,6 +28,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
 from models.guards import fit_slo_guards  # noqa: E402
+from models import feature_transforms as ft  # noqa: E402
 
 
 def load_config(config_path):
@@ -100,7 +101,8 @@ def load_raw_runs(paths):
     for path in paths:
         frame = pd.read_csv(path)
         parts = os.path.normpath(path).split(os.sep)
-        run_id = parts[parts.index("raw") + 1] if "raw" in parts[:-1] and parts[-2] == "metrics" else os.path.splitext(os.path.basename(path))[0]
+        # experiments/{raw,processed}/<run_id>/metrics/entity_features.csv -> <run_id>
+        run_id = parts[-3] if len(parts) >= 3 and parts[-2] == "metrics" else os.path.splitext(os.path.basename(path))[0]
         frame["source_run"] = run_id
         frames.append(frame)
     return pd.concat(frames, ignore_index=True)
@@ -431,6 +433,8 @@ def main():
     stride = int(cfg["data"]["stride"])
     val_split = float(cfg["data"]["val_split"])
     seed = int(cfg["data"]["random_seed"])
+    # Optional per-feature transforms (model v3+: {"qps": "log1p"}); recorded in the baselines file.
+    transforms = ft.validate(cfg["data"].get("feature_transforms", {}))
 
     os.makedirs(processed_dir, exist_ok=True)
     os.makedirs(os.path.dirname(os.path.abspath(baselines_path)), exist_ok=True)
@@ -467,9 +471,11 @@ def main():
         df[features] = df.groupby(["source_run", "cloud_provider", "service_name", "split"])[features].ffill().fillna(0.0)
         train_df = df[df["split"] == "train"]
         val_df = df[df["split"] == "val"]
-        baselines = compute_entity_baselines(train_df, features, scale_floors)
-        base_train_windows, train_counts, train_stamps = build_chunk_windows(df, baselines, features, window_size, stride, "train")
-        val_windows, val_counts, val_stamps = build_chunk_windows(df, baselines, features, window_size, stride, "val")
+        # Baselines and windows use the transformed values; SLO guards below stay on raw units.
+        model_df = ft.apply_to_frame(df, transforms)
+        baselines = compute_entity_baselines(model_df[model_df["split"] == "train"], features, scale_floors)
+        base_train_windows, train_counts, train_stamps = build_chunk_windows(model_df, baselines, features, window_size, stride, "train")
+        val_windows, val_counts, val_stamps = build_chunk_windows(model_df, baselines, features, window_size, stride, "val")
         if train_stamps & val_stamps:
             raise AssertionError("Train/validation windows share timestamps")
         if not len(val_windows) or not len(base_train_windows):
@@ -489,10 +495,11 @@ def main():
         train_df, val_df, split_audit = split_entities_chronologically(df, val_split=val_split, window_size=window_size)
         train_df, val_df = impute_causally(train_df, val_df, features)
         # Step 2: Fit per-entity baselines strictly on train_df
-        baselines = compute_entity_baselines(train_df, features, scale_floors)
+        baselines = compute_entity_baselines(ft.apply_to_frame(train_df, transforms), features, scale_floors)
         # Step 3: Build non-overlapping windows separately on train_df and val_df
         base_train_windows, val_windows, entity_window_counts = build_disjoint_entity_windows(
-            train_df, val_df, baselines, features, window_size=window_size, stride=stride
+            ft.apply_to_frame(train_df, transforms), ft.apply_to_frame(val_df, transforms),
+            baselines, features, window_size=window_size, stride=stride
         )
         segments = None
         probe_ms, probe_sources = [], []
@@ -504,6 +511,8 @@ def main():
     with open(os.path.join(processed_dir, "slo_guards.json"), "w", encoding="utf-8") as f:
         json.dump(slo_guards, f, indent=2)
 
+    if transforms:
+        baselines[ft.TRANSFORMS_KEY] = transforms
     with open(baselines_path, "w", encoding="utf-8") as f:
         json.dump(baselines, f, indent=2)
     with open(os.path.join(processed_dir, "entity_baselines.json"), "w", encoding="utf-8") as f:
@@ -550,6 +559,7 @@ def main():
         "train_shape": list(train_windows.shape),
         "val_shape": list(val_windows.shape),
         "physical_scale_floors": scale_floors,
+        "feature_transforms": transforms,
         "slo_guards_file": os.path.join(processed_dir, "slo_guards.json"),
         "slo_guard_probe_samples": len(probe_ms),
     }

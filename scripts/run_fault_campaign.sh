@@ -14,6 +14,7 @@
 #   WAN_SCENARIOS="gcp_wan_delay azure_wan_delay aws_wan_delay"
 #   SERVICE_SCENARIOS="cpu db_lock memory_leak http_5xx webui_outage"
 #   DETECTOR_CONFIG=ai-engine/configs/model_config_v3.yaml  (model version under test)
+#   TC_IMAGE=mc-tc-helper:alpine3.20  (local image with sh, sleep and tc for WAN faults)
 # memory_leak always runs >= 180s (see MIN_FAULT_SECONDS in run_service_faults.py).
 # ==============================================================================
 set -uo pipefail
@@ -26,6 +27,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="experiments/raw/${RUN_ID}"
 PY="${PYTHON:-python3.12}"
 DETECTOR_CONFIG="${DETECTOR_CONFIG:-ai-engine/configs/model_config.yaml}"
+TC_IMAGE="${TC_IMAGE:-network-infra-check:ubuntu24.04}"
 cd "${ROOT}" || exit 1
 if [[ -e "${OUT}" ]]; then
   echo "Refusing to overwrite existing run directory ${OUT}" >&2
@@ -45,7 +47,7 @@ WAN_RC=skipped
 if [[ -n "${WAN_SCENARIOS}" ]]; then
   # shellcheck disable=SC2086
   OMP_NUM_THREADS=1 "${PY}" tests/chaos/run_live.py \
-    --scenarios ${WAN_SCENARIOS} --config "${DETECTOR_CONFIG}" \
+    --scenarios ${WAN_SCENARIOS} --config "${DETECTOR_CONFIG}" --tc-image "${TC_IMAGE}" \
     --baseline 120 --fault 120 --recovery 150 --settle 30 --interval 10 --users "${USERS}" \
     --output "${OUT}/wan" > "${OUT}/system/wan_runner.log" 2>&1
   WAN_RC=$?

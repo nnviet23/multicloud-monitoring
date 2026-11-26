@@ -1,0 +1,49 @@
+{
+  "derived_dataset": "20261127_teastore_random-users_run02_clean",
+  "source_run_ids": [
+    "20261127_teastore_random-users_run02"
+  ],
+  "inputs": {
+    "experiments/raw/20261127_teastore_random-users_run02/metrics/entity_features.csv": "a607c757dae56773602c9fee35c11ae18404cc7727255a6e1a57f44de2808fbe",
+    "experiments/raw/20261127_teastore_random-users_run02/workload/random_users_stats.jsonl": "4075a89e9fa4f141e6754af36971f11c1566207fe040019cbbf647eabfbf3e84"
+  },
+  "output": {
+    "experiments/processed/20261127_teastore_random-users_run02_clean/metrics/entity_features.csv": "4fafea01cc603d7393f3b8bae88a51aeaf0866d0ebef36d1c0233150b9035850"
+  },
+  "created_at_utc": "2026-11-26T20:16:40Z",
+  "script": "scripts/build_clean_training_set.py",
+  "transformation_steps": [
+    "read collector rows from experiments/raw/20261127_teastore_random-users_run02/metrics/entity_features.csv",
+    "mark 10 s load windows with error_rate >= 0.05 (requests >= 5) or p95 >= 2000.0 ms as user-visible incidents (load generator record only)",
+    "drop collector rows within [incident_start - 30 s, incident_end + 180 s]",
+    "copy every other row unchanged (no value is modified)"
+  ],
+  "incidents": [
+    {
+      "excluded_from_utc": "2026-11-26T19:30:53.496782+00:00",
+      "excluded_to_utc": "2026-11-26T19:34:43.497141+00:00",
+      "bad_load_windows": [
+        "2026-11-26T19:31:33.496782+00:00",
+        "2026-11-26T19:31:43.497141+00:00"
+      ]
+    },
+    {
+      "excluded_from_utc": "2026-11-26T19:35:23.504958+00:00",
+      "excluded_to_utc": "2026-11-26T19:39:13.505265+00:00",
+      "bad_load_windows": [
+        "2026-11-26T19:36:03.504958+00:00",
+        "2026-11-26T19:36:13.505265+00:00"
+      ]
+    },
+    {
+      "excluded_from_utc": "2026-11-26T20:02:13.610474+00:00",
+      "excluded_to_utc": "2026-11-26T20:06:03.610751+00:00",
+      "bad_load_windows": [
+        "2026-11-26T20:02:53.610474+00:00",
+        "2026-11-26T20:03:03.610751+00:00"
+      ]
+    }
+  ],
+  "rows_kept": 1746,
+  "rows_dropped": 414
+}
