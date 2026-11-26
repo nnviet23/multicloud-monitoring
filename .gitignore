@@ -72,5 +72,16 @@ docs/reference/
 docs/research/
 .codegraphy/
 .worktrees/
+
+# Private notes from Claude sessions (local only, never commit)
+.private/
+docs/notes/
+docs/decisions/
+test.md
+**/memory-graph.json
+
+# Locally generated PKI material
+security/pki/ca/
+infra/ansible/playbooks/certs/
 .DS_Store
 Thumbs.db
