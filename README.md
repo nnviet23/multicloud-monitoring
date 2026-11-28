@@ -145,7 +145,7 @@ make teardown
 
 ---
 
-## Standardized Grafana Dashboards
+## Standardized Grafana Dashboards (OTel-Native)
 
 All dashboards are provisioned as code from [`deploy/platform/visualization-grafana/dashboards/`](deploy/platform/visualization-grafana/dashboards/) using official upstream templates:
 
