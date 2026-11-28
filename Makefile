@@ -66,11 +66,13 @@ infra: ## Provision all 3 k3d clusters and configure infrastructure
 .PHONY: deploy-hub
 deploy-hub: env-setup ## Deploy complete Hub Observability Stack via Kustomize Overlay
 	@echo "--> Ensuring Kyverno v1.20.0 CRDs & Controller on $(HUB_CTX)..."
-	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -f deploy/bootstrap/kyverno/install.yaml
+	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -f https://github.com/kyverno/kyverno/releases/download/v1.20.0/install.yaml
 	kubectl --context $(HUB_CTX) wait --for=condition=Established crd --all --timeout=60s
 	@echo "--> Ensuring Argo CD v3.6.2 on $(HUB_CTX)..."
 	kubectl --context $(HUB_CTX) create namespace argocd --dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -
-	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -n argocd -f deploy/bootstrap/argocd/install.yaml
+	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.2/manifests/install.yaml
+	@echo "--> Ensuring cert-manager v1.16.2 on $(HUB_CTX)..."
+	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -f https://github.com/cert-manager/cert-manager/releases/download/v1.16.2/cert-manager.yaml
 	@echo "--> Deploying Hub Observability Stack on $(HUB_CTX)..."
 	kubectl --context $(HUB_CTX) create namespace teastore --dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -
 	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -k deploy/clusters/hub || true
@@ -83,7 +85,7 @@ deploy-hub: env-setup ## Deploy complete Hub Observability Stack via Kustomize O
 deploy-spokes: ## Deploy TeaStore Workloads and Edge OTel Collectors on Spokes
 	@echo "--> Ensuring Kyverno v1.20.0 CRDs & namespaces on Spokes..."
 	@for ctx in $(AWS_CTX) $(AZURE_CTX); do \
-		kubectl --context $$ctx apply --server-side --force-conflicts -f deploy/bootstrap/kyverno/install.yaml; \
+		kubectl --context $$ctx apply --server-side --force-conflicts -f https://github.com/kyverno/kyverno/releases/download/v1.20.0/install.yaml; \
 		kubectl --context $$ctx wait --for=condition=Established crd --all --timeout=60s; \
 		for ns in monitoring storage teastore; do \
 			kubectl --context $$ctx create namespace $$ns --dry-run=client -o yaml | kubectl --context $$ctx apply -f -; \
@@ -102,7 +104,7 @@ register-spokes: ## Register Spoke clusters in Hub Argo CD
 .PHONY: deploy-argocd
 deploy-argocd: ## Deploy Argo CD multi-cluster ApplicationSets on Hub
 	@echo "--> Deploying Argo CD Engine and Bootstrap ApplicationSets on $(HUB_CTX)..."
-	kubectl --context $(HUB_CTX) apply -k deploy/platform/argocd && kubectl --context $(HUB_CTX) apply -k deploy/bootstrap
+	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.2/manifests/install.yaml
 	@$(MAKE) register-spokes
 
 .PHONY: deploy-local
@@ -251,7 +253,7 @@ ui: ## Open port-forwards for Thanos (:9090), Pyrra (:9099), and Argo CD (:8443)
 	@trap 'kill 0' EXIT; \
 	(ss -tuln 2>/dev/null | grep -q ":9090 " || kubectl --context $(HUB_CTX) -n monitoring port-forward svc/thanos-query 9090:9090 >/dev/null 2>&1) & \
 	(ss -tuln 2>/dev/null | grep -q ":9099 " || kubectl --context $(HUB_CTX) -n monitoring port-forward svc/pyrra 9099:9099 >/dev/null 2>&1) & \
-	(ss -tuln 2>/dev/null | grep -q ":8443 " || kubectl --context $(HUB_CTX) -n argocd port-forward svc/argocd-server 8443:443 >/dev/null 2>&1) &
+	(ss -tuln 2>/dev/null | grep -q ":8443 " || kubectl --context $(HUB_CTX) -n argocd port-forward svc/argocd-server 8443:443 >/dev/null 2>&1) & \
 	wait
 
 .PHONY: validate-otel
