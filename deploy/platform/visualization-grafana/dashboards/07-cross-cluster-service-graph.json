@@ -10,6 +10,31 @@
   "liveNow": false,
   "panels": [
     {
+      "id": 99,
+      "type": "nodeGraph",
+      "title": "Multi-Cloud Service Dependency Topology",
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo-ds"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "serviceMap",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo-ds"
+          }
+        }
+      ]
+    },
+    {
       "id": 1,
       "title": "Service Graph Total QPS",
       "type": "stat",
@@ -21,7 +46,7 @@
         "h": 4,
         "w": 6,
         "x": 0,
-        "y": 0
+        "y": 12
       },
       "fieldConfig": {
         "defaults": {
@@ -56,7 +81,7 @@
         "h": 4,
         "w": 6,
         "x": 6,
-        "y": 0
+        "y": 12
       },
       "fieldConfig": {
         "defaults": {
@@ -104,7 +129,7 @@
         "h": 4,
         "w": 6,
         "x": 12,
-        "y": 0
+        "y": 12
       },
       "fieldConfig": {
         "defaults": {
@@ -157,7 +182,7 @@
         "h": 4,
         "w": 6,
         "x": 18,
-        "y": 0
+        "y": 12
       },
       "fieldConfig": {
         "defaults": {
@@ -192,7 +217,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 4
+        "y": 16
       },
       "fieldConfig": {
         "defaults": {
@@ -228,7 +253,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 4
+        "y": 16
       },
       "fieldConfig": {
         "defaults": {
@@ -264,7 +289,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 12
+        "y": 24
       },
       "fieldConfig": {
         "defaults": {
@@ -309,7 +334,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 12
+        "y": 24
       },
       "targets": [
         {
