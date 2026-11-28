@@ -204,7 +204,6 @@ validate-kustomize: ## Dry-run Kustomize build across Hub and Spokes
 	@kubectl kustomize deploy/clusters/hub > /dev/null
 	@kubectl kustomize deploy/clusters/aws > /dev/null
 	@kubectl kustomize deploy/clusters/azure > /dev/null
-	@kubectl kustomize deploy/platform/argocd > /dev/null
 	@kubectl kustomize deploy/bootstrap > /dev/null
 	@kubectl kustomize deploy/slos > /dev/null
 	@echo "All Kustomize manifests build successfully!"

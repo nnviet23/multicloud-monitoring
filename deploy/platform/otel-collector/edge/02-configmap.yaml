@@ -198,12 +198,12 @@ data:
         traces:
           receivers: [otlp]
           processors: [memory_limiter, filter/drop_noise, tail_sampling, resourcedetection, k8sattributes, transform/cluster_id, batch]
-          exporters: [otlp/hub, debug]
+          exporters: [otlp/hub]
         logs:
           receivers: [otlp, filelog]
           processors: [memory_limiter, filter/logs, filter/drop_noise, resourcedetection, k8sattributes, groupbyattrs, transform/logs, transform/cluster_id, batch]
-          exporters: [otlp/hub, debug]
+          exporters: [otlp/hub]
         metrics:
           receivers: [otlp, hostmetrics, kubeletstats, prometheus/internal]
           processors: [memory_limiter, resourcedetection, k8sattributes, transform/cluster_id, batch]
-          exporters: [otlp/hub, debug]
+          exporters: [otlp/hub]
