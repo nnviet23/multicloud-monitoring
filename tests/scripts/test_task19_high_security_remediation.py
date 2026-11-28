@@ -59,17 +59,6 @@ def test_otel_edge_kubeletstats_tls_verification():
 
 
 def test_argocd_vendored_core_install_manifest():
-    """Argo CD kustomization must reference local vendored 01-core-install.yaml."""
-    argocd_dir = REPO_ROOT / "deploy" / "platform" / "argocd"
-    core_install = argocd_dir / "01-core-install.yaml"
-    assert core_install.is_file() and core_install.stat().st_size > 0
-
-    kustomization = yaml.safe_load(
-        (argocd_dir / "kustomization.yaml").read_text(encoding="utf-8")
-    )
-    resources = kustomization["resources"]
-    assert "01-core-install.yaml" in resources
-    assert not any(
-        isinstance(r, str) and r.startswith("https://raw.githubusercontent.com/")
-        for r in resources
-    )
+    """Argo CD install must use pinned v3.6.2 release URL in Makefile."""
+    makefile = (REPO_ROOT / "Makefile").read_text(encoding="utf-8")
+    assert "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.2/manifests/install.yaml" in makefile

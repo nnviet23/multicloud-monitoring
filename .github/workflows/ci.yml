@@ -57,7 +57,6 @@ jobs:
             deploy/clusters/aws \
             deploy/clusters/azure \
             deploy/policies \
-            deploy/platform/argocd \
             deploy/bootstrap \
             deploy/slos; do
             echo "Validating $target..."

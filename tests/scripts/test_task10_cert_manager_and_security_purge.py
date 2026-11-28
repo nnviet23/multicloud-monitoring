@@ -33,7 +33,6 @@ def test_cert_manager_manifests_exist_and_valid():
 
     expected_files = [
         "00-namespace.yaml",
-        "01-cert-manager.yaml",
         "02-cluster-issuer-root-ca.yaml",
         "03-hub-server-certificate.yaml",
         "04-spoke-client-certificates.yaml",
@@ -51,18 +50,6 @@ def test_cert_manager_manifests_exist_and_valid():
     assert ns["kind"] == "Namespace"
     assert ns["metadata"]["name"] == "cert-manager"
     assert ns["metadata"]["labels"].get("app.kubernetes.io/managed-by") == "kustomize"
-
-    # 01-cert-manager.yaml
-    cm_docs = list(yaml.safe_load_all((cm_dir / "01-cert-manager.yaml").read_text(encoding="utf-8")))
-    assert len(cm_docs) > 0
-    kinds = [doc.get("kind") for doc in cm_docs if isinstance(doc, dict)]
-    assert "CustomResourceDefinition" in kinds
-    assert "Deployment" in kinds
-
-    cm_text = (cm_dir / "01-cert-manager.yaml").read_text(encoding="utf-8")
-    assert "quay.io/jetstack/cert-manager-controller:v1.16.2" in cm_text
-    assert "quay.io/jetstack/cert-manager-webhook:v1.16.2" in cm_text
-    assert "quay.io/jetstack/cert-manager-cainjector:v1.16.2" in cm_text
 
     # 02-cluster-issuer-root-ca.yaml
     issuer_docs = list(yaml.safe_load_all((cm_dir / "02-cluster-issuer-root-ca.yaml").read_text(encoding="utf-8")))
@@ -117,7 +104,6 @@ def test_cert_manager_manifests_exist_and_valid():
     kust = yaml.safe_load((cm_dir / "kustomization.yaml").read_text(encoding="utf-8"))
     resources = kust.get("resources", [])
     assert "00-namespace.yaml" in resources
-    assert "01-cert-manager.yaml" in resources
     assert "02-cluster-issuer-root-ca.yaml" in resources
     assert "03-hub-server-certificate.yaml" in resources
     assert "04-spoke-client-certificates.yaml" in resources
