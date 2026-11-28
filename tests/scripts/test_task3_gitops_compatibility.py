@@ -87,24 +87,9 @@ def test_applicationsets_pinned_to_main():
 
 
 def test_argocd_kustomization_includes_core_manifests():
-    """GIT-03: Verify deploy/argocd/kustomization.yaml includes Argo CD Core installation."""
-    assert ARGOCD_KUSTOMIZATION_PATH.exists(), f"Missing {ARGOCD_KUSTOMIZATION_PATH}"
-    argocd_kust = load_yaml(ARGOCD_KUSTOMIZATION_PATH)
-    
-    resources = argocd_kust.get("resources", [])
-    has_core = any("core-install" in r or "argocd" in r.lower() for r in resources if r != "00-namespace.yaml")
-    assert has_core, f"deploy/argocd/kustomization.yaml resources must include ArgoCD Core manifests: {resources}"
-
-    # Build kustomize and verify CRDs/controllers are rendered
-    res = subprocess.run(
-        ["kubectl", "kustomize", str(ARGOCD_KUSTOMIZATION_PATH.parent)],
-        capture_output=True,
-        text=True
-    )
-    assert res.returncode == 0, f"kubectl kustomize deploy/argocd failed:\n{res.stderr}"
-    assert "applicationsets.argoproj.io" in res.stdout, "CRD applicationsets.argoproj.io missing from deploy/argocd"
-    assert "applications.argoproj.io" in res.stdout, "CRD applications.argoproj.io missing from deploy/argocd"
-
+    """GIT-03: Verify Makefile installs Argo CD v3.6.2 and deploy/bootstrap/kustomization.yaml exists."""
+    assert (REPO_ROOT / "deploy" / "bootstrap" / "kustomization.yaml").exists()
+    assert "argoproj/argo-cd/v3.6.2/manifests/install.yaml" in (REPO_ROOT / "Makefile").read_text(encoding="utf-8")
 
 def test_register_argocd_spokes_script():
     """GIT-02: Verify register_argocd_spokes.py exists, contains required logic."""

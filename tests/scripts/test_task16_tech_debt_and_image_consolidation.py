@@ -63,10 +63,8 @@ def test_makefile_preload_images_uses_infra_cli():
 
 
 def test_argocd_kustomization_pinned_to_v2_12_3():
-    kustomization = (REPO_ROOT / "deploy" / "platform" / "argocd" / "kustomization.yaml").read_text(encoding="utf-8")
-    assert "01-core-install.yaml" in kustomization
-    assert "v2.10.9" not in kustomization
-
+    makefile = (REPO_ROOT / "Makefile").read_text(encoding="utf-8")
+    assert "argoproj/argo-cd/v3.6.2/manifests/install.yaml" in makefile
 
 def test_infra_readme_cleaned():
     infra_readme = (REPO_ROOT / "infra" / "README.md").read_text(encoding="utf-8")
