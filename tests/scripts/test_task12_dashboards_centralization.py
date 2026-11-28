@@ -50,11 +50,27 @@ class TestTask12DashboardsCentralization(unittest.TestCase):
         """Assert all 10 dashboards are valid JSON, contain panels, and have standard English titles."""
         expected_titles = {
             "01-platform-overview-golden-signals.json": ["Platform Overview", "Platform Overview - Golden Signals"],
-            "02-host-compute-node-exporter.json": ["Node Exporter Full", "Host Compute / Node Exporter Full"],
-            "03-kubernetes-cluster-overview.json": ["Kubernetes / Compute Resources / Cluster", "Kubernetes Cluster Overview"],
-            "04-jvm-teastore-runtime.json": ["JVM (Micrometer)", "JVM Runtime - TeaStore"],
+            "02-host-compute-node-exporter.json": [
+                "Node Exporter Full",
+                "Host Compute / Node Exporter Full",
+                "Host & Compute Telemetry (OTel hostmetrics)",
+            ],
+            "03-kubernetes-cluster-overview.json": [
+                "Kubernetes / Compute Resources / Cluster",
+                "Kubernetes Cluster Overview",
+                "Kubernetes Cluster Overview (OTel kubeletstats)",
+            ],
+            "04-jvm-teastore-runtime.json": [
+                "JVM (Micrometer)",
+                "JVM Runtime - TeaStore",
+                "JVM & TeaStore Runtime (OTel Java Agent)",
+            ],
             "05-mysql-database-overview.json": ["MySQL Overview", "MySQL Database Overview"],
-            "06-wan-network-latency.json": ["WAN Network & Inter-Cluster Latency", "WAN Network Latency"],
+            "06-wan-network-latency.json": [
+                "WAN Network & Inter-Cluster Latency",
+                "WAN Network Latency",
+                "WAN Network & Cross-Cluster Latency (OTel)",
+            ],
             "07-cross-cluster-service-graph.json": ["Cross-Cluster Service Graph", "Cross-Cluster Service Graph (Tempo)"],
             "08-slo-governance-pyrra-list.json": ["Pyrra - List"],
             "09-slo-governance-pyrra-detail.json": ["Pyrra - Detail"],
