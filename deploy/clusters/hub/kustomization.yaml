@@ -67,6 +67,8 @@ secretGenerator:
       - TELEGRAM_BOT_TOKEN=CHANGE_ME_TELEGRAM_BOT_TOKEN
       - TELEGRAM_CHAT_ID=0
       - ROBUSTA_SIGNING_KEY=CHANGE_ME_ROBUSTA_SIGNING_KEY
+      - GITHUB_REPO=nnviet23/multicloud-monitoring
+      - GITHUB_PAT=CHANGE_ME_GITHUB_PAT
     options:
       disableNameSuffixHash: true
 

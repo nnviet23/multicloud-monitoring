@@ -20,6 +20,7 @@ class WorkloadTarget:
     service: str
     port: int
     health_path: str | None = None
+    label_selector: str | None = None
 
 
 TARGETS: list[WorkloadTarget] = [
@@ -35,7 +36,10 @@ TARGETS: list[WorkloadTarget] = [
     WorkloadTarget("k3d-hub-k3d", "monitoring", "robusta-runner", "robusta-runner", 5000, "/healthz"),
     WorkloadTarget("k3d-hub-k3d", "monitoring", "alertmanager", "alertmanager", 9093, "/-/ready"),
     WorkloadTarget("k3d-hub-k3d", "monitoring", "otel-collector-hub", "otel-collector-hub", 4317, None),
-    WorkloadTarget("k3d-hub-k3d", "kube-system", "sealed-secrets-controller", "sealed-secrets-controller", 8080, "/healthz"),
+    WorkloadTarget("k3d-hub-k3d", "kube-system", "sealed-secrets-controller", "sealed-secrets-controller", 8080, "/healthz", "app.kubernetes.io/name=sealed-secrets"),
+    WorkloadTarget("k3d-hub-k3d", "cert-manager", "cert-manager", "cert-manager", 9402, None, "app.kubernetes.io/name=cert-manager"),
+    WorkloadTarget("k3d-hub-k3d", "cert-manager", "cert-manager-cainjector", "cert-manager-cainjector", 9402, None, "app.kubernetes.io/name=cainjector"),
+    WorkloadTarget("k3d-hub-k3d", "cert-manager", "cert-manager-webhook", "cert-manager-webhook", 443, None, "app.kubernetes.io/name=webhook"),
     WorkloadTarget("k3d-hub-k3d", "argocd", "argocd-server", "argocd-server", 443, None),
     # AWS Spoke (k3d-aws-k3d)
     WorkloadTarget("k3d-aws-k3d", "teastore", "teastore-registry", "teastore-registry", 8080, "/tools.descartes.teastore.registry/rest/ready/isready"),
@@ -53,7 +57,7 @@ TARGETS: list[WorkloadTarget] = [
 HOST_UI_PORTS: list[tuple[str, int, str | None]] = [
     ("Grafana", 3000, "/api/health"),
     ("TeaStore WebUI", 8080, "/tools.descartes.teastore.webui/"),
-    ("MinIO Console", 9001, None),
+    ("MinIO Console", 9001, "/"),
     ("Thanos Query", 9090, "/-/ready"),
     ("Pyrra SLO", 9099, "/metrics"),
 ]
@@ -76,9 +80,10 @@ def run_kubectl(args: list[str], timeout: int = 8) -> tuple[int, str]:
 
 
 def check_pod_and_endpoints(t: WorkloadTarget) -> tuple[bool, str]:
+    selector = t.label_selector or f"app={t.app_label}"
     rc, out = run_kubectl([
         "--context", t.context, "-n", t.namespace,
-        "get", "pods", "-l", f"app={t.app_label}", "-o", "json",
+        "get", "pods", "-l", selector, "-o", "json",
     ])
     if rc != 0:
         return False, f"pod query failed: {out}"

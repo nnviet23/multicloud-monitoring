@@ -149,11 +149,7 @@ spec:
       ports:
         - protocol: TCP
           port: 9000
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-      ports:
+    - ports:
         - protocol: TCP
           port: 9001
   egress:
