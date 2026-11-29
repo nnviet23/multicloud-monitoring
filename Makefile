@@ -80,6 +80,13 @@ deploy-hub: env-setup ## Deploy complete Hub Observability Stack via Kustomize O
 	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -k deploy/clusters/hub || true
 	kubectl --context $(HUB_CTX) wait --for=condition=Established crd --all --timeout=60s
 	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -k deploy/clusters/hub
+	@if [ -n "$${GRAFANA_ADMIN_PASSWORD:-}" ] && [ "$${GRAFANA_ADMIN_PASSWORD}" != "CHANGE_ME_GRAFANA_ADMIN_PASSWORD" ]; then \
+		kubectl --context $(HUB_CTX) -n monitoring create secret generic grafana-admin-creds \
+			--from-literal=GRAFANA_ADMIN_USER="$${GRAFANA_ADMIN_USER:-admin}" \
+			--from-literal=GRAFANA_ADMIN_PASSWORD="$${GRAFANA_ADMIN_PASSWORD}" \
+			--dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -; \
+		kubectl --context $(HUB_CTX) -n monitoring rollout restart deployment/grafana >/dev/null 2>&1 || true; \
+	fi
 	@$(MAKE) pki-generate
 
 .PHONY: deploy-spokes

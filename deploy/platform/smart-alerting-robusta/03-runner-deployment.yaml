@@ -64,6 +64,16 @@ spec:
                 secretKeyRef:
                   name: robusta-secrets
                   key: ROBUSTA_SIGNING_KEY
+            - name: GITHUB_REPO
+              valueFrom:
+                secretKeyRef:
+                  name: robusta-secrets
+                  key: GITHUB_REPO
+            - name: GITHUB_PAT
+              valueFrom:
+                secretKeyRef:
+                  name: robusta-secrets
+                  key: GITHUB_PAT
           volumeMounts:
             - name: config
               mountPath: /etc/robusta/config
