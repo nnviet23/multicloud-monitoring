@@ -56,7 +56,7 @@ data:
         auth_type: "serviceAccount"
         endpoint: "https://${env:K8S_NODE_NAME}:10250"
         ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
-        insecure_skip_verify: false
+        insecure_skip_verify: true
         metric_groups:
           - node
           - pod

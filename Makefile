@@ -204,6 +204,7 @@ validate-kustomize: ## Dry-run Kustomize build across Hub and Spokes
 	@kubectl kustomize deploy/clusters/hub > /dev/null
 	@kubectl kustomize deploy/clusters/aws > /dev/null
 	@kubectl kustomize deploy/clusters/azure > /dev/null
+	@kubectl kustomize deploy/platform/argocd > /dev/null
 	@kubectl kustomize deploy/bootstrap > /dev/null
 	@kubectl kustomize deploy/slos > /dev/null
 	@echo "All Kustomize manifests build successfully!"
@@ -240,18 +241,16 @@ test-wan: ## Test simulated WAN latency and packet loss between AWS and Azure
 	@docker exec k3d-aws-k3d-server-0 ping -c 5 k3d-azure-k3d-server-0 || true
 
 .PHONY: ui
-ui: ## Open port-forwards for Thanos (:9090), Pyrra (:9099), and Argo CD (:8443)
+ui: ## Open port-forward for Argo CD (:8443) and display direct LoadBalancer UIs
 	@echo "Direct k3d LoadBalancer UIs (no port-forward needed):"
 	@echo "  - TeaStore:   http://localhost:8080/tools.descartes.teastore.webui/"
 	@echo "  - Grafana:    http://localhost:3000 (admin / configured in .env)"
 	@echo "  - MinIO:      http://localhost:9001 (admin / configured in .env)"
-	@echo "Opening port-forwards for ClusterIP UIs..."
 	@echo "  - Thanos UI:  http://localhost:9090"
 	@echo "  - Pyrra SLO:  http://localhost:9099"
+	@echo "Opening port-forward for ClusterIP UI..."
 	@echo "  - Argo CD:    https://localhost:8443 (admin)"
 	@trap 'kill 0' EXIT; \
-	(ss -tuln 2>/dev/null | grep -q ":9090 " || kubectl --context $(HUB_CTX) -n monitoring port-forward svc/thanos-query 9090:9090 >/dev/null 2>&1) & \
-	(ss -tuln 2>/dev/null | grep -q ":9099 " || kubectl --context $(HUB_CTX) -n monitoring port-forward svc/pyrra 9099:9099 >/dev/null 2>&1) & \
 	(ss -tuln 2>/dev/null | grep -q ":8443 " || kubectl --context $(HUB_CTX) -n argocd port-forward svc/argocd-server 8443:443 >/dev/null 2>&1) & \
 	wait
 

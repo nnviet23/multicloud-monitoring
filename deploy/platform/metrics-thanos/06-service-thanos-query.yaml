@@ -6,6 +6,7 @@ metadata:
   labels:
     app: thanos-query
 spec:
+  type: LoadBalancer
   ports:
     - port: 9090
       targetPort: 9090
