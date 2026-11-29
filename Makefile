@@ -133,14 +133,19 @@ deploy: deploy-local ## Alias to deploy-local (default direct deployment)
 status: ## Show live cluster, pod, and WAN status via Platform CLI
 	$(PYTHON) -m infra.cli status
 
+.PHONY: verify-pods
+verify-pods: ## Run non-interactive 6-step pod & network verification across all 3 clusters
+	@echo "=== [4/4] Verifying All Pods, Endpoints & Host UIs ==="
+	@$(PYTHON) tests/scripts/verify_pods_network.py
+
 .PHONY: verify
 verify: ## Run comprehensive health verification across all clusters
-	@echo "=== [1/3] Verifying Cluster Nodes ==="
+	@echo "=== [1/4] Verifying Cluster Nodes ==="
 	@kubectl --context $(HUB_CTX) get nodes
 	@kubectl --context $(AWS_CTX) get nodes
 	@kubectl --context $(AZURE_CTX) get nodes
 	@echo ""
-	@echo "=== [2/3] Verifying Workload Pods ==="
+	@echo "=== [2/4] Verifying Workload Pods ==="
 	@echo "--- Hub Cluster (monitoring & storage) ---"
 	@kubectl --context $(HUB_CTX) get pods -n monitoring
 	@kubectl --context $(HUB_CTX) get pods -n storage
@@ -151,8 +156,9 @@ verify: ## Run comprehensive health verification across all clusters
 	@kubectl --context $(AZURE_CTX) get pods -n teastore
 	@kubectl --context $(AZURE_CTX) get pods -n monitoring
 	@echo ""
-	@echo "=== [3/3] Verifying Simulated WAN Network (tc netem) ==="
+	@echo "=== [3/4] Verifying Simulated WAN Network (tc netem) ==="
 	@docker exec k3d-aws-k3d-server-0 ping -c 3 k3d-azure-k3d-server-0 || true
+	@$(MAKE) verify-pods
 
 ##@ Cleanup
 
