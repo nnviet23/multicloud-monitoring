@@ -96,6 +96,7 @@ deploy-spokes: ## Deploy TeaStore Workloads and Edge OTel Collectors on Spokes
 	kubectl --context $(AWS_CTX) apply --server-side --force-conflicts -k deploy/clusters/aws
 	@echo "--> Deploying Data Spoke on $(AZURE_CTX)..."
 	kubectl --context $(AZURE_CTX) apply --server-side --force-conflicts -k deploy/clusters/azure
+	@$(MAKE) pki-generate
 
 .PHONY: register-spokes
 register-spokes: ## Register Spoke clusters in Hub Argo CD
@@ -147,9 +148,10 @@ verify: ## Run comprehensive health verification across all clusters
 	@kubectl --context $(AZURE_CTX) get nodes
 	@echo ""
 	@echo "=== [2/4] Verifying Workload Pods ==="
-	@echo "--- Hub Cluster (monitoring & storage) ---"
+	@echo "--- Hub Cluster (monitoring, storage & cert-manager) ---"
 	@kubectl --context $(HUB_CTX) get pods -n monitoring
 	@kubectl --context $(HUB_CTX) get pods -n storage
+	@kubectl --context $(HUB_CTX) get pods -n cert-manager
 	@echo "--- AWS Spoke (teastore & monitoring) ---"
 	@kubectl --context $(AWS_CTX) get pods -n teastore
 	@kubectl --context $(AWS_CTX) get pods -n monitoring
