@@ -63,6 +63,48 @@ infra: ## Provision all 3 k3d clusters and configure infrastructure
 
 ##@ Deploy & GitOps
 
+.PHONY: sync-secrets
+sync-secrets: env-setup ## Sync real credentials from .env into Hub Kubernetes Secrets
+	@echo "--> Syncing secrets from .env into $(HUB_CTX)..."
+	@if [ ! -f .env ]; then echo "ERROR: .env file not found!"; exit 1; fi
+	@if grep -q "CHANGE_ME_" .env; then echo "ERROR: .env still contains CHANGE_ME_ placeholders!"; exit 1; fi
+	@kubectl --context $(HUB_CTX) -n storage create secret generic minio-creds \
+		--from-literal=MINIO_ROOT_USER="$${MINIO_ROOT_USER:-admin}" \
+		--from-literal=MINIO_ROOT_PASSWORD="$${MINIO_ROOT_PASSWORD}" \
+		--dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -
+	@kubectl --context $(HUB_CTX) -n monitoring create secret generic grafana-admin-creds \
+		--from-literal=GRAFANA_ADMIN_USER="$${GRAFANA_ADMIN_USER:-admin}" \
+		--from-literal=GRAFANA_ADMIN_PASSWORD="$${GRAFANA_ADMIN_PASSWORD}" \
+		--dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -
+	@for s in loki-s3-creds tempo-s3-creds; do \
+		kubectl --context $(HUB_CTX) -n monitoring create secret generic $$s \
+			--from-literal=MINIO_ROOT_USER="$${MINIO_ROOT_USER:-admin}" \
+			--from-literal=MINIO_ROOT_PASSWORD="$${MINIO_ROOT_PASSWORD}" \
+			--dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -; \
+	done
+	@kubectl --context $(HUB_CTX) -n monitoring create secret generic thanos-s3-creds \
+		--from-literal=AWS_ACCESS_KEY_ID="$${MINIO_ROOT_USER:-admin}" \
+		--from-literal=AWS_SECRET_ACCESS_KEY="$${MINIO_ROOT_PASSWORD}" \
+		--dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -
+	@kubectl --context $(HUB_CTX) -n monitoring create secret generic robusta-secrets \
+		--from-literal=TELEGRAM_BOT_TOKEN="$${TELEGRAM_BOT_TOKEN:-dummy-token}" \
+		--from-literal=TELEGRAM_CHAT_ID="$${TELEGRAM_CHAT_ID:-0}" \
+		--from-literal=ROBUSTA_SIGNING_KEY="$${ROBUSTA_SIGNING_KEY:-local-dev-signing-key}" \
+		--from-literal=GITHUB_REPO="$${GITHUB_REPO:-nnviet23/multicloud-monitoring}" \
+		--from-literal=GITHUB_PAT="$${GITHUB_PAT:-dummy-pat}" \
+		--dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -
+	@ARGO_PASS="$${ARGOCD_ADMIN_PASSWORD:-$${GRAFANA_ADMIN_PASSWORD}}"; \
+	if [ -n "$$ARGO_PASS" ]; then \
+		HASH=$$($(PYTHON) -c "import bcrypt; print(bcrypt.hashpw(b'$$ARGO_PASS', bcrypt.gensalt()).decode())" 2>/dev/null || true); \
+		if [ -n "$$HASH" ]; then \
+			kubectl --context $(HUB_CTX) -n argocd patch secret argocd-secret -p "{\"stringData\":{\"admin.password\":\"$$HASH\",\"admin.passwordMtime\":\"$$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}}" >/dev/null 2>&1 || true; \
+		fi; \
+	fi
+	@kubectl --context $(HUB_CTX) -n storage rollout restart statefulset/minio >/dev/null 2>&1 || true
+	@kubectl --context $(HUB_CTX) -n monitoring rollout restart deploy/grafana deploy/robusta-runner deploy/thanos-store statefulset/loki statefulset/tempo statefulset/prometheus statefulset/thanos-compact >/dev/null 2>&1 || true
+	@kubectl --context $(HUB_CTX) -n monitoring rollout status deploy/grafana --timeout=90s >/dev/null 2>&1 || true
+	@kubectl --context $(HUB_CTX) -n monitoring exec deploy/grafana -c grafana -- grafana cli admin reset-admin-password "$${GRAFANA_ADMIN_PASSWORD}" >/dev/null 2>&1 || true
+
 .PHONY: deploy-hub
 deploy-hub: env-setup ## Deploy complete Hub Observability Stack via Kustomize Overlay
 	@echo "--> Ensuring Kyverno v1.20.0 CRDs & Controller on $(HUB_CTX)..."
@@ -73,12 +115,14 @@ deploy-hub: env-setup ## Deploy complete Hub Observability Stack via Kustomize O
 	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.2/manifests/install.yaml
 	@echo "--> Ensuring cert-manager v1.16.2 on $(HUB_CTX)..."
 	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -f https://github.com/cert-manager/cert-manager/releases/download/v1.16.2/cert-manager.yaml
+	kubectl --context $(HUB_CTX) wait --for=condition=Established crd --all --timeout=60s
+	kubectl --context $(HUB_CTX) rollout status deployment/cert-manager-webhook -n cert-manager --timeout=180s
 	@echo "--> Deploying Hub Observability Stack on $(HUB_CTX)..."
 	kubectl --context $(HUB_CTX) create namespace teastore --dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -
 	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -k deploy/clusters/hub || true
 	kubectl --context $(HUB_CTX) wait --for=condition=Established crd --all --timeout=60s
-	kubectl --context $(HUB_CTX) rollout status deployment/cert-manager-webhook -n cert-manager --timeout=120s
 	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -k deploy/clusters/hub
+	@$(MAKE) sync-secrets
 	@$(MAKE) pki-generate
 
 .PHONY: deploy-spokes
@@ -95,6 +139,7 @@ deploy-spokes: ## Deploy TeaStore Workloads and Edge OTel Collectors on Spokes
 	kubectl --context $(AWS_CTX) apply --server-side --force-conflicts -k deploy/clusters/aws
 	@echo "--> Deploying Data Spoke on $(AZURE_CTX)..."
 	kubectl --context $(AZURE_CTX) apply --server-side --force-conflicts -k deploy/clusters/azure
+	@$(MAKE) pki-generate
 
 .PHONY: register-spokes
 register-spokes: ## Register Spoke clusters in Hub Argo CD
@@ -133,17 +178,23 @@ deploy: deploy-local ## Alias to deploy-local (default direct deployment)
 status: ## Show live cluster, pod, and WAN status via Platform CLI
 	$(PYTHON) -m infra.cli status
 
+.PHONY: verify-pods
+verify-pods: ## Run non-interactive 6-step pod & network verification across all 3 clusters
+	@echo "=== [4/4] Verifying All Pods, Endpoints & Host UIs ==="
+	@$(PYTHON) tests/scripts/verify_pods_network.py
+
 .PHONY: verify
 verify: ## Run comprehensive health verification across all clusters
-	@echo "=== [1/3] Verifying Cluster Nodes ==="
+	@echo "=== [1/4] Verifying Cluster Nodes ==="
 	@kubectl --context $(HUB_CTX) get nodes
 	@kubectl --context $(AWS_CTX) get nodes
 	@kubectl --context $(AZURE_CTX) get nodes
 	@echo ""
-	@echo "=== [2/3] Verifying Workload Pods ==="
-	@echo "--- Hub Cluster (monitoring & storage) ---"
+	@echo "=== [2/4] Verifying Workload Pods ==="
+	@echo "--- Hub Cluster (monitoring, storage & cert-manager) ---"
 	@kubectl --context $(HUB_CTX) get pods -n monitoring
 	@kubectl --context $(HUB_CTX) get pods -n storage
+	@kubectl --context $(HUB_CTX) get pods -n cert-manager
 	@echo "--- AWS Spoke (teastore & monitoring) ---"
 	@kubectl --context $(AWS_CTX) get pods -n teastore
 	@kubectl --context $(AWS_CTX) get pods -n monitoring
@@ -151,8 +202,9 @@ verify: ## Run comprehensive health verification across all clusters
 	@kubectl --context $(AZURE_CTX) get pods -n teastore
 	@kubectl --context $(AZURE_CTX) get pods -n monitoring
 	@echo ""
-	@echo "=== [3/3] Verifying Simulated WAN Network (tc netem) ==="
+	@echo "=== [3/4] Verifying Simulated WAN Network (tc netem) ==="
 	@docker exec k3d-aws-k3d-server-0 ping -c 3 k3d-azure-k3d-server-0 || true
+	@$(MAKE) verify-pods
 
 ##@ Cleanup
 
