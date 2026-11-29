@@ -24,7 +24,7 @@ class WorkloadTarget:
 
 TARGETS: list[WorkloadTarget] = [
     # Hub Cluster (k3d-hub-k3d)
-    WorkloadTarget("k3d-hub-k3d", "storage", "minio", "minio-api", 9000, "/minio/health/live"),
+    WorkloadTarget("k3d-hub-k3d", "storage", "minio", "minio", 9000, "/minio/health/live"),
     WorkloadTarget("k3d-hub-k3d", "monitoring", "prometheus", "prometheus", 9090, "/-/ready"),
     WorkloadTarget("k3d-hub-k3d", "monitoring", "thanos-query", "thanos-query", 9090, "/-/ready"),
     WorkloadTarget("k3d-hub-k3d", "monitoring", "thanos-store", "thanos-store", 10902, "/-/ready"),
@@ -117,8 +117,8 @@ def check_host_port(name: str, port: int, path: str | None) -> tuple[bool, str]:
             with urllib.request.urlopen(req, timeout=4) as resp:
                 if resp.status >= 400:
                     return False, f"HTTP {resp.status}"
-        except urllib.error.URLError as exc:
-            return False, f"HTTP error: {exc.reason}"
+        except Exception as exc:
+            return False, f"HTTP error: {exc}"
     return True, f"localhost:{port} OK"
 
 
