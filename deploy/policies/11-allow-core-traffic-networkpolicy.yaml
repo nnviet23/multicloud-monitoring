@@ -66,10 +66,12 @@ spec:
       ports:
         - protocol: TCP
           port: 4317
-    # 5. Cross-cluster Spoke-to-Spoke WAN communication (Registry 31112, Persistence 31111)
+    # 5. Cross-cluster Spoke-to-Spoke WAN communication (Registry 30080/31112, Persistence 31111)
     - to:
         - namespaceSelector: {}
       ports:
+        - protocol: TCP
+          port: 30080
         - protocol: TCP
           port: 31111
         - protocol: TCP

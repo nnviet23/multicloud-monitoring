@@ -45,4 +45,3 @@ data:
               restart_reason: "CrashLoopBackOff"
         actions:
           - logs_enricher: {}
-              cooldown_seconds: 3600

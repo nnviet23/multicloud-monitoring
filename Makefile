@@ -63,6 +63,46 @@ infra: ## Provision all 3 k3d clusters and configure infrastructure
 
 ##@ Deploy & GitOps
 
+.PHONY: sync-secrets
+sync-secrets: env-setup ## Sync real credentials from .env into Hub Kubernetes Secrets
+	@echo "--> Syncing secrets from .env into $(HUB_CTX)..."
+	@if [ ! -f .env ]; then echo "ERROR: .env file not found!"; exit 1; fi
+	@if grep -q "CHANGE_ME_" .env; then echo "ERROR: .env still contains CHANGE_ME_ placeholders!"; exit 1; fi
+	@kubectl --context $(HUB_CTX) -n storage create secret generic minio-creds \
+		--from-literal=MINIO_ROOT_USER="$${MINIO_ROOT_USER:-admin}" \
+		--from-literal=MINIO_ROOT_PASSWORD="$${MINIO_ROOT_PASSWORD}" \
+		--dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -
+	@kubectl --context $(HUB_CTX) -n monitoring create secret generic grafana-admin-creds \
+		--from-literal=GRAFANA_ADMIN_USER="$${GRAFANA_ADMIN_USER:-admin}" \
+		--from-literal=GRAFANA_ADMIN_PASSWORD="$${GRAFANA_ADMIN_PASSWORD}" \
+		--dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -
+	@for s in loki-s3-creds tempo-s3-creds; do \
+		kubectl --context $(HUB_CTX) -n monitoring create secret generic $$s \
+			--from-literal=MINIO_ROOT_USER="$${MINIO_ROOT_USER:-admin}" \
+			--from-literal=MINIO_ROOT_PASSWORD="$${MINIO_ROOT_PASSWORD}" \
+			--dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -; \
+	done
+	@kubectl --context $(HUB_CTX) -n monitoring create secret generic thanos-s3-creds \
+		--from-literal=AWS_ACCESS_KEY_ID="$${MINIO_ROOT_USER:-admin}" \
+		--from-literal=AWS_SECRET_ACCESS_KEY="$${MINIO_ROOT_PASSWORD}" \
+		--dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -
+	@kubectl --context $(HUB_CTX) -n monitoring create secret generic robusta-secrets \
+		--from-literal=TELEGRAM_BOT_TOKEN="$${TELEGRAM_BOT_TOKEN:-}" \
+		--from-literal=TELEGRAM_CHAT_ID="$${TELEGRAM_CHAT_ID:-0}" \
+		--from-literal=ROBUSTA_SIGNING_KEY="$${ROBUSTA_SIGNING_KEY:-}" \
+		--from-literal=GITHUB_REPO="$${GITHUB_REPO:-nnviet23/multicloud-monitoring}" \
+		--from-literal=GITHUB_PAT="$${GITHUB_PAT:-}" \
+		--dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -
+	@ARGO_PASS="$${ARGOCD_ADMIN_PASSWORD:-$${GRAFANA_ADMIN_PASSWORD}}"; \
+	if [ -n "$$ARGO_PASS" ]; then \
+		HASH=$$($(PYTHON) -c "import bcrypt; print(bcrypt.hashpw(b'$$ARGO_PASS', bcrypt.gensalt()).decode())" 2>/dev/null || true); \
+		if [ -n "$$HASH" ]; then \
+			kubectl --context $(HUB_CTX) -n argocd patch secret argocd-secret -p "{\"stringData\":{\"admin.password\":\"$$HASH\",\"admin.passwordMtime\":\"$$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}}" >/dev/null 2>&1 || true; \
+		fi; \
+	fi
+	@kubectl --context $(HUB_CTX) -n storage rollout restart statefulset/minio >/dev/null 2>&1 || true
+	@kubectl --context $(HUB_CTX) -n monitoring rollout restart deploy/grafana deploy/robusta-runner deploy/thanos-store statefulset/loki statefulset/tempo statefulset/prometheus statefulset/thanos-compact >/dev/null 2>&1 || true
+
 .PHONY: deploy-hub
 deploy-hub: env-setup ## Deploy complete Hub Observability Stack via Kustomize Overlay
 	@echo "--> Ensuring Kyverno v1.20.0 CRDs & Controller on $(HUB_CTX)..."
@@ -80,13 +120,7 @@ deploy-hub: env-setup ## Deploy complete Hub Observability Stack via Kustomize O
 	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -k deploy/clusters/hub || true
 	kubectl --context $(HUB_CTX) wait --for=condition=Established crd --all --timeout=60s
 	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -k deploy/clusters/hub
-	@if [ -n "$${GRAFANA_ADMIN_PASSWORD:-}" ] && [ "$${GRAFANA_ADMIN_PASSWORD}" != "CHANGE_ME_GRAFANA_ADMIN_PASSWORD" ]; then \
-		kubectl --context $(HUB_CTX) -n monitoring create secret generic grafana-admin-creds \
-			--from-literal=GRAFANA_ADMIN_USER="$${GRAFANA_ADMIN_USER:-admin}" \
-			--from-literal=GRAFANA_ADMIN_PASSWORD="$${GRAFANA_ADMIN_PASSWORD}" \
-			--dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -; \
-		kubectl --context $(HUB_CTX) -n monitoring rollout restart deployment/grafana >/dev/null 2>&1 || true; \
-	fi
+	@$(MAKE) sync-secrets
 	@$(MAKE) pki-generate
 
 .PHONY: deploy-spokes
