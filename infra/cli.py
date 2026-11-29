@@ -39,6 +39,8 @@ CLUSTER_CONFIGS = {
             "3000:3000@loadbalancer",
             "9000:9000@loadbalancer",
             "9001:9001@loadbalancer",
+            "9090:9090@loadbalancer",
+            "9099:9099@loadbalancer",
             "4317:4317@loadbalancer",
             "4318:4318@loadbalancer",
         ]

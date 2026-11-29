@@ -6,6 +6,7 @@ metadata:
   labels:
     app: pyrra
 spec:
+  type: LoadBalancer
   ports:
     - port: 9099
       targetPort: 9099
