@@ -87,11 +87,11 @@ sync-secrets: env-setup ## Sync real credentials from .env into Hub Kubernetes S
 		--from-literal=AWS_SECRET_ACCESS_KEY="$${MINIO_ROOT_PASSWORD}" \
 		--dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -
 	@kubectl --context $(HUB_CTX) -n monitoring create secret generic robusta-secrets \
-		--from-literal=TELEGRAM_BOT_TOKEN="$${TELEGRAM_BOT_TOKEN:-}" \
+		--from-literal=TELEGRAM_BOT_TOKEN="$${TELEGRAM_BOT_TOKEN:-dummy-token}" \
 		--from-literal=TELEGRAM_CHAT_ID="$${TELEGRAM_CHAT_ID:-0}" \
-		--from-literal=ROBUSTA_SIGNING_KEY="$${ROBUSTA_SIGNING_KEY:-}" \
+		--from-literal=ROBUSTA_SIGNING_KEY="$${ROBUSTA_SIGNING_KEY:-local-dev-signing-key}" \
 		--from-literal=GITHUB_REPO="$${GITHUB_REPO:-nnviet23/multicloud-monitoring}" \
-		--from-literal=GITHUB_PAT="$${GITHUB_PAT:-}" \
+		--from-literal=GITHUB_PAT="$${GITHUB_PAT:-dummy-pat}" \
 		--dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -
 	@ARGO_PASS="$${ARGOCD_ADMIN_PASSWORD:-$${GRAFANA_ADMIN_PASSWORD}}"; \
 	if [ -n "$$ARGO_PASS" ]; then \
