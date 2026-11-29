@@ -73,11 +73,12 @@ deploy-hub: env-setup ## Deploy complete Hub Observability Stack via Kustomize O
 	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.2/manifests/install.yaml
 	@echo "--> Ensuring cert-manager v1.16.2 on $(HUB_CTX)..."
 	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -f https://github.com/cert-manager/cert-manager/releases/download/v1.16.2/cert-manager.yaml
+	kubectl --context $(HUB_CTX) wait --for=condition=Established crd --all --timeout=60s
+	kubectl --context $(HUB_CTX) rollout status deployment/cert-manager-webhook -n cert-manager --timeout=180s
 	@echo "--> Deploying Hub Observability Stack on $(HUB_CTX)..."
 	kubectl --context $(HUB_CTX) create namespace teastore --dry-run=client -o yaml | kubectl --context $(HUB_CTX) apply -f -
 	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -k deploy/clusters/hub || true
 	kubectl --context $(HUB_CTX) wait --for=condition=Established crd --all --timeout=60s
-	kubectl --context $(HUB_CTX) rollout status deployment/cert-manager-webhook -n cert-manager --timeout=120s
 	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -k deploy/clusters/hub
 	@$(MAKE) pki-generate
 
