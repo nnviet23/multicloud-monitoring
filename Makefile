@@ -102,6 +102,8 @@ sync-secrets: env-setup ## Sync real credentials from .env into Hub Kubernetes S
 	fi
 	@kubectl --context $(HUB_CTX) -n storage rollout restart statefulset/minio >/dev/null 2>&1 || true
 	@kubectl --context $(HUB_CTX) -n monitoring rollout restart deploy/grafana deploy/robusta-runner deploy/thanos-store statefulset/loki statefulset/tempo statefulset/prometheus statefulset/thanos-compact >/dev/null 2>&1 || true
+	@kubectl --context $(HUB_CTX) -n monitoring rollout status deploy/grafana --timeout=90s >/dev/null 2>&1 || true
+	@kubectl --context $(HUB_CTX) -n monitoring exec deploy/grafana -c grafana -- grafana cli admin reset-admin-password "$${GRAFANA_ADMIN_PASSWORD}" >/dev/null 2>&1 || true
 
 .PHONY: deploy-hub
 deploy-hub: env-setup ## Deploy complete Hub Observability Stack via Kustomize Overlay
