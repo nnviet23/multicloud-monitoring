@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: monitoring
+
+resources:
+  - 01-host-compute-rules.yaml
+  - 02-kubernetes-cluster-rules.yaml
+  - 03-mysql-database-rules.yaml
+  - 04-jvm-runtime-rules.yaml
+  - 05-wan-network-rules.yaml
+  - 06-thanos-platform-rules.yaml
+  - 07-cert-manager-rules.yaml
+  - 08-opentelemetry-rules.yaml

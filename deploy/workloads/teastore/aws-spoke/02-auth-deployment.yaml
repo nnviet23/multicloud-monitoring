@@ -22,7 +22,7 @@ spec:
       securityContext:
       initContainers:
         - name: opentelemetry-auto-instrumentation
-          image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.10.0
+          image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.34.0
           imagePullPolicy: IfNotPresent
           command: ["cp", "/javaagent.jar", "/otel-auto-instrumentation/javaagent.jar"]
           resources:

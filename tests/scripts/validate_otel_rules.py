@@ -13,8 +13,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_DIR = REPO_ROOT / "docs" / "diagrams" / "generated"
 
-HUB_CONFIG_PATH = REPO_ROOT / "deploy" / "platform" / "otel-collector" / "gateway" / "03-configmap.yaml"
-SPOKE_CONFIG_PATH = REPO_ROOT / "deploy" / "platform" / "otel-collector" / "edge" / "02-configmap.yaml"
+HUB_CONFIG_PATH = REPO_ROOT / "deploy" / "platform" / "telemetry" / "otel-collector" / "gateway" / "03-configmap.yaml"
+SPOKE_CONFIG_PATH = REPO_ROOT / "deploy" / "platform" / "telemetry" / "otel-collector" / "edge" / "02-configmap.yaml"
 
 def extract_otel_yaml_from_configmap(configmap_path: Path, config_key: str = "collector-config.yaml") -> dict:
     if not configmap_path.exists():

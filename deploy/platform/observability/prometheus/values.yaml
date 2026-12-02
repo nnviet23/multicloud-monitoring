@@ -1,0 +1,57 @@
+# Prometheus Helm values (kube-prometheus-stack / prometheus)
+# Pinned to prom/prometheus:v3.16.0 per infra/README.md
+# Tuned for 20 GB RAM local k3d workstation
+
+prometheus:
+  prometheusSpec:
+    image:
+      registry: docker.io
+      repository: prom/prometheus
+      tag: v3.16.0
+      pullPolicy: IfNotPresent
+
+    # Prometheus v3.x flags & remote-write receiver for OTel Collector Gateway
+    enableRemoteWriteReceiver: true
+    extraArgs:
+      - name: web.enable-remote-write-receiver
+        value: ""
+      - name: storage.tsdb.retention.time
+        value: "24h"
+      - name: storage.tsdb.retention.size
+        value: "5GB"
+
+    # Minimal resource requests for 20 GB RAM workstation
+    resources:
+      requests:
+        cpu: 150m
+        memory: 384Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+
+    # Thanos Sidecar for long-term S3 archival & Querier federation
+    thanos:
+      image: quay.io/thanos/thanos:v0.42.0
+      objectStorageConfig:
+        existingSecret:
+          name: thanos-s3-creds
+          key: objstore.yml
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 200m
+          memory: 256Mi
+
+    # Enable PodMonitor / ServiceMonitor discovery across namespaces
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+
+# Disable bundled Grafana / Alertmanager if managed separately
+grafana:
+  enabled: false
+
+alertmanager:
+  enabled: false

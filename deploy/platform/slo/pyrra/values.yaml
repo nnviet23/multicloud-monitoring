@@ -1,0 +1,17 @@
+# Pyrra SLO-as-Code Helm Values
+# Pinned image per infra/README.md
+image:
+  repository: ghcr.io/pyrra-dev/pyrra
+  tag: "v0.10.2"
+  pullPolicy: IfNotPresent
+
+prometheus:
+  url: http://thanos-querier.monitoring.svc.cluster.local:9090
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi

@@ -33,4 +33,4 @@ images:
     digest: sha256:39a5ec178229b3ae3dff4624479e00096ce1ee25c7980315904fc6f98f62f33f
   - name: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java
     newName: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java
-    newTag: "2.10.0"
+    newTag: "2.34.0"
