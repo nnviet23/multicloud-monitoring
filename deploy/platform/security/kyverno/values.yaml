@@ -1,0 +1,70 @@
+# Helm values for kyverno (pinned to v1.20.0 per infra/README.md)
+admissionController:
+  container:
+    image:
+      registry: ghcr.io
+      repository: kyverno/kyverno
+      tag: v1.20.0
+      pullPolicy: IfNotPresent
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+  initContainer:
+    image:
+      registry: ghcr.io
+      repository: kyverno/kyvernopre
+      tag: v1.20.0
+      pullPolicy: IfNotPresent
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+
+backgroundController:
+  image:
+    registry: ghcr.io
+    repository: kyverno/background-controller
+    tag: v1.20.0
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+cleanupController:
+  image:
+    registry: ghcr.io
+    repository: kyverno/cleanup-controller
+    tag: v1.20.0
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+reportsController:
+  image:
+    registry: ghcr.io
+    repository: kyverno/reports-controller
+    tag: v1.20.0
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi

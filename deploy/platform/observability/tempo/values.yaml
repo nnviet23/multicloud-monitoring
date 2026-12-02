@@ -1,0 +1,58 @@
+# Helm values for Grafana Tempo (SingleBinary)
+# Chart: grafana/tempo | Image: grafana/tempo:3.1.1
+tempo:
+  image:
+    repository: grafana/tempo
+    tag: "3.1.1"
+  extraArgs:
+    - -config.expand-env=true
+  extraEnv:
+    - name: MINIO_ROOT_USER
+      valueFrom:
+        secretKeyRef:
+          name: tempo-s3-creds
+          key: MINIO_ROOT_USER
+    - name: MINIO_ROOT_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: tempo-s3-creds
+          key: MINIO_ROOT_PASSWORD
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: "0.0.0.0:4317"
+        http:
+          endpoint: "0.0.0.0:4318"
+  storage:
+    trace:
+      backend: s3
+      s3:
+        bucket: tempo
+        endpoint: minio.storage.svc.cluster.local:9000
+        access_key: ${MINIO_ROOT_USER}
+        secret_key: ${MINIO_ROOT_PASSWORD}
+        insecure: true
+      block:
+        version: vParquet4
+  metricsGenerator:
+    enabled: true
+    remoteWriteUrl: http://thanos-receive.monitoring.svc.cluster.local:19291/api/v1/receive
+  overrides:
+    defaults:
+      metrics_generator:
+        processors:
+          - service-graphs
+          - span-metrics
+          - local-blocks
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+persistence:
+  enabled: true
+  size: 2Gi

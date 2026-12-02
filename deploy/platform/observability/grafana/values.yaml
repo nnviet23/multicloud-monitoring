@@ -1,0 +1,46 @@
+# Helm values for Grafana
+# Chart: grafana/grafana | Image: grafana/grafana:13.3.2
+image:
+  repository: grafana/grafana
+  tag: "13.3.2"
+
+replicas: 1
+
+admin:
+  existingSecret: grafana-admin-creds
+  userKey: GRAFANA_ADMIN_USER
+  passwordKey: GRAFANA_ADMIN_PASSWORD
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 192Mi
+  limits:
+    cpu: 500m
+    memory: 384Mi
+
+persistence:
+  enabled: true
+  size: 1Gi
+
+sidecar:
+  image:
+    repository: kiwigrid/k8s-sidecar
+    tag: "2.14.3"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  dashboards:
+    enabled: true
+    label: grafana_dashboard
+    labelValue: "1"
+    searchNamespace: ALL
+  datasources:
+    enabled: true
+    label: grafana_datasource
+    labelValue: "1"
+    searchNamespace: ALL

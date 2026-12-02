@@ -1,0 +1,43 @@
+# Robusta Smart Alerting Helm Values
+# Pinned images per infra/README.md
+clusterName: hub-k3d
+
+runner:
+  image: robustadev/robusta-runner:0.53.0
+  imagePullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  additional_env_vars:
+    - name: TELEGRAM_BOT_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: robusta-secrets
+          key: telegram-bot-token
+    - name: TELEGRAM_CHAT_ID
+      valueFrom:
+        secretKeyRef:
+          name: robusta-secrets
+          key: telegram-chat-id
+
+kubewatch:
+  image: robustadev/robusta-forwarder:0.53.0
+  imagePullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+sinksConfig:
+  - telegram_sink:
+      name: main_telegram_sink
+      bot_token: "{{ env.TELEGRAM_BOT_TOKEN }}"
+      chat_id: "{{ env.TELEGRAM_CHAT_ID }}"
+      send_files: true

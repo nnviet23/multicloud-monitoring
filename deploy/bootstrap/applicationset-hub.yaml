@@ -15,10 +15,22 @@ spec:
       name: '{{cluster}}-platform'
     spec:
       project: default
-      source:
-        repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-        targetRevision: main
-        path: '{{path}}'
+      sources:
+        - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
+          targetRevision: main
+          path: '{{path}}'
+        - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
+          targetRevision: main
+          path: deploy/platform/telemetry/otel-collector/gateway
+        - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
+          targetRevision: main
+          path: deploy/platform/observability/grafana/dashboards
+        - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
+          targetRevision: main
+          path: deploy/platform/observability/prometheus/rules
+        - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
+          targetRevision: main
+          path: deploy/platform/slo/pyrra/slos
       destination:
         server: '{{url}}'
       syncPolicy:

@@ -1,0 +1,16 @@
+# Helm values for sealed-secrets (pinned to v0.24.5 per infra/README.md)
+fullnameOverride: sealed-secrets-controller
+
+image:
+  registry: docker.io
+  repository: bitnami/sealed-secrets-controller
+  tag: v0.24.5
+  pullPolicy: IfNotPresent
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi

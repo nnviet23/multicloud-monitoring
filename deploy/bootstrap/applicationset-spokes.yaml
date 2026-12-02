@@ -18,10 +18,13 @@ spec:
       name: '{{cluster}}-workloads'
     spec:
       project: default
-      source:
-        repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-        targetRevision: main
-        path: '{{path}}'
+      sources:
+        - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
+          targetRevision: main
+          path: '{{path}}'
+        - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
+          targetRevision: main
+          path: deploy/platform/telemetry/otel-collector/edge
       destination:
         server: '{{url}}'
       syncPolicy:
