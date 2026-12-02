@@ -31,7 +31,7 @@ console = Console()
 
 NETWORK_NAME = "mc-monitoring-net"
 NETWORK_SUBNET = "172.28.0.0/16"
-K3S_IMAGE_DEFAULT = "rancher/k3s:v1.31.2-k3s1"
+K3S_IMAGE_DEFAULT = "rancher/k3s:v1.37.2-k3s1"
 
 CLUSTER_CONFIGS = {
     "hub-k3d": {
@@ -67,8 +67,9 @@ PINNED_IMAGES = {
         "descartesresearch/teastore-auth:1.4.1",
         "descartesresearch/teastore-image:1.4.1",
         "descartesresearch/teastore-recommender:1.4.1",
-        "ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.10.0",
-        "otel/opentelemetry-collector-contrib:0.114.0",
+        "locustio/locust:2.24.0",
+        "ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.34.0",
+        "otel/opentelemetry-collector-contrib:0.166.0",
         "bitnami/sealed-secrets-controller:v0.24.5",
         "ghcr.io/kyverno/kyverno:v1.20.0",
         "ghcr.io/kyverno/kyvernopre:v1.20.0",
@@ -79,8 +80,8 @@ PINNED_IMAGES = {
     "azure-k3d": [
         "descartesresearch/teastore-persistence:1.4.1",
         "descartesresearch/teastore-db:1.4.1",
-        "ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.10.0",
-        "otel/opentelemetry-collector-contrib:0.114.0",
+        "ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.34.0",
+        "otel/opentelemetry-collector-contrib:0.166.0",
         "bitnami/sealed-secrets-controller:v0.24.5",
         "ghcr.io/kyverno/kyverno:v1.20.0",
         "ghcr.io/kyverno/kyvernopre:v1.20.0",
@@ -89,21 +90,23 @@ PINNED_IMAGES = {
         "ghcr.io/kyverno/reports-controller:v1.20.0",
     ],
     "hub-k3d": [
-        "otel/opentelemetry-collector-contrib:0.114.0",
+        "otel/opentelemetry-collector-contrib:0.166.0",
         "cgr.dev/chainguard/minio@sha256:37919418497f2f8ac6ef5c18760fcd01d1c8f2d17d36723fae0cb2fae67d8093",
-        "prom/prometheus:v2.50.0",
+        "cgr.dev/chainguard/minio-client@sha256:7ef91570af4952075a0443f8f936a6e4360066a78f022ab12b4d27a2004bb44b",
+        "prom/prometheus:v3.16.0",
         "prom/alertmanager:v0.27.0",
-        "quay.io/thanos/thanos:v0.36.1",
-        "grafana/loki:2.9.4",
-        "grafana/tempo:2.4.0",
-        "grafana/grafana:11.5.0",
-        "kiwigrid/k8s-sidecar:1.28.0",
-        "ghcr.io/pyrra-dev/pyrra:v0.7.3",
+        "quay.io/thanos/thanos:v0.42.0",
+        "grafana/loki:3.7.11",
+        "grafana/tempo:3.1.1",
+        "grafana/grafana:13.3.2",
+        "kiwigrid/k8s-sidecar:2.14.3",
+        "ghcr.io/pyrra-dev/pyrra:v0.10.2",
         "robustadev/robusta-runner:0.53.0",
+        "robustadev/robusta-forwarder:0.53.0",
         "bitnami/sealed-secrets-controller:v0.24.5",
-        "quay.io/jetstack/cert-manager-controller:v1.16.2",
-        "quay.io/jetstack/cert-manager-webhook:v1.16.2",
-        "quay.io/jetstack/cert-manager-cainjector:v1.16.2",
+        "quay.io/jetstack/cert-manager-controller:v1.21.3",
+        "quay.io/jetstack/cert-manager-webhook:v1.21.3",
+        "quay.io/jetstack/cert-manager-cainjector:v1.21.3",
         "quay.io/argoproj/argocd:v3.6.2",
         "quay.io/argoproj/workflow-controller:v4.1.6",
         "quay.io/argoproj/argocli:v4.1.6",
@@ -147,7 +150,8 @@ def up_cmd(
         if res.returncode == 0:
             console.print(f"[green][OK] Created Docker network {network_name}[/green]")
         else:
-            console.print(f"[yellow][WARN] Docker network create: {res.stderr.strip()}[/yellow]")
+            console.print(f"[red][ERROR] Docker network create failed: {res.stderr.strip()}[/red]")
+            raise typer.Exit(code=1)
     else:
         console.print(f"[blue][INFO] Docker network {network_name} already exists.[/blue]")
 
@@ -159,8 +163,9 @@ def up_cmd(
             parsed = json.loads(clusters_raw.stdout)
             if isinstance(parsed, list):
                 existing_clusters = [c.get("name", "") for c in parsed]
-        except Exception:
-            pass
+        except Exception as e:
+            console.print(f"[red][ERROR] Failed to parse Root CA secret: {e}[/red]")
+            raise typer.Exit(code=1)
 
     for cluster_name, cfg in CLUSTER_CONFIGS.items():
         if cluster_name in existing_clusters:
@@ -271,8 +276,7 @@ def wan_cmd(
             console.print(f"[bold yellow]>>> Resetting WAN netem on {container}...[/bold yellow]")
             tc_cmd = [
                 "docker", "run", "--rm", "--cap-add=NET_ADMIN", f"--net=container:{container}",
-                "alpine:3.20", "sh", "-c",
-                "apk add --no-cache iproute2 >/dev/null 2>&1 && tc qdisc del dev eth0 root",
+                "nicolaka/netshoot:v0.13", "tc", "qdisc", "del", "dev", "eth0", "root",
             ]
         else:
             console.print(
@@ -280,16 +284,19 @@ def wan_cmd(
             )
             tc_cmd = [
                 "docker", "run", "--rm", "--cap-add=NET_ADMIN", f"--net=container:{container}",
-                "alpine:3.20", "sh", "-c",
-                f"apk add --no-cache iproute2 >/dev/null 2>&1 && tc qdisc replace dev eth0 root netem delay {latency} {jitter} loss {loss}",
+                "nicolaka/netshoot:v0.13", "tc", "qdisc", "replace", "dev", "eth0", "root",
+                "netem", "delay", latency, jitter, "loss", loss,
             ]
 
         res = run_cmd(tc_cmd)
+        if res.returncode != 0:
+            console.print(f"[red][ERROR] Failed to configure WAN netem on {container}: {res.stderr.strip()}[/red]")
+            raise typer.Exit(code=1)
+
         # Display current qdisc
         show_cmd = [
             "docker", "run", "--rm", "--cap-add=NET_ADMIN", f"--net=container:{container}",
-            "alpine:3.20", "sh", "-c",
-            "apk add --no-cache iproute2 >/dev/null 2>&1 && tc qdisc show dev eth0",
+            "nicolaka/netshoot:v0.13", "tc", "qdisc", "show", "dev", "eth0",
         ]
         status_res = run_cmd(show_cmd)
         console.print(f"    - {container}: {status_res.stdout.strip() or res.stdout.strip()}")
@@ -306,28 +313,21 @@ def certs_cmd(
     """Manage in-cluster PKI via cert-manager on Hub and synchronize mTLS certificates across clusters."""
     console.print("[bold cyan]>>> Establishing In-Cluster PKI with cert-manager on Hub...[/bold cyan]")
 
-    # 1. Apply cert-manager manifests to Hub if requested
+    # 1. Wait for cert-manager certificates on Hub (deployed via Argo CD GitOps)
     if apply_manifests:
-        cert_manager_kust = Path("deploy/platform/cert-manager")
-        if cert_manager_kust.is_dir():
-            apply_res = run_cmd(["kubectl", "--context", hub_context, "apply", "-k", str(cert_manager_kust)])
-            if apply_res.returncode == 0:
-                console.print(f"[green][OK] Applied cert-manager manifests to {hub_context}[/green]")
-                wait_res = run_cmd([
-                    "kubectl", "--context", hub_context, "-n", "monitoring", "wait",
-                    "--for=condition=Ready",
-                    "certificate/hub-otel-gateway-server-cert",
-                    "certificate/aws-spoke-client-cert",
-                    "certificate/azure-spoke-client-cert",
-                    "--timeout=90s",
-                ])
-                if wait_res.returncode != 0:
-                    console.print(
-                        f"[yellow][WARN] Timed out or failed waiting for certificates on {hub_context}: "
-                        f"{wait_res.stderr.strip()}[/yellow]"
-                    )
-            else:
-                console.print(f"[yellow][WARN] Could not apply cert-manager to {hub_context}: {apply_res.stderr.strip()}[/yellow]")
+        wait_res = run_cmd([
+            "kubectl", "--context", hub_context, "-n", "monitoring", "wait",
+            "--for=condition=Ready",
+            "certificate/hub-otel-gateway-server-cert",
+            "certificate/aws-spoke-client-cert",
+            "certificate/azure-spoke-client-cert",
+            "--timeout=90s",
+        ])
+        if wait_res.returncode != 0:
+            console.print(
+                f"[yellow][WARN] Timed out or failed waiting for certificates on {hub_context}: "
+                f"{wait_res.stderr.strip()}[/yellow]"
+            )
 
     if not distribute:
         return
@@ -351,8 +351,9 @@ def certs_cmd(
         try:
             root_data = json.loads(root_ca_raw.stdout).get("data", {})
             ca_crt_b64 = root_data.get("ca.crt") or root_data.get("tls.crt", "")
-        except Exception:
-            pass
+        except Exception as e:
+            console.print(f"[red][ERROR] Failed to parse Root CA secret: {e}[/red]")
+            raise typer.Exit(code=1)
 
     # 2. Fetch Hub Gateway certificate
     hub_cert_raw = run_cmd(["kubectl", "--context", hub_context, "-n", "monitoring", "get", "secret", "hub-otel-gateway-tls", "-o", "json"])
@@ -424,6 +425,89 @@ def certs_cmd(
     console.print("[bold green]mTLS secrets distributed across Hub and Spokes successfully.[/bold green]")
 
 
+@app.command("seal-secrets")
+def seal_secrets_cmd(
+    env_file: Annotated[Path, typer.Option("--env-file", help="Path to SOPS-encrypted .env.enc file")] = Path(".env.enc"),
+) -> None:
+    """Decrypt .env.enc in memory via SOPS and seal secrets per cluster using kubeseal."""
+    import tempfile
+
+    console.print(f"[bold cyan]>>> Decrypting {env_file} in memory via SOPS...[/bold cyan]")
+    sops_res = run_cmd(["sops", "-d", str(env_file)])
+    if sops_res.returncode != 0:
+        console.print(f"[red][ERROR] Failed to decrypt {env_file}: {sops_res.stderr.strip()}[/red]")
+        raise typer.Exit(code=1)
+
+    secrets_dict: dict[str, str] = {}
+    for raw_line in sops_res.stdout.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip()
+        if len(val) >= 2 and ((val[0] == '"' and val[-1] == '"') or (val[0] == "'" and val[-1] == "'")):
+            val = val[1:-1]
+        if key:
+            secrets_dict[key] = val
+
+    if not secrets_dict:
+        console.print(f"[red][ERROR] No KEY=VALUE pairs found in {env_file}.[/red]")
+        raise typer.Exit(code=1)
+
+    secret_manifest = {
+        "apiVersion": "v1",
+        "kind": "Secret",
+        "metadata": {
+            "name": "multicloud-secrets",
+            "namespace": "monitoring",
+        },
+        "type": "Opaque",
+        "stringData": secrets_dict,
+    }
+    secret_json = json.dumps(secret_manifest)
+
+    for cluster in ("hub", "aws", "azure"):
+        ctx = f"k3d-{cluster}-k3d"
+        console.print(f"[bold cyan]>>> Fetching SealedSecrets cert for {cluster} ({ctx})...[/bold cyan]")
+        cert_res = run_cmd([
+            "kubeseal",
+            "--fetch-cert",
+            "--controller-name=sealed-secrets-controller",
+            "--controller-namespace=kube-system",
+            f"--context={ctx}",
+        ])
+        if cert_res.returncode != 0 or not cert_res.stdout.strip():
+            console.print(f"[red][ERROR] Failed to fetch kubeseal cert for {ctx}: {cert_res.stderr.strip()}[/red]")
+            raise typer.Exit(code=1)
+
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".crt", delete=False, encoding="utf-8") as cert_tmp:
+            cert_tmp.write(cert_res.stdout)
+            cert_path = cert_tmp.name
+
+        try:
+            seal_res = run_cmd(
+                ["kubeseal", "--format=yaml", f"--cert={cert_path}"],
+                stdin_data=secret_json,
+            )
+        finally:
+            try:
+                Path(cert_path).unlink(missing_ok=True)
+            except OSError:
+                pass
+
+        if seal_res.returncode != 0:
+            console.print(f"[red][ERROR] Failed to seal secrets for {cluster}: {seal_res.stderr.strip()}[/red]")
+            raise typer.Exit(code=1)
+
+        out_path = Path(f"deploy/clusters/{cluster}/sealed-secrets.yaml")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(seal_res.stdout, encoding="utf-8")
+        console.print(f"[green][OK] Rendered {out_path}[/green]")
+
+    console.print("[bold green]All cluster SealedSecrets rendered successfully.[/bold green]")
+
+
 @app.command("sync-hosts")
 def sync_hosts_cmd(
     host_gateway_ip: Annotated[str, typer.Option("--host-gateway-ip", help="Host gateway IP")] = os.getenv("DOCKER_HOST_GATEWAY_IP", "192.168.65.254"),
@@ -445,6 +529,9 @@ def sync_hosts_cmd(
         inspect_res = run_cmd(
             ["docker", "inspect", "--format", f"{{{{(index .NetworkSettings.Networks \"{NETWORK_NAME}\").IPAddress}}}}", container]
         )
+        if inspect_res.returncode != 0:
+            console.print(f"[red][ERROR] Failed to inspect container {container}: {inspect_res.stderr.strip()}[/red]")
+            raise typer.Exit(code=1)
         raw_ips = inspect_res.stdout.strip().split()
         ip = raw_ips[0] if raw_ips else ""
         if ip:
@@ -492,7 +579,7 @@ def pull_images_cmd(
 ) -> None:
     """Pre-pull all version-pinned container images onto the local Docker daemon."""
     clusters_to_process = [target_cluster] if target_cluster else list(PINNED_IMAGES.keys())
-    unique_images: list[str] = ["rancher/k3s:v1.31.2-k3s1", "alpine:3.20"]
+    unique_images: list[str] = [K3S_IMAGE_DEFAULT, "nicolaka/netshoot:v0.13"]
     for cluster in clusters_to_process:
         for img in PINNED_IMAGES.get(cluster, []):
             if img not in unique_images:
@@ -504,7 +591,8 @@ def pull_images_cmd(
         if res.returncode == 0:
             console.print(f"[green][OK] Pulled {img}[/green]")
         else:
-            console.print(f"[yellow][WARN] Failed to pull {img}: {res.stderr.strip()}[/yellow]")
+            console.print(f"[red][ERROR] Failed to pull {img}: {res.stderr.strip()}[/red]")
+            raise typer.Exit(code=1)
 
     console.print("[bold green]Image pull process completed.[/bold green]")
 
@@ -529,7 +617,8 @@ def preload_images_cmd(
         if res.returncode == 0:
             console.print(f"[green][OK] Images imported into {cluster}[/green]")
         else:
-            console.print(f"[yellow][WARN] k3d image import failed for {cluster}: {res.stderr.strip()}[/yellow]")
+            console.print(f"[red][ERROR] k3d image import failed for {cluster}: {res.stderr.strip()}[/red]")
+            raise typer.Exit(code=1)
 
     console.print("[bold green]Image preload process completed.[/bold green]")
 
@@ -596,8 +685,7 @@ def status_cmd() -> None:
     for container in ["k3d-aws-k3d-server-0", "k3d-azure-k3d-server-0"]:
         show_cmd = [
             "docker", "run", "--rm", "--cap-add=NET_ADMIN", f"--net=container:{container}",
-            "alpine:3.20", "sh", "-c",
-            "apk add --no-cache iproute2 >/dev/null 2>&1 && tc qdisc show dev eth0",
+            "nicolaka/netshoot:v0.13", "tc", "qdisc", "show", "dev", "eth0",
         ]
         tc_res = run_cmd(show_cmd)
         console.print(f"  - [bold]{container}[/bold]: {tc_res.stdout.strip() if tc_res.returncode == 0 else 'unreachable'}")
