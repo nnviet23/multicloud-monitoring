@@ -143,7 +143,7 @@ ui: ## Port-forward Grafana, Argo CD, Prometheus/Thanos, and TeaStore WebUI
 .PHONY: test-scripts
 test-scripts: ## Run pytest suite under tests/scripts/
 	@echo "--> Running pytest suite..."
-	$(PYTHON) -m pytest tests/scripts/ -q
+	PYTHONPATH=. $(PYTHON) -m pytest tests/scripts/ -q
 
 .PHONY: lint-yaml
 lint-yaml: ## Run yamllint on .github and deploy
@@ -270,7 +270,7 @@ validate-helm: ## Lint, template, kubeconform, and Kyverno-apply all 13 cached H
 validate-rules: ## Validate Prometheus rules (promtool), Alertmanager (amtool), OTel rules & Weaver schema
 	@echo "--> Validating Prometheus rules with promtool..."
 	$(PYTHON) infra/scripts/ci_helpers.py extract-prom-rules
-	docker run --rm -v "$(CURDIR)/$(OUT)/prom-rules:/rules:ro" --entrypoint promtool $(PROMTOOL_IMAGE) check rules /rules/*.yaml
+	docker run --rm -v "$(CURDIR)/$(OUT)/prom-rules:/rules:ro" --entrypoint sh $(PROMTOOL_IMAGE) -c 'promtool check rules /rules/*.yaml'
 	@echo "--> Validating Alertmanager config with amtool (utf8-strict-mode)..."
 	$(PYTHON) infra/scripts/ci_helpers.py extract-alertmanager
 	docker run --rm -v "$(CURDIR)/$(OUT)/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro" --entrypoint amtool $(AMTOOL_IMAGE) check-config --enable-feature="utf8-strict-mode" /etc/alertmanager/alertmanager.yml

@@ -33,7 +33,7 @@ jobs:
       - name: Install lint dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pyyaml==6.0.1 yamllint==1.35.1
+          pip install pyyaml==6.0.4 yamllint==1.38.0
 
       - name: Run yamllint
         run: yamllint -c .yamllint.yaml -f parsable .github deploy
@@ -82,9 +82,11 @@ jobs:
       - name: Install test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pytest==8.1.1 pyyaml==6.0.1 typer==0.12.3 rich==13.7.1
+          pip install pytest==9.2.0 pyyaml==6.0.4 typer==0.29.3 rich==15.0.0
 
       - name: Run pytest suite
+        env:
+          PYTHONPATH: .
         run: pytest tests/scripts/ -q
 
       - name: Validate OpenTelemetry collector rules
@@ -112,7 +114,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install PyYAML
-        run: pip install pyyaml==6.0.1
+        run: pip install pyyaml==6.0.4
 
       - name: Set up kubectl
         uses: azure/setup-kubectl@776406bce94f63e41d621b960d78ee25c8b76ede # v4
@@ -131,8 +133,8 @@ jobs:
         run: |
           python infra/scripts/ci_helpers.py extract-prom-rules
           docker run --rm -v "${{ github.workspace }}/.out/prom-rules:/rules:ro" \
-            --entrypoint promtool prom/prometheus:v3.16.0 \
-            check rules /rules/*.yaml
+            --entrypoint sh prom/prometheus:v3.16.0 \
+            -c 'promtool check rules /rules/*.yaml'
 
       - name: Extract Alertmanager config & validate with amtool
         run: |
