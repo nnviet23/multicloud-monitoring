@@ -1,0 +1,32 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-resource-limits
+  annotations:
+    policies.kyverno.io/title: Require CPU/Memory Requests and Memory Limits
+    policies.kyverno.io/category: Resource Management & SRE (ADR-0005)
+    policies.kyverno.io/severity: High
+    policies.kyverno.io/description: >-
+      Bắt buộc mọi container trong các namespace trọng yếu phải cấu hình đầy đủ
+      requests (CPU & RAM) và limits (RAM) nhằm bảo vệ ngân sách 20 GB RAM của máy trạm.
+spec:
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  matchConditions:
+    - name: "target-namespaces"
+      expression: "object.metadata.namespace in ['teastore', 'monitoring', 'storage']"
+  validations:
+    - expression: >-
+        object.spec.containers.all(c,
+          has(c.resources) &&
+          has(c.resources.requests) &&
+          has(c.resources.requests.cpu) &&
+          has(c.resources.requests.memory) &&
+          has(c.resources.limits) &&
+          has(c.resources.limits.memory)
+        )
+      message: "Mọi container phải khai báo resources.requests (cpu, memory) và resources.limits (memory) để tránh OOMKilled Node."

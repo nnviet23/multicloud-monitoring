@@ -2,5 +2,9 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
+  - ../../platform/telemetry/otel-collector/edge
   - sealed-secrets.yaml
   - patches/01-configmap-mysql-receiver.yaml
+
+patches:
+  - path: patches/patch-cluster-identity.yaml

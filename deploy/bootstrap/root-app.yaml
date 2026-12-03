@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: https://github.com/nnviet23/multicloud-monitoring.git
     targetRevision: main
-    path: deploy/bootstrap
+    path: deploy/bootstrap/apps
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

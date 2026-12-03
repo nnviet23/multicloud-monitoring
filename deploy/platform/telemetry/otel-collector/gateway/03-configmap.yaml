@@ -45,6 +45,19 @@ data:
           ttl: 2s
           max_items: 5000
 
+      spanmetrics:
+        namespace: traces_spanmetrics
+        histogram:
+          unit: ms
+          explicit:
+            buckets: [5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1000ms, 2500ms, 5000ms]
+        dimensions:
+          - name: k8s.cluster.name
+          - name: deployment.environment.name
+          - name: service.name
+          - name: http.request.method
+        metrics_flush_interval: 15s
+
     processors:
       memory_limiter:
         check_interval: 1s
@@ -158,7 +171,8 @@ data:
           - name: sample-routine-traces
             type: probabilistic
             probabilistic:
-              sampling_percentage: 5
+              # Preserve 100% of traces arriving from Spokes (avoid double-sampling Spoke's 20% baseline)
+              sampling_percentage: 100
 
       batch:
         send_batch_size: 512
@@ -175,8 +189,10 @@ data:
         endpoint: tempo.monitoring.svc.cluster.local:4317
         tls:
           insecure: true
-      loki:
-        endpoint: http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push
+      otlphttp/loki:
+        endpoint: http://loki.monitoring.svc.cluster.local:3100/otlp
+        tls:
+          insecure: true
 
     service:
       telemetry:
@@ -185,8 +201,8 @@ data:
       pipelines:
         traces:
           receivers: [otlp]
-          processors: [memory_limiter, transform/normalize_cloud, batch]
-          exporters: [servicegraph]
+          processors: [memory_limiter, transform/normalize_cloud]
+          exporters: [servicegraph, spanmetrics]
         traces/storage:
           receivers: [otlp]
           processors: [memory_limiter, transform/normalize_cloud, tail_sampling, batch]
@@ -199,7 +215,11 @@ data:
           receivers: [servicegraph]
           processors: [memory_limiter, batch]
           exporters: [prometheus, debug]
+        metrics/spanmetrics:
+          receivers: [spanmetrics]
+          processors: [memory_limiter, batch]
+          exporters: [prometheus, debug]
         logs:
           receivers: [otlp]
           processors: [memory_limiter, transform/normalize_cloud, batch]
-          exporters: [loki, debug]
+          exporters: [otlphttp/loki, debug]

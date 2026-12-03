@@ -1,10 +1,161 @@
-# Robusta Smart Alerting Helm Values
+# Robusta Smart Alerting Helm Values (robusta/robusta 0.53.0)
 # Pinned images per infra/README.md
 clusterName: hub-k3d
+enablePrometheusStack: false
+enablePlatformPlaybooks: false
+enabledManagedConfiguration: false
+enableServiceMonitors: true
+argoRollouts: false
+scaleAlertsProcessing: false
 
+# 1. Global Config & Enricher Endpoints (locked Thanos Querier DNS [1.1])
+globalConfig:
+  prometheus_url: http://thanos-query.monitoring.svc.cluster.local:9090
+  grafana_url: http://grafana.hub.local
+  check_prometheus_flags: false
+  custom_severity_map:
+    p1: high
+    p2: low
+
+# 2. Relabel OTel SemConv labels to standard Kubernetes labels for Hub enrichers
+alertRelabel:
+  - source: "k8s_pod_name"
+    target: "pod"
+    operation: "add"
+  - source: "k8s_namespace_name"
+    target: "namespace"
+    operation: "add"
+  - source: "k8s_deployment_name"
+    target: "deployment"
+    operation: "add"
+  - source: "k8s_node_name"
+    target: "node"
+    operation: "add"
+
+# 3. Hub-vs-Spoke Separated Custom Playbooks ([4.2], [4.3], [4.4])
+# Note: PrometheusTriggerEventScopeMatcher uses `labels: ["k8s_cluster_name=..."]` (re.fullmatch).
+# Note: TelegramSink overwrites actions_content per finding.links loop -> use max 1 button_enricher
+# + template_enricher for secondary links (06-events & Structured Metadata LogQL).
+customPlaybooks:
+  # Playbook 1 (Hub-only): Silence Pod CrashLoop alerts right after Hub node restart
+  - name: "K3dNodeRestartCrashLoopSilencer"
+    triggers:
+      - on_prometheus_alert:
+          alert_name: KubernetesPodCrashLooping
+          scope:
+            include:
+              - labels: ["k8s_cluster_name=hub-k3d"]
+      - on_prometheus_alert:
+          alert_name: KubePodCrashLooping
+          scope:
+            include:
+              - labels: ["k8s_cluster_name=hub-k3d"]
+    actions:
+      - node_restart_silencer:
+          post_restart_silence: 600
+
+  # Playbook 2 (All clusters): Pyrra ErrorBudgetBurn -> Grafana 04-slo-detail button + 06-events link
+  - name: "PyrraErrorBudgetBurnEnrichment"
+    triggers:
+      - on_prometheus_alert:
+          alert_name: ErrorBudgetBurn
+    actions:
+      - graph_enricher:
+          graph_duration_minutes: 30
+      - button_enricher:
+          button_text: "Open Grafana SLO Detail (04-slo-detail)"
+          button_url: "http://grafana.hub.local/d/slo-detail/04-slo-governance-detail?var-cluster=${k8s_cluster_name}&var-service=${service_name}"
+      - template_enricher:
+          template: |
+            *Cluster:* `${k8s_cluster_name}` | *Service:* `${service_name}`
+            *Logs & Traces (06-events):* http://grafana.hub.local/d/06-events?var-cluster=${k8s_cluster_name}&var-service=${service_name}
+            *LogQL (Structured Metadata):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"}`
+
+  # Playbook 3 (Hub-only): Attach Pod logs & events directly from Hub Kubernetes API
+  - name: "HubWorkloadEnrichment"
+    triggers:
+      - on_prometheus_alert:
+          alert_name: KubernetesPodCrashLooping
+          scope:
+            include:
+              - labels: ["k8s_cluster_name=hub-k3d"]
+      - on_prometheus_alert:
+          alert_name: KubernetesContainerOomKiller
+          scope:
+            include:
+              - labels: ["k8s_cluster_name=hub-k3d"]
+      - on_prometheus_alert:
+          alert_name: OtelCollectorDataDropped
+          scope:
+            include:
+              - labels: ["k8s_cluster_name=hub-k3d"]
+    actions:
+      - logs_enricher: {}
+      - pod_events_enricher: {}
+      - template_enricher:
+          template: |
+            *Logs & Traces (06-events):* http://grafana.hub.local/d/06-events?var-cluster=${k8s_cluster_name}&var-service=${service_name}
+            *LogQL (Structured Metadata):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"} | k8s_pod_name="${k8s_pod_name}"`
+
+  # Playbook 4a (Spoke Pod alerts): Thanos Querier OTel graph + Grafana deep-link (no Hub K8s API calls)
+  - name: "SpokePodAlertEnrichment"
+    triggers:
+      - on_prometheus_alert:
+          alert_name: KubernetesPodCrashLooping
+          scope:
+            include:
+              - labels: ["k8s_cluster_name=aws-k3d|azure-k3d"]
+      - on_prometheus_alert:
+          alert_name: KubernetesContainerOomKiller
+          scope:
+            include:
+              - labels: ["k8s_cluster_name=aws-k3d|azure-k3d"]
+    actions:
+      - alert_graph_enricher:
+          resource_type: Memory
+          item_type: Pod
+          graph_duration_minutes: 30
+          prometheus_graphs_overrides:
+            - resource_type: Memory
+              item_type: Pod
+              values_format: Bytes
+              query: 'sum by (k8s_pod_name) (k8s_pod_memory_working_set_bytes{k8s_cluster_name="$k8s_cluster_name", k8s_namespace_name="$k8s_namespace_name", k8s_pod_name="$pod"})'
+      - template_enricher:
+          template: |
+            *Spoke Cluster:* `${k8s_cluster_name}` | *Namespace:* `${k8s_namespace_name}` | *Pod:* `${k8s_pod_name}`
+            *Logs & Traces (06-events):* http://grafana.hub.local/d/06-events?var-cluster=${k8s_cluster_name}&var-service=${service_name}
+            *LogQL (Structured Metadata):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"} | k8s_pod_name="${k8s_pod_name}"`
+
+  # Playbook 4b (Spoke Infra alerts): Thanos Querier alert expression graph + Grafana deep-link
+  - name: "SpokeInfraAlertEnrichment"
+    triggers:
+      - on_prometheus_alert:
+          alert_name: OtelCollectorDataDropped
+          scope:
+            include:
+              - labels: ["k8s_cluster_name=aws-k3d|azure-k3d"]
+      - on_prometheus_alert:
+          alert_name: MysqlDown
+          scope:
+            include:
+              - labels: ["k8s_cluster_name=aws-k3d|azure-k3d"]
+    actions:
+      - graph_enricher:
+          graph_duration_minutes: 30
+      - template_enricher:
+          template: |
+            *Spoke Cluster:* `${k8s_cluster_name}` | *Service:* `${service_name}`
+            *Events & Traces (06-events):* http://grafana.hub.local/d/06-events?var-cluster=${k8s_cluster_name}&var-service=${service_name}
+            *Database (08-database):* http://grafana.hub.local/d/08-database?var-cluster=${k8s_cluster_name}
+            *LogQL (Structured Metadata):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"}`
+
+# 4. Robusta Runner (Alertmanager Webhook Receiver + Playbook Engine)
 runner:
+  enabled: true
   image: robustadev/robusta-runner:0.53.0
   imagePullPolicy: IfNotPresent
+  log_level: INFO
+  sendAdditionalTelemetry: false
   resources:
     requests:
       cpu: 100m
@@ -12,32 +163,69 @@ runner:
     limits:
       cpu: 500m
       memory: 512Mi
+  securityContext:
+    pod:
+      runAsNonRoot: true
+      runAsUser: 1000
+      fsGroup: 1000
+      seccompProfile:
+        type: RuntimeDefault
+    container:
+      allowPrivilegeEscalation: false
+      runAsNonRoot: true
+      privileged: false
+      readOnlyRootFilesystem: false
+      capabilities:
+        drop:
+          - ALL
   additional_env_vars:
     - name: TELEGRAM_BOT_TOKEN
       valueFrom:
         secretKeyRef:
           name: robusta-secrets
-          key: telegram-bot-token
+          key: TELEGRAM_BOT_TOKEN
     - name: TELEGRAM_CHAT_ID
       valueFrom:
         secretKeyRef:
           name: robusta-secrets
-          key: telegram-chat-id
+          key: TELEGRAM_CHAT_ID
 
+# 5. Robusta Forwarder (kubewatch - Hub K8s API event listener)
 kubewatch:
+  enabled: true
   image: robustadev/robusta-forwarder:0.53.0
   imagePullPolicy: IfNotPresent
+  pprof: false
   resources:
     requests:
-      cpu: 50m
-      memory: 128Mi
+      cpu: 25m
+      memory: 64Mi
     limits:
       cpu: 200m
-      memory: 256Mi
+      memory: 128Mi
+  securityContext:
+    pod:
+      runAsNonRoot: true
+      runAsUser: 1000
+      seccompProfile:
+        type: RuntimeDefault
+    container:
+      allowPrivilegeEscalation: false
+      runAsNonRoot: true
+      privileged: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
 
+# 6. Telegram Sink (grouping is Slack-only; cooldown >=60s handled in Alertmanager + triggers)
 sinksConfig:
   - telegram_sink:
       name: main_telegram_sink
       bot_token: "{{ env.TELEGRAM_BOT_TOKEN }}"
       chat_id: "{{ env.TELEGRAM_CHAT_ID }}"
       send_files: true
+      scope:
+        exclude:
+          - identifier: "Watchdog"
+          - identifier: "InfoInhibitor"

@@ -8,4 +8,4 @@ resources:
   - 03-configmap.yaml
   - 04-deployment.yaml
   - 05-service.yaml
-
+  - 06-servicemonitor.yaml

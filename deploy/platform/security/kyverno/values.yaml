@@ -1,5 +1,32 @@
-# Helm values for kyverno (pinned to v1.20.0 per infra/README.md)
+# Helm values for kyverno (Chart 3.10.0 | App v1.20.0 per infra/README.md)
+# Kyverno v1.20.0 uses CEL-native policies.kyverno.io/v1 exclusively.
+
+features:
+  policyExceptions:
+    enabled: true
+    # Allow PolicyException in workload namespaces (e.g. teastore) for cluster-scoped ValidatingPolicy
+    namespace: "*"
+  admissionReports:
+    enabled: true
+  aggregateReports:
+    enabled: true
+  policyReports:
+    enabled: true
+
+config:
+  excludeKyvernoNamespace: true
+  webhooks:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values:
+            - kube-system
+            - argocd
+            - cert-manager
+
 admissionController:
+  replicas: 1
   container:
     image:
       registry: ghcr.io
@@ -28,6 +55,8 @@ admissionController:
         memory: 256Mi
 
 backgroundController:
+  enabled: true
+  replicas: 1
   image:
     registry: ghcr.io
     repository: kyverno/background-controller
@@ -42,6 +71,8 @@ backgroundController:
       memory: 256Mi
 
 cleanupController:
+  enabled: true
+  replicas: 1
   image:
     registry: ghcr.io
     repository: kyverno/cleanup-controller
@@ -56,6 +87,8 @@ cleanupController:
       memory: 256Mi
 
 reportsController:
+  enabled: true
+  replicas: 1
   image:
     registry: ghcr.io
     repository: kyverno/reports-controller

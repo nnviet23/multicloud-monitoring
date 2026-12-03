@@ -67,6 +67,7 @@ To minimize configuration drift and operational overhead on a 20 GB RAM workstat
 |---|---|---|---|---|
 | **cert-manager** | `v1.21.3` | `quay.io/jetstack/cert-manager-{controller,webhook,cainjector}:v1.21.3` | Helm | In-cluster Root CA & automated mTLS 1.3 x509 certificate lifecycle |
 | **Kyverno** | `v1.20.0` | `ghcr.io/kyverno/{kyverno,kyvernopre,background-controller,cleanup-controller,reports-controller}:v1.20.0` | Helm | Policy-as-Code Admission Controller (`ValidatingPolicy` with CEL) |
+| **Kyverno CLI** | `v1.20.0` | `ghcr.io/kyverno/kyverno-cli:v1.20.0` | CI / Local | Offline `kyverno apply` / `kyverno test` validation against CEL policies |
 | **Bitnami Sealed Secrets** | `v0.24.5` | `bitnami/sealed-secrets-controller:v0.24.5` | Helm | Asymmetric encryption for GitOps-safe Kubernetes Secrets |
 
 ### CI/CD & GitOps

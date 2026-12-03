@@ -1,0 +1,25 @@
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: teastore-tomcat-nonroot-exception
+  namespace: teastore
+  annotations:
+    policies.kyverno.io/description: >-
+      Upstream descartesresearch/teastore-*:1.4.1 Tomcat entrypoint writes /usr/local/tomcat/bin/setenv.sh
+      and conf/context.xml as root at container startup. Scoped solely to TeaStore Java workloads.
+spec:
+  policyRefs:
+    - name: disallow-root-user
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: "teastore-java-workloads"
+      expression: >-
+        object.metadata.namespace == 'teastore' &&
+        (
+          object.metadata.name.startsWith('teastore-webui') ||
+          object.metadata.name.startsWith('teastore-registry') ||
+          object.metadata.name.startsWith('teastore-auth') ||
+          object.metadata.name.startsWith('teastore-image') ||
+          object.metadata.name.startsWith('teastore-recommender') ||
+          object.metadata.name.startsWith('teastore-persistence')
+        )

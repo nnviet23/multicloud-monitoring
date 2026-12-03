@@ -62,6 +62,14 @@ data:
           - pod
           - container
 
+      k8s_cluster:
+        auth_type: serviceAccount
+        collection_interval: 15s
+        node_conditions_to_report:
+          - Ready
+          - MemoryPressure
+          - DiskPressure
+
     processors:
       memory_limiter:
         check_interval: 1s
@@ -204,6 +212,6 @@ data:
           processors: [memory_limiter, filter/logs, filter/drop_noise, resourcedetection, k8sattributes, groupbyattrs, transform/logs, transform/cluster_id, batch]
           exporters: [otlp/hub]
         metrics:
-          receivers: [otlp, hostmetrics, kubeletstats, prometheus/internal]
+          receivers: [otlp, hostmetrics, kubeletstats, k8s_cluster, prometheus/internal]
           processors: [memory_limiter, resourcedetection, k8sattributes, transform/cluster_id, batch]
           exporters: [otlp/hub]

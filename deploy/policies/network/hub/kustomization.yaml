@@ -1,0 +1,6 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - 14-default-deny-storage-networkpolicy.yaml
+  - 15-allow-storage-traffic-networkpolicy.yaml
