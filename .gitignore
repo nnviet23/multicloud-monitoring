@@ -76,4 +76,3 @@ production-*-checklist.md
 .worktrees/
 .DS_Store
 Thumbs.db
-schemas/
