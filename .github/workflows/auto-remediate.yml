@@ -8,7 +8,7 @@ permissions: {}
 
 jobs:
   remediate:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
       pull-requests: write
@@ -24,7 +24,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install PyYAML and yamllint
-        run: pip install pyyaml==6.0.1 yamllint==1.35.1
+        run: pip install pyyaml==6.0.4 yamllint==1.38.0
 
       - name: Apply Guardrailed Remediation (OOMKilled -> bump RAM up to 2Gi)
         id: remediate
