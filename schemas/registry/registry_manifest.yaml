@@ -1,0 +1,7 @@
+name: multicloud-monitoring
+description: Multi-cloud Hub-Spoke observability semantic convention registry
+semconv_version: 0.1.0
+schema_base_url: https://multicloud-monitoring.local/schemas/
+dependencies:
+  - name: otel
+    registry_path: https://github.com/open-telemetry/semantic-conventions/archive/refs/tags/v1.45.0.zip[model]
