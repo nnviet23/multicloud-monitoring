@@ -3,6 +3,7 @@
 image:
   repository: grafana/grafana
   tag: "13.3.2"
+  pullPolicy: IfNotPresent
 
 replicas: 1
 
@@ -23,10 +24,36 @@ persistence:
   enabled: true
   size: 1Gi
 
+initChownData:
+  enabled: false
+
+# Kyverno Pod Security Standards compliance (03-disallow-root-user, 04-disallow-privilege-escalation)
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 472
+  runAsGroup: 472
+  fsGroup: 472
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  privileged: false
+  capabilities:
+    drop:
+      - ALL
+  seccompProfile:
+    type: RuntimeDefault
+
 sidecar:
   image:
+    registry: docker.io
     repository: kiwigrid/k8s-sidecar
     tag: "2.14.3"
+  securityContext:
+    allowPrivilegeEscalation: false
+    runAsNonRoot: true
+    capabilities:
+      drop:
+        - ALL
   resources:
     requests:
       cpu: 50m
@@ -38,9 +65,15 @@ sidecar:
     enabled: true
     label: grafana_dashboard
     labelValue: "1"
+    folderAnnotation: grafana_folder
     searchNamespace: ALL
+    provider:
+      foldersFromFilesStructure: true
   datasources:
     enabled: true
     label: grafana_datasource
     labelValue: "1"
     searchNamespace: ALL
+
+testFramework:
+  enabled: false

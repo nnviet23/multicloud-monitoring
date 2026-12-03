@@ -44,6 +44,8 @@ spec:
               name: otlp-http
             - containerPort: 8889
               name: metrics
+            - containerPort: 8888
+              name: telemetry
           resources:
             requests:
               cpu: 100m

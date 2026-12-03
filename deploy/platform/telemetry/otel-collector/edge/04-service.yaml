@@ -19,4 +19,3 @@ spec:
     - name: metrics
       port: 8889
       targetPort: 8889
-

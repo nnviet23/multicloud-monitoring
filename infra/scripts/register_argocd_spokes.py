@@ -20,11 +20,13 @@ class SpokeConfig(NamedTuple):
     name: str
     context: str
     server_url: str
+    cloud_provider: str
+    sealed_secrets_enabled: str
 
 
 DEFAULT_SPOKES = [
-    SpokeConfig("aws-k3d", "k3d-aws-k3d", "https://k3d-aws-k3d-serverlb:6443"),
-    SpokeConfig("azure-k3d", "k3d-azure-k3d", "https://k3d-azure-k3d-serverlb:6443"),
+    SpokeConfig("aws-k3d", "k3d-aws-k3d", "https://k3d-aws-k3d-serverlb:6443", "aws", "false"),
+    SpokeConfig("azure-k3d", "k3d-azure-k3d", "https://k3d-azure-k3d-serverlb:6443", "azure", "true"),
 ]
 
 
@@ -65,7 +67,11 @@ metadata:
     for spoke in spokes:
         print(f"\n--> Processing Spoke Cluster: {spoke.name} (Context: {spoke.context})...")
         if dry_run:
-            print(f"    [DRY-RUN] Validated spoke parameters for {spoke.name} ({spoke.context}) -> {spoke.server_url}")
+            print(
+                f"    [DRY-RUN] Validated spoke parameters for {spoke.name} "
+                f"({spoke.context}, provider={spoke.cloud_provider}, sealed-secrets={spoke.sealed_secrets_enabled}) "
+                f"-> {spoke.server_url}"
+            )
             continue
 
         # Check reachability
@@ -75,7 +81,7 @@ metadata:
             all_ok = False
             continue
 
-        # RBAC manifest: least-privilege scoped ClusterRole for spoke management (SEC-02)
+        # RBAC manifest: scoped ClusterRole for spoke GitOps management (Kyverno CEL v1.20+, SealedSecrets, Workloads)
         rbac_manifest = """apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -149,6 +155,70 @@ rules:
       - patch
       - delete
   - apiGroups:
+      - policy
+    resources:
+      - poddisruptionbudgets
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - coordination.k8s.io
+    resources:
+      - leases
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - clusterroles
+      - clusterrolebindings
+      - roles
+      - rolebindings
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - admissionregistration.k8s.io
+    resources:
+      - mutatingwebhookconfigurations
+      - validatingwebhookconfigurations
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - apiextensions.k8s.io
+    resources:
+      - customresourcedefinitions
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
       - monitoring.coreos.com
     resources:
       - servicemonitors
@@ -175,10 +245,43 @@ rules:
       - patch
       - delete
   - apiGroups:
-      - kyverno.io
+      - bitnami.com
     resources:
-      - clusterpolicies
-      - policies
+      - sealedsecrets
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - cert-manager.io
+    resources:
+      - certificates
+      - clusterissuers
+      - issuers
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - policies.kyverno.io
+    resources:
+      - validatingpolicies
+      - namespacedvalidatingpolicies
+      - mutatingpolicies
+      - namespacedmutatingpolicies
+      - generatingpolicies
+      - deletingpolicies
+      - namespaceddeletingpolicies
+      - imagevalidatingpolicies
+      - namespacedimagevalidatingpolicies
       - policyexceptions
     verbs:
       - get
@@ -188,6 +291,18 @@ rules:
       - update
       - patch
       - delete
+  - apiGroups:
+      - reports.kyverno.io
+      - wgpolicyk8s.io
+    resources:
+      - ephemeralreports
+      - clusterephemeralreports
+      - policyreports
+      - clusterpolicyreports
+    verbs:
+      - get
+      - list
+      - watch
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -236,7 +351,7 @@ type: kubernetes.io/service-account-token
             time.sleep(1)
 
         if not token:
-            print(f"    - Token secret empty, attempting 'kubectl create token argocd-manager'...")
+            print("    - Token secret empty, attempting 'kubectl create token argocd-manager'...")
             # Token policy: 90-day validity window (2160h) with regular rotation requirement
             tok_gen = run_kubectl(["--context", spoke.context, "-n", "kube-system", "create", "token", "argocd-manager", "--duration=2160h"])
             token = tok_gen.stdout.strip()
@@ -273,6 +388,9 @@ metadata:
   namespace: {argocd_namespace}
   labels:
     argocd.argoproj.io/secret-type: cluster
+    cluster-role: spoke
+    cloud-provider: {spoke.cloud_provider}
+    sealed-secrets: "{spoke.sealed_secrets_enabled}"
 type: Opaque
 stringData:
   name: {spoke.name}

@@ -1,12 +1,40 @@
-# Pyrra SLO-as-Code Helm Values
+# Pyrra SLO-as-Code Helm Values (chart pyrra-dev/pyrra:1.16.1 -> app v0.10.2)
 # Pinned image per infra/README.md
 image:
   repository: ghcr.io/pyrra-dev/pyrra
   tag: "v0.10.2"
   pullPolicy: IfNotPresent
 
-prometheus:
-  url: http://thanos-querier.monitoring.svc.cluster.local:9090
+# Aligned with bitnami/thanos fullnameOverride: thanos ([1.1])
+prometheusUrl: http://thanos-query.monitoring.svc.cluster.local:9090
+grafanaExternalUrl: http://grafana.hub.local
+grafanaExternalDatasourceId: prometheus
+
+# Enable generic recording rules for Grafana 03-slos & 04-slo-detail
+genericRules:
+  enabled: true
+
+# Keep PrometheusRule CRD mode (Prometheus has ruleSelectorNilUsesHelmValues: false)
+configMapMode:
+  enabled: false
+
+# Disable webhook on single-node lab unless cert-manager CA injection is explicitly wired
+validatingWebhookConfiguration:
+  enabled: false
+
+# Kyverno Pod Security Standards compliance (03-disallow-root-user, 04-disallow-privilege-escalation)
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
 
 resources:
   requests:
@@ -15,3 +43,28 @@ resources:
   limits:
     cpu: 250m
     memory: 256Mi
+
+operator:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+  leaderElection:
+    enabled: false
+
+serviceMonitor:
+  enabled: true
+  metricRelabelings:
+    - targetLabel: k8s_cluster_name
+      replacement: hub-k3d
+      action: replace
+
+serviceMonitorOperator:
+  enabled: true
+  metricRelabelings:
+    - targetLabel: k8s_cluster_name
+      replacement: hub-k3d
+      action: replace

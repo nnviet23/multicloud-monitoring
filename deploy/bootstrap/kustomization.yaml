@@ -4,6 +4,4 @@ kind: Kustomization
 namespace: argocd
 
 resources:
-  - root-app.yaml
-  - applicationset-hub.yaml
-  - applicationset-spokes.yaml
+  - apps

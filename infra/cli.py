@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Annotated, Optional
 
 import typer
+import yaml
 from rich.console import Console
 from rich.table import Table
 
@@ -304,11 +305,91 @@ def wan_cmd(
     console.print("[bold green]WAN network emulation updated successfully.[/bold green]")
 
 
+def _make_k8s_secret(name: str, namespace: str, string_data: dict[str, str]) -> dict[str, object]:
+    """Build an in-memory Kubernetes Opaque Secret manifest."""
+    return {
+        "apiVersion": "v1",
+        "kind": "Secret",
+        "metadata": {
+            "name": name,
+            "namespace": namespace,
+        },
+        "type": "Opaque",
+        "stringData": string_data,
+    }
+
+
+def _require_secret_keys(secrets_dict: dict[str, str], keys: list[str], secret_name: str) -> dict[str, str]:
+    """Extract required keys for a target Secret or raise ValueError if any are missing."""
+    missing = [k for k in keys if not secrets_dict.get(k)]
+    if missing:
+        raise ValueError(f"Missing required key(s) {missing} for Secret '{secret_name}'")
+    return {k: secrets_dict[k] for k in keys}
+
+
+def _build_cluster_secrets(secrets_dict: dict[str, str]) -> dict[str, list[dict[str, object]]]:
+    """Map flat KEY=VALUE env pairs into per-cluster Kubernetes Secret lists."""
+    minio_data = _require_secret_keys(secrets_dict, ["MINIO_ROOT_USER", "MINIO_ROOT_PASSWORD"], "minio-creds")
+    grafana_data = _require_secret_keys(
+        secrets_dict, ["GRAFANA_ADMIN_USER", "GRAFANA_ADMIN_PASSWORD"], "grafana-admin-creds"
+    )
+    thanos_aws = _require_secret_keys(
+        secrets_dict, ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"], "thanos-s3-creds"
+    )
+    objstore_yml = yaml.safe_dump(
+        {
+            "type": "S3",
+            "config": {
+                "bucket": "thanos",
+                "endpoint": "minio.storage.svc.cluster.local:9000",
+                "access_key": thanos_aws["AWS_ACCESS_KEY_ID"],
+                "secret_key": thanos_aws["AWS_SECRET_ACCESS_KEY"],
+                "insecure": True,
+            },
+        },
+        sort_keys=False,
+    )
+    robusta_data = _require_secret_keys(
+        secrets_dict,
+        ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "ROBUSTA_SIGNING_KEY", "GITHUB_REPO", "GITHUB_PAT"],
+        "robusta-secrets",
+    )
+    mysql_pw = _require_secret_keys(secrets_dict, ["MYSQL_ROOT_PASSWORD"], "teastore-mysql-secret")[
+        "MYSQL_ROOT_PASSWORD"
+    ]
+
+    return {
+        "hub": [
+            _make_k8s_secret("minio-creds", "storage", dict(minio_data)),
+            _make_k8s_secret("grafana-admin-creds", "monitoring", grafana_data),
+            _make_k8s_secret("loki-s3-creds", "monitoring", dict(minio_data)),
+            _make_k8s_secret("tempo-s3-creds", "monitoring", dict(minio_data)),
+            _make_k8s_secret(
+                "thanos-s3-creds",
+                "monitoring",
+                {
+                    **thanos_aws,
+                    "objstore.yml": objstore_yml,
+                },
+            ),
+            _make_k8s_secret("robusta-secrets", "monitoring", robusta_data),
+        ],
+        "azure": [
+            _make_k8s_secret("teastore-mysql-secret", "monitoring", {"root-password": mysql_pw}),
+            _make_k8s_secret("teastore-mysql-secret", "teastore", {"root-password": mysql_pw}),
+        ],
+    }
+
+
 @app.command("seal-secrets")
 def seal_secrets_cmd(
     env_file: Annotated[Path, typer.Option("--env-file", help="Path to SOPS-encrypted .env.enc file")] = Path(".env.enc"),
+    cert_dir: Annotated[
+        Optional[Path],
+        typer.Option("--cert-dir", help="Optional directory containing offline sealed-secrets-{hub,azure}.crt files"),
+    ] = None,
 ) -> None:
-    """Decrypt .env.enc in memory via SOPS and seal secrets per cluster using kubeseal."""
+    """Decrypt .env.enc in memory via SOPS and seal per-cluster Secrets using kubeseal."""
     import tempfile
 
     console.print(f"[bold cyan]>>> Decrypting {env_file} in memory via SOPS...[/bold cyan]")
@@ -334,46 +415,52 @@ def seal_secrets_cmd(
         console.print(f"[red][ERROR] No KEY=VALUE pairs found in {env_file}.[/red]")
         raise typer.Exit(code=1)
 
-    secret_manifest = {
-        "apiVersion": "v1",
-        "kind": "Secret",
-        "metadata": {
-            "name": "multicloud-secrets",
-            "namespace": "monitoring",
-        },
-        "type": "Opaque",
-        "stringData": secrets_dict,
-    }
-    secret_json = json.dumps(secret_manifest)
+    try:
+        cluster_secrets_map = _build_cluster_secrets(secrets_dict)
+    except ValueError as exc:
+        console.print(f"[red][ERROR] {exc}[/red]")
+        raise typer.Exit(code=1)
 
-    for cluster in ("hub", "aws", "azure"):
+    console.print("[blue][INFO] Skipping aws-k3d (no runtime SealedSecrets required).[/blue]")
+
+    for cluster, secrets_list in cluster_secrets_map.items():
         ctx = f"k3d-{cluster}-k3d"
-        console.print(f"[bold cyan]>>> Fetching SealedSecrets cert for {cluster} ({ctx})...[/bold cyan]")
-        cert_res = run_cmd([
-            "kubeseal",
-            "--fetch-cert",
-            "--controller-name=sealed-secrets-controller",
-            "--controller-namespace=kube-system",
-            f"--context={ctx}",
-        ])
-        if cert_res.returncode != 0 or not cert_res.stdout.strip():
-            console.print(f"[red][ERROR] Failed to fetch kubeseal cert for {ctx}: {cert_res.stderr.strip()}[/red]")
-            raise typer.Exit(code=1)
+        secrets_yaml = yaml.safe_dump_all(secrets_list, sort_keys=False)
 
-        with tempfile.NamedTemporaryFile(mode="w", suffix=".crt", delete=False, encoding="utf-8") as cert_tmp:
-            cert_tmp.write(cert_res.stdout)
-            cert_path = cert_tmp.name
+        offline_cert = cert_dir / f"sealed-secrets-{cluster}.crt" if cert_dir else None
+        temp_cert_path: str | None = None
+        if offline_cert and offline_cert.is_file():
+            console.print(f"[bold cyan]>>> Using offline SealedSecrets cert {offline_cert} for {cluster}...[/bold cyan]")
+            cert_path = str(offline_cert)
+        else:
+            console.print(f"[bold cyan]>>> Fetching SealedSecrets cert for {cluster} ({ctx})...[/bold cyan]")
+            cert_res = run_cmd([
+                "kubeseal",
+                "--fetch-cert",
+                "--controller-name=sealed-secrets-controller",
+                "--controller-namespace=kube-system",
+                f"--context={ctx}",
+            ])
+            if cert_res.returncode != 0 or not cert_res.stdout.strip():
+                console.print(f"[red][ERROR] Failed to fetch kubeseal cert for {ctx}: {cert_res.stderr.strip()}[/red]")
+                raise typer.Exit(code=1)
+
+            with tempfile.NamedTemporaryFile(mode="w", suffix=".crt", delete=False, encoding="utf-8") as cert_tmp:
+                cert_tmp.write(cert_res.stdout)
+                temp_cert_path = cert_tmp.name
+            cert_path = temp_cert_path
 
         try:
             seal_res = run_cmd(
                 ["kubeseal", "--format=yaml", f"--cert={cert_path}"],
-                stdin_data=secret_json,
+                stdin_data=secrets_yaml,
             )
         finally:
-            try:
-                Path(cert_path).unlink(missing_ok=True)
-            except OSError:
-                pass
+            if temp_cert_path:
+                try:
+                    Path(temp_cert_path).unlink(missing_ok=True)
+                except OSError:
+                    pass
 
         if seal_res.returncode != 0:
             console.print(f"[red][ERROR] Failed to seal secrets for {cluster}: {seal_res.stderr.strip()}[/red]")
@@ -382,7 +469,7 @@ def seal_secrets_cmd(
         out_path = Path(f"deploy/clusters/{cluster}/sealed-secrets.yaml")
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(seal_res.stdout, encoding="utf-8")
-        console.print(f"[green][OK] Rendered {out_path}[/green]")
+        console.print(f"[green][OK] Rendered {out_path} ({len(secrets_list)} SealedSecrets)[/green]")
 
     console.print("[bold green]All cluster SealedSecrets rendered successfully.[/bold green]")
 

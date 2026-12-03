@@ -1,0 +1,40 @@
+# Wave 2 Peer TeaStore Workloads across Spoke Clusters
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: spoke-teastore-workloads
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - cluster: aws-k3d
+            url: https://k3d-aws-k3d-serverlb:6443
+            path: deploy/workloads/teastore/aws-spoke
+          - cluster: azure-k3d
+            url: https://k3d-azure-k3d-serverlb:6443
+            path: deploy/workloads/teastore/azure-spoke
+  template:
+    metadata:
+      name: '{{.cluster}}-teastore'
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/nnviet23/multicloud-monitoring.git
+        targetRevision: main
+        path: '{{.path}}'
+      destination:
+        server: '{{.url}}'
+        namespace: teastore
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

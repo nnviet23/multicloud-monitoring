@@ -2,7 +2,117 @@
 # Pinned to prom/prometheus:v3.16.0 per infra/README.md
 # Tuned for 20 GB RAM local k3d workstation
 
+defaultRules:
+  create: false
+
+# Disable k3s-embedded control plane monitors that lack separate endpoints on k3d
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+prometheusOperator:
+  admissionWebhooks:
+    patch:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          cpu: 100m
+          memory: 64Mi
+  prometheusConfigReloader:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        cpu: 100m
+        memory: 64Mi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  serviceMonitor:
+    metricRelabelings:
+      - targetLabel: k8s_cluster_name
+        replacement: hub-k3d
+        action: replace
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 192Mi
+  prometheus:
+    monitor:
+      http:
+        metricRelabelings:
+          - targetLabel: k8s_cluster_name
+            replacement: hub-k3d
+            action: replace
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
+  prometheus:
+    monitor:
+      metricRelabelings:
+        - targetLabel: k8s_cluster_name
+          replacement: hub-k3d
+          action: replace
+
+kubeApiServer:
+  serviceMonitor:
+    metricRelabelings:
+      - targetLabel: k8s_cluster_name
+        replacement: hub-k3d
+        action: replace
+
+kubelet:
+  serviceMonitor:
+    metricRelabelings:
+      - targetLabel: k8s_cluster_name
+        replacement: hub-k3d
+        action: replace
+    cAdvisorMetricRelabelings:
+      - targetLabel: k8s_cluster_name
+        replacement: hub-k3d
+        action: replace
+
+coreDns:
+  serviceMonitor:
+    metricRelabelings:
+      - targetLabel: k8s_cluster_name
+        replacement: hub-k3d
+        action: replace
+
 prometheus:
+  # Expose kube-prometheus-stack-thanos-discovery for Thanos Querier ([1.2])
+  thanosService:
+    enabled: true
+
+  serviceMonitor:
+    metricRelabelings:
+      - targetLabel: k8s_cluster_name
+        replacement: hub-k3d
+        action: replace
+
   prometheusSpec:
     image:
       registry: docker.io
@@ -10,15 +120,29 @@ prometheus:
       tag: v3.16.0
       pullPolicy: IfNotPresent
 
-    # Prometheus v3.x flags & remote-write receiver for OTel Collector Gateway
+    # Disable local compaction when Thanos Sidecar uploads 2h blocks to MinIO
+    disableCompaction: true
+    retention: 24h
+    retentionSize: 5GB
     enableRemoteWriteReceiver: true
-    extraArgs:
-      - name: web.enable-remote-write-receiver
-        value: ""
-      - name: storage.tsdb.retention.time
-        value: "24h"
-      - name: storage.tsdb.retention.size
-        value: "5GB"
+
+    externalLabels:
+      cluster: hub-k3d
+      k8s_cluster_name: hub-k3d
+
+    # Forward alerts to standalone Alertmanager release
+    additionalAlertManagerConfigs:
+      - static_configs:
+          - targets:
+              - alertmanager.monitoring.svc.cluster.local:9093
+
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 2000
+      fsGroup: 2000
+      seccompProfile:
+        type: RuntimeDefault
 
     # Minimal resource requests for 20 GB RAM workstation
     resources:
@@ -44,12 +168,26 @@ prometheus:
           cpu: 200m
           memory: 256Mi
 
+    containers:
+      - name: prometheus
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+      - name: thanos-sidecar
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+
     # Enable PodMonitor / ServiceMonitor discovery across namespaces
     serviceMonitorSelectorNilUsesHelmValues: false
     podMonitorSelectorNilUsesHelmValues: false
     ruleSelectorNilUsesHelmValues: false
 
-# Disable bundled Grafana / Alertmanager if managed separately
+# Disable bundled Grafana / Alertmanager (deployed via dedicated releases)
 grafana:
   enabled: false
 

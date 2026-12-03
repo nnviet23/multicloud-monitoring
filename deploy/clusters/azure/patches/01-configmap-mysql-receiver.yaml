@@ -14,4 +14,4 @@ data:
     service:
       pipelines:
         metrics:
-          receivers: [otlp, hostmetrics, kubeletstats, prometheus/internal, mysql]
+          receivers: [otlp, hostmetrics, kubeletstats, k8s_cluster, prometheus/internal, mysql]

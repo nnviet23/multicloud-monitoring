@@ -35,4 +35,3 @@ spec:
     - name: telemetry
       port: 8888
       targetPort: 8888
-

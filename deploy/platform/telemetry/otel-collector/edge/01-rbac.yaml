@@ -12,8 +12,12 @@ rules:
       - nodes/spec
       - nodes/stats
       - nodes/proxy
+      - persistentvolumeclaims
+      - persistentvolumes
       - pods
       - pods/status
+      - replicationcontrollers
+      - services
     verbs: ["get", "list", "watch"]
   - apiGroups: ["apps"]
     resources:
@@ -42,4 +46,3 @@ subjects:
   - kind: ServiceAccount
     name: otel-collector-spoke
     namespace: monitoring
-

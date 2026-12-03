@@ -4,20 +4,34 @@ kind: Kustomization
 namespace: monitoring
 
 generatorOptions:
+  disableNameSuffixHash: true
   labels:
     grafana_dashboard: "1"
-  disableNameSuffixHash: true
+  annotations:
+    grafana_folder: "Multi-Cloud Observability"
 
 configMapGenerator:
-  - name: grafana-dashboards-observability
+  - name: grafana-dashboard-01-overview
     files:
-      - 01-platform-overview-golden-signals.json
-      - 02-host-compute-node-exporter.json
-      - 03-kubernetes-cluster-overview.json
-      - 04-jvm-teastore-runtime.json
-      - 05-mysql-database-overview.json
-      - 06-wan-network-latency.json
-      - 07-cross-cluster-service-graph.json
-      - 08-slo-governance-pyrra-list.json
-      - 09-slo-governance-pyrra-detail.json
-      - 10-logs-traces-deepdive.json
+      - 01-overview.json
+  - name: grafana-dashboard-02-topology
+    files:
+      - 02-topology.json
+  - name: grafana-dashboard-03-slos
+    files:
+      - 03-slos.json
+  - name: grafana-dashboard-04-slo-detail
+    files:
+      - 04-slo-detail.json
+  - name: grafana-dashboard-05-metrics
+    files:
+      - 05-metrics.json
+  - name: grafana-dashboard-06-events
+    files:
+      - 06-events.json
+  - name: grafana-dashboard-07-network
+    files:
+      - 07-network.json
+  - name: grafana-dashboard-08-database
+    files:
+      - 08-database.json
