@@ -25,7 +25,7 @@ spec:
         valueFiles:
           - $values/deploy/platform/security/kyverno/values.yaml
     - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-      targetRevision: main
+      targetRevision: feat/architecture-v2-gitops
       ref: values
   destination:
     server: https://k3d-aws-k3d-serverlb:6443
@@ -58,7 +58,7 @@ spec:
         valueFiles:
           - $values/deploy/platform/security/kyverno/values.yaml
     - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-      targetRevision: main
+      targetRevision: feat/architecture-v2-gitops
       ref: values
   destination:
     server: https://k3d-azure-k3d-serverlb:6443
@@ -91,7 +91,7 @@ spec:
         valueFiles:
           - $values/deploy/platform/security/sealed-secrets/values.yaml
     - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-      targetRevision: main
+      targetRevision: feat/architecture-v2-gitops
       ref: values
   destination:
     server: https://k3d-azure-k3d-serverlb:6443
@@ -116,7 +116,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-    targetRevision: main
+    targetRevision: feat/architecture-v2-gitops
     path: deploy/workloads/teastore/namespace
   destination:
     server: https://k3d-aws-k3d-serverlb:6443
@@ -139,7 +139,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-    targetRevision: main
+    targetRevision: feat/architecture-v2-gitops
     path: deploy/workloads/teastore/namespace
   destination:
     server: https://k3d-azure-k3d-serverlb:6443
@@ -162,7 +162,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-    targetRevision: main
+    targetRevision: feat/architecture-v2-gitops
     path: deploy/clusters/aws
   destination:
     server: https://k3d-aws-k3d-serverlb:6443
@@ -187,7 +187,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-    targetRevision: main
+    targetRevision: feat/architecture-v2-gitops
     path: deploy/clusters/azure
   destination:
     server: https://k3d-azure-k3d-serverlb:6443
@@ -212,7 +212,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-    targetRevision: main
+    targetRevision: feat/architecture-v2-gitops
     path: deploy/policies/spokes
   destination:
     server: https://k3d-aws-k3d-serverlb:6443
@@ -238,7 +238,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-    targetRevision: main
+    targetRevision: feat/architecture-v2-gitops
     path: deploy/policies/spokes
   destination:
     server: https://k3d-azure-k3d-serverlb:6443
