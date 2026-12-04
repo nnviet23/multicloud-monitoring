@@ -29,7 +29,7 @@ notifications:
 
 configs:
   params:
-    server.insecure: true
+    server.insecure: false
     applicationsetcontroller.enable.progressive.syncs: "true"
   cm:
     application.resourceTrackingMethod: annotation

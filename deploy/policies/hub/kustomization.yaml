@@ -1,0 +1,37 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../kyverno
+  - ../network/common
+  - ../network/hub
+
+patches:
+  - patch: |-
+      $patch: delete
+      apiVersion: policies.kyverno.io/v1
+      kind: PolicyException
+      metadata:
+        name: teastore-mysql-privilege-escalation-exception
+        namespace: teastore
+  - patch: |-
+      $patch: delete
+      apiVersion: policies.kyverno.io/v1
+      kind: PolicyException
+      metadata:
+        name: teastore-tomcat-nonroot-exception
+        namespace: teastore
+  - patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: default-deny-all
+        namespace: teastore
+  - patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: allow-core-traffic
+        namespace: teastore

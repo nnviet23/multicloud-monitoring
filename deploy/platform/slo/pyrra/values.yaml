@@ -7,7 +7,7 @@ image:
 
 # Aligned with bitnami/thanos fullnameOverride: thanos ([1.1])
 prometheusUrl: http://thanos-query.monitoring.svc.cluster.local:9090
-grafanaExternalUrl: http://grafana.hub.local
+grafanaExternalUrl: http://localhost:3000
 grafanaExternalDatasourceId: prometheus
 
 # Enable generic recording rules for Grafana 03-slos & 04-slo-detail

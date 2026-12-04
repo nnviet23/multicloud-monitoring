@@ -34,7 +34,6 @@ MODULAR_RUNBOOKS = [
     "runbook-03-thanos-compact-halted.md",
     "runbook-04-prometheus-scrape-failed.md",
     "runbook-05-otel-collector-memory-pressure.md",
-    "runbook-06-ai-anomaly-inference-down.md",
     "runbook-07-teastore-database-latency.md",
 ]
 
@@ -89,5 +88,9 @@ def test_requirements_pinned_and_conftest_fixtures() -> None:
 
 
 def test_validate_otel_rules_executes_cleanly() -> None:
-    res = subprocess.run([sys.executable, str(REPO_ROOT / "tests/scripts/validate_otel_rules.py")], capture_output=True, text=True)
+    res = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "tests/scripts/validate_otel_rules.py"), "--check"],
+        capture_output=True,
+        text=True,
+    )
     assert res.returncode == 0, res.stderr

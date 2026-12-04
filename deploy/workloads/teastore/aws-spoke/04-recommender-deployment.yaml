@@ -20,6 +20,8 @@ spec:
         tier: compute
     spec:
       securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       initContainers:
         - name: opentelemetry-auto-instrumentation
           image: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.34.0
@@ -80,9 +82,10 @@ spec:
           resources:
             requests:
               cpu: 50m
-              memory: 768Mi
+              memory: 384Mi
             limits:
-              memory: 768Mi
+              cpu: 500m
+              memory: 512Mi
           volumeMounts:
             - name: otel-auto-instrumentation
               mountPath: /otel-auto-instrumentation
@@ -93,7 +96,8 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 5
           readinessProbe:
-            tcpSocket:
+            httpGet:
+              path: /tools.descartes.teastore.recommender/rest/ready/isready
               port: 8080
             periodSeconds: 10
             timeoutSeconds: 3

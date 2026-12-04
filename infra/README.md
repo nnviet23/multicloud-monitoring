@@ -1,7 +1,7 @@
 # Infrastructure Tech Stack & Version Matrix
 
 > **Document Path:** `infra/README.md`  
-> **Scope:** Multi-Cloud Observability & AIOps Platform (`hub-k3d`, `aws-k3d`, `azure-k3d`)  
+> **Scope:** Multi-Cloud Observability & GitOps Platform (`hub-k3d`, `aws-k3d`, `azure-k3d`)  
 > **Immutability Principle:** **Floating tags (e.g., `:latest`, `:stable`) are strictly prohibited** across all Kubernetes manifests, Helm values, Dockerfiles, and automation scripts. Every artifact must be strictly version-pinned (by semantic tag or immutable SHA-256 digest) to guarantee deterministic, reproducible builds.
 
 ---
@@ -41,7 +41,7 @@ To minimize configuration drift and operational overhead on a 20 GB RAM workstat
 | **Thanos** | `v0.42.0` | `quay.io/thanos/thanos:v0.42.0` | Helm | Long-term metrics federation (Sidecar, Query, Store, Compact) |
 | **Grafana Loki** | `v3.7.11` | `grafana/loki:3.7.11` | Helm (SingleBinary) | Schema v13 TSDB log aggregation with native OTLP ingestion |
 | **Grafana Tempo** | `v3.1.1` | `grafana/tempo:3.1.1` | Helm (SingleBinary) | Distributed tracing backend with Parquet blocks & TraceQL |
-| **Grafana** | `13.3.2` | `grafana/grafana:13.3.2` | Helm | Unified visualization UI (10 provisioned dashboards) |
+| **Grafana** | `13.3.2` | `grafana/grafana:13.3.2` | Helm | Unified visualization UI (8 provisioned dashboards) |
 | **K8s Sidecar** | `2.14.3` | `kiwigrid/k8s-sidecar:2.14.3` | Helm (Grafana) | Dynamic ConfigMap discovery for dashboards & datasources |
 
 ### Object Storage
@@ -55,7 +55,7 @@ To minimize configuration drift and operational overhead on a 20 GB RAM workstat
 |---|---|---|---|---|
 | **Pyrra** | `v0.10.2` | `ghcr.io/pyrra-dev/pyrra:v0.10.2` | Helm | Multi-Window Multi-Burn-Rate SLO API & Kubernetes Operator |
 
-### Alert & AIOps
+### Alerting & Remediation
 | Component | Pinned Version | Artifact / Image Identifier | Deployment | Role & Notes |
 |---|---|---|---|---|
 | **Alertmanager** | `v0.27.0` | `prom/alertmanager:v0.27.0` | Helm | Alert deduplication, grouping, and webhook routing to Robusta |
@@ -84,7 +84,7 @@ To minimize configuration drift and operational overhead on a 20 GB RAM workstat
 | **Descartes TeaStore** | `1.4.1` | `descartesresearch/teastore-{webui,registry,auth,image,recommender,persistence}:1.4.1` | Kustomize | Multi-tier microservice benchmark split across `aws-k3d` and `azure-k3d` |
 | **TeaStore DB (MySQL)** | `1.4.1` | `descartesresearch/teastore-db:1.4.1` | Kustomize | Relational database backing TeaStore Persistence on `azure-k3d` |
 | **Locust** | `2.24.0` | `locustio/locust:2.24.0` | Kustomize | Distributed Python load generator targeting TeaStore WebUI |
-| **WAN Emulator (`tc`)** | `3.20` / `6.1.0` | `alpine:3.20` (`iproute2=6.1.0-1`) | CLI (`infra.cli`) | Sidecar container injecting `tc/netem` WAN latency & packet loss |
+| **WAN Emulator (`tc`)** | `v0.13` | `nicolaka/netshoot:v0.13` | CLI (`infra.cli`) | Sidecar container injecting `tc/netem` WAN latency & packet loss |
 
 ---
 
@@ -99,7 +99,7 @@ To minimize configuration drift and operational overhead on a 20 GB RAM workstat
      2. Documenting breaking changes and compatibility impact in an Architecture Decision Record (`docs/architecture/decisions/`).
      3. Running offline validation (`make test` / `make validate-otel`) and OTel Weaver schema checks before live deployment.
 3. **Scientific Reproducibility:**
-   * Benchmark runs and AI Anomaly Detection evaluations must record container image digests to ensure 100% reproducible telemetry datasets.
+   * Benchmark runs and chaos evaluations must record pinned container image versions/digests to ensure 100% reproducible telemetry datasets. *(AI anomaly detection components from `ADR-0013` are archived on branch `archive/ai-engine`.)*
 
 ---
 
@@ -123,13 +123,16 @@ pip install -r requirements.txt
 
 ## 5. Infrastructure Lifecycle & Teardown Runbook
 
-All cluster provisioning, WAN emulation, PKI distribution, and image preloading are managed declaratively via `python -m infra.cli` (wrapped by `Makefile`):
+All cluster provisioning, WAN emulation, mTLS certificate distribution, and image preloading are managed declaratively via `python -m infra.cli` (wrapped by `Makefile`):
 
 ### Standard Provisioning
 ```bash
-make setup    # Pre-pull all version-pinned images to host Docker daemon
-make infra    # Create 3 k3d clusters, WAN bridge, CoreDNS, PKI, and preload images
-make status   # Verify cluster nodes and tc/netem WAN parameters
+make setup         # Pre-pull pinned images, cache 13 Helm charts, download OTel SemConv
+make infra         # Create 3 k3d clusters, sync CoreDNS hosts, apply tc/netem WAN, preload images
+make deploy-gitops # Bootstrap Argo CD, register Spokes, apply Root App, wait & sync mTLS certs
+make seal-secrets  # Decrypt .env.enc in-memory (SOPS+age) and seal cluster Secrets
+make status        # Verify cluster nodes and tc/netem WAN parameters
+make validate      # Run YAML lint, secret checks, Kustomize/Helm Kyverno, OTel & Trivy gates
 ```
 
 ### Clean Teardown

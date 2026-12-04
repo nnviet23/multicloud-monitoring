@@ -161,23 +161,23 @@ data:
         log_statements:
           - context: resource
             statements:
-              - set(attributes["k8s.cluster.name"], "${CLUSTER_NAME}")
-              - set(attributes["cloud.provider"], "${CLOUD_PROVIDER}")
-              - set(attributes["cloud.region"], "${CLOUD_REGION}")
+              - set(attributes["k8s.cluster.name"], "${env:CLUSTER_NAME}")
+              - set(attributes["cloud.provider"], "${env:CLOUD_PROVIDER}")
+              - set(attributes["cloud.region"], "${env:CLOUD_REGION}")
               - set(attributes["deployment.environment.name"], "production")
         trace_statements:
           - context: resource
             statements:
-              - set(attributes["k8s.cluster.name"], "${CLUSTER_NAME}")
-              - set(attributes["cloud.provider"], "${CLOUD_PROVIDER}")
-              - set(attributes["cloud.region"], "${CLOUD_REGION}")
+              - set(attributes["k8s.cluster.name"], "${env:CLUSTER_NAME}")
+              - set(attributes["cloud.provider"], "${env:CLOUD_PROVIDER}")
+              - set(attributes["cloud.region"], "${env:CLOUD_REGION}")
               - set(attributes["deployment.environment.name"], "production")
         metric_statements:
           - context: resource
             statements:
-              - set(attributes["k8s.cluster.name"], "${CLUSTER_NAME}")
-              - set(attributes["cloud.provider"], "${CLOUD_PROVIDER}")
-              - set(attributes["cloud.region"], "${CLOUD_REGION}")
+              - set(attributes["k8s.cluster.name"], "${env:CLUSTER_NAME}")
+              - set(attributes["cloud.provider"], "${env:CLOUD_PROVIDER}")
+              - set(attributes["cloud.region"], "${env:CLOUD_REGION}")
               - set(attributes["deployment.environment.name"], "production")
 
       batch:

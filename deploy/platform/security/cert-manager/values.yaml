@@ -39,3 +39,13 @@ cainjector:
     limits:
       cpu: 200m
       memory: 256Mi
+
+prometheus:
+  enabled: true
+  servicemonitor:
+    enabled: true
+    endpointAdditionalProperties:
+      metricRelabelings:
+        - targetLabel: k8s_cluster_name
+          replacement: hub-k3d
+          action: replace

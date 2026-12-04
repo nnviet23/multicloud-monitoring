@@ -34,18 +34,18 @@ The platform follows a **Hub-Spoke** model across three local `k3d` Kubernetes c
 | :--- | :--- | :--- | :--- |
 | **TeaStore Compute** | `aws-k3d` (Spoke 1) | Java 11 Tomcat (`webui`, `auth`, `recommender`, `image`, `registry`) | Compute service tier of the benchmark workload ([ADR-0010](decisions/ADR-0010-why-teastore-and-locust.md)) |
 | **TeaStore Data** | `azure-k3d` (Spoke 2) | Java 11 JPA (`persistence`), TeaStore DB (`teastore-db:1.4.1`) | Persistence tier and relational database ([ADR-0010](decisions/ADR-0010-why-teastore-and-locust.md)) |
-| **OTel Java Agent** | Both Spokes | `opentelemetry-javaagent:v2.10.0` | Zero-code bytecode instrumentation ([ADR-0007](decisions/ADR-0007-why-opentelemetry-and-hub-spoke-pipeline.md)) |
+| **OTel Java Agent** | Both Spokes | `opentelemetry-javaagent:2.34.0` | Zero-code bytecode instrumentation ([ADR-0007](decisions/ADR-0007-why-opentelemetry-and-hub-spoke-pipeline.md)) |
 | **Locust Generator** | Host / External | Python `locustio/locust:2.24.0` | E-commerce user traffic simulation ([ADR-0010](decisions/ADR-0010-why-teastore-and-locust.md)) |
-| **Spoke OTel Collector** | `aws-k3d`, `azure-k3d` | `otel/opentelemetry-collector-contrib:0.114.0` | Edge metrics/logs/traces collection and health-probe noise filtering ([ADR-0007](decisions/ADR-0007-why-opentelemetry-and-hub-spoke-pipeline.md)) |
+| **Spoke OTel Collector** | `aws-k3d`, `azure-k3d` | `otel/opentelemetry-collector-contrib:0.166.0` | Edge metrics/logs/traces collection and health-probe noise filtering ([ADR-0007](decisions/ADR-0007-why-opentelemetry-and-hub-spoke-pipeline.md)) |
 | **WAN Network Bridge** | Docker Network | Linux Kernel `tc netem` | Simulated wide-area network impairment (RTT $10\text{ ms} \pm 2\text{ ms}$, loss $0.1\%$) ([ADR-0001](decisions/ADR-0001-why-multi-cluster-hub-spoke.md)) |
 | **Native mTLS 1.3** | gRPC Transport | Go `crypto/tls` (TLS 1.3) | End-to-end encrypted OTLP `:4317` transport without L7 reverse proxies ([ADR-0003](decisions/ADR-0003-why-mtls-zero-trust-pki.md)) |
-| **Hub OTel Gateway** | `hub-k3d` (Central) | `otel/opentelemetry-collector-contrib:0.114.0` | OTTL normalization, service graph aggregation, tail-based sampling ([ADR-0007](decisions/ADR-0007-why-opentelemetry-and-hub-spoke-pipeline.md)) |
-| **Thanos Suite** | `hub-k3d` (Central) | `quay.io/thanos/thanos:v0.36.1` (Receive, Query, Store, Compact, Ruler) | Hot TSDB ingestion, global query federation, and alerting ([ADR-0008](decisions/ADR-0008-why-thanos-loki-tempo.md)) |
-| **Grafana Loki** | `hub-k3d` (Central) | `grafana/loki:2.9.4` | Distributed log aggregation and indexing ([ADR-0008](decisions/ADR-0008-why-thanos-loki-tempo.md)) |
-| **Grafana Tempo** | `hub-k3d` (Central) | `grafana/tempo:2.4.0` | High-volume distributed trace storage ([ADR-0008](decisions/ADR-0008-why-thanos-loki-tempo.md)) |
-| **MinIO S3** | `hub-k3d` (Central) | `cgr.dev/chainguard/minio:latest` | Cold object storage tier for Metrics, Logs, and Traces ([ADR-0009](decisions/ADR-0009-why-minio-object-storage.md)) |
-| **Grafana + Sidecar** | `hub-k3d` (Central) | `grafana/grafana:11.5.0` | SRE dashboards (USE/RED, Dual Y-Axis) ([ADR-0008](decisions/ADR-0008-why-thanos-loki-tempo.md)) |
-| **Pyrra (SLO-as-Code)** | `hub-k3d` (Central) | `ghcr.io/pyrra-dev/pyrra:v0.7.3` | Multi-window multi-burn-rate PromQL SLO alerting ([ADR-0006](decisions/ADR-0006-why-pyrra-and-robusta.md)) |
+| **Hub OTel Gateway** | `hub-k3d` (Central) | `otel/opentelemetry-collector-contrib:0.166.0` | OTTL normalization, service graph aggregation, tail-based sampling ([ADR-0007](decisions/ADR-0007-why-opentelemetry-and-hub-spoke-pipeline.md)) |
+| **Thanos Suite** | `hub-k3d` (Central) | `quay.io/thanos/thanos:v0.42.0` (Receive, Query, Store, Compact, Ruler) | Hot TSDB ingestion, global query federation, and alerting ([ADR-0008](decisions/ADR-0008-why-thanos-loki-tempo.md)) |
+| **Grafana Loki** | `hub-k3d` (Central) | `grafana/loki:v3.7.11` | Distributed log aggregation and indexing ([ADR-0008](decisions/ADR-0008-why-thanos-loki-tempo.md)) |
+| **Grafana Tempo** | `hub-k3d` (Central) | `grafana/tempo:3.1.1` | High-volume distributed trace storage ([ADR-0008](decisions/ADR-0008-why-thanos-loki-tempo.md)) |
+| **MinIO S3** | `hub-k3d` (Central) | `cgr.dev/chainguard/minio@sha256:379194...` | Cold object storage tier for Metrics, Logs, and Traces ([ADR-0009](decisions/ADR-0009-why-minio-object-storage.md)) |
+| **Grafana + Sidecar** | `hub-k3d` (Central) | `grafana/grafana:13.3.2` | SRE dashboards (USE/RED, Dual Y-Axis) ([ADR-0008](decisions/ADR-0008-why-thanos-loki-tempo.md)) |
+| **Pyrra (SLO-as-Code)** | `hub-k3d` (Central) | `ghcr.io/pyrra-dev/pyrra:v0.10.2` | Multi-window multi-burn-rate PromQL SLO alerting ([ADR-0006](decisions/ADR-0006-why-pyrra-and-robusta.md)) |
 | **Robusta Runner** | `hub-k3d` (Central) | `robustadev/robusta-runner:0.53.0` | 4W alert enrichment and automated remediation ([ADR-0006](decisions/ADR-0006-why-pyrra-and-robusta.md)) |
 | **AI Anomaly Engine V3** | Host / Container | PyTorch 2.1+, Scikit-Learn | Deep Ensemble (GRU + TCN + Isolation Forest), Tempo Trace RCA, Exporter `:9108` ([ADR-0013](decisions/ADR-0013-why-ai-anomaly-detection-and-rca.md)) |
 

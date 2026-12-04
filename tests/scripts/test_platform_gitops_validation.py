@@ -54,6 +54,21 @@ def test_kyverno_values_and_cel_policies_v1() -> None:
     spokes_kust = yaml.safe_load((REPO_ROOT / "deploy/policies/spokes/kustomization.yaml").read_text(encoding="utf-8"))
     assert "../network/hub" not in spokes_kust["resources"]
 
+    hub_kust = yaml.safe_load((REPO_ROOT / "deploy/policies/hub/kustomization.yaml").read_text(encoding="utf-8"))
+    assert "../network/hub" in hub_kust["resources"]
+    import subprocess
+    rendered_hub = subprocess.run(
+        ["kubectl", "kustomize", str(REPO_ROOT / "deploy/policies/hub")],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    hub_docs = [d for d in yaml.safe_load_all(rendered_hub.stdout) if d]
+    assert hub_docs
+    assert all(d.get("metadata", {}).get("namespace") != "teastore" for d in hub_docs)
+    assert any(d.get("metadata", {}).get("namespace") == "storage" for d in hub_docs)
+    assert any(d.get("metadata", {}).get("namespace") == "monitoring" for d in hub_docs)
+
 
 def test_argocd_values_bootstrap_sync_waves_and_spoke_rbac() -> None:
     argocd_values = yaml.safe_load(
@@ -63,6 +78,7 @@ def test_argocd_values_bootstrap_sync_waves_and_spoke_rbac() -> None:
     assert argocd_values["redis"]["image"]["tag"] == "7.2.7-alpine"
     cm = argocd_values["configs"]["cm"]
     assert cm["application.resourceTrackingMethod"] == "annotation"
+    assert argocd_values["configs"]["params"]["server.insecure"] is False
     assert "resource.customizations.health.argoproj.io_Application" in cm
     assert "reports.kyverno.io" in cm["resource.exclusions"]
 
@@ -72,9 +88,23 @@ def test_argocd_values_bootstrap_sync_waves_and_spoke_rbac() -> None:
     apps_dir = REPO_ROOT / "deploy/bootstrap/apps"
     hub_apps = [d for d in yaml.safe_load_all((apps_dir / "applications-hub-helm.yaml").read_text(encoding="utf-8")) if d]
     hub_names = {d["metadata"]["name"]: d for d in hub_apps}
-    assert {"hub-sealed-secrets", "cert-manager", "hub-kyverno", "minio", "hub-policies", "argo-workflows"}.issubset(hub_names)
+    assert {
+        "hub-sealed-secrets",
+        "cert-manager",
+        "hub-kyverno",
+        "hub-pki",
+        "hub-storage-namespace",
+        "minio",
+        "hub-policies",
+        "argo-workflows",
+    }.issubset(hub_names)
+    assert hub_names["cert-manager"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-2"
     assert hub_names["hub-sealed-secrets"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-1"
     assert hub_names["hub-kyverno"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-1"
+    assert hub_names["hub-pki"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-1"
+    assert hub_names["hub-pki"]["spec"]["source"]["path"] == "deploy/platform/security/pki"
+    assert hub_names["hub-storage-namespace"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-1"
+    assert hub_names["hub-policies"]["spec"]["source"]["path"] == "deploy/policies/hub"
     assert hub_names["hub-k3d-secrets"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "0"
     assert hub_names["minio"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "0"
     assert hub_names["minio"]["spec"]["destination"]["namespace"] == "storage"
@@ -109,6 +139,9 @@ def test_spoke_server_url_consistency_across_registration_and_bootstrap() -> Non
     apps_dir = REPO_ROOT / "deploy/bootstrap/apps"
     seq_apps = [d for d in yaml.safe_load_all((apps_dir / "applications-spokes-sequential.yaml").read_text(encoding="utf-8")) if d]
     assert seq_apps
+    seq_names = {d["metadata"]["name"]: d for d in seq_apps}
+    assert seq_names["aws-k3d-teastore-namespace"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-1"
+    assert seq_names["azure-k3d-teastore-namespace"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-1"
     for app in seq_apps:
         name = app["metadata"]["name"]
         server = app["spec"]["destination"]["server"]
