@@ -396,7 +396,7 @@ stringData:
   name: {spoke.name}
   server: {spoke.server_url}
   config: |
-    {json.dumps(cluster_config, indent=4)}
+    {json.dumps(cluster_config)}
 """
         if not dry_run:
             print(f"    - Applying cluster Secret for {spoke.name} into Hub Argo CD...")
