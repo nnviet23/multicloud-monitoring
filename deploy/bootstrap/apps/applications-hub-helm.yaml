@@ -29,7 +29,7 @@ spec:
         valueFiles:
           - $values/deploy/platform/security/sealed-secrets/values.yaml
     - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-      targetRevision: main
+      targetRevision: feat/architecture-v2-gitops
       ref: values
   destination:
     server: https://kubernetes.default.svc
@@ -61,7 +61,7 @@ spec:
         valueFiles:
           - $values/deploy/platform/security/cert-manager/values.yaml
     - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-      targetRevision: main
+      targetRevision: feat/architecture-v2-gitops
       ref: values
   destination:
     server: https://kubernetes.default.svc
@@ -94,7 +94,7 @@ spec:
         valueFiles:
           - $values/deploy/platform/security/kyverno/values.yaml
     - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-      targetRevision: main
+      targetRevision: feat/architecture-v2-gitops
       ref: values
   destination:
     server: https://kubernetes.default.svc
@@ -120,7 +120,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-    targetRevision: main
+    targetRevision: feat/architecture-v2-gitops
     path: deploy/platform/security/pki
   destination:
     server: https://kubernetes.default.svc
@@ -145,7 +145,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-    targetRevision: main
+    targetRevision: feat/architecture-v2-gitops
     path: deploy/platform/storage/namespace
   destination:
     server: https://kubernetes.default.svc
@@ -168,7 +168,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-    targetRevision: main
+    targetRevision: feat/architecture-v2-gitops
     path: deploy/clusters/hub
   destination:
     server: https://kubernetes.default.svc
@@ -193,7 +193,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-    targetRevision: main
+    targetRevision: feat/architecture-v2-gitops
     path: deploy/platform/storage/minio
   destination:
     server: https://kubernetes.default.svc
@@ -225,7 +225,7 @@ spec:
         valueFiles:
           - $values/deploy/platform/observability/prometheus/values.yaml
     - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-      targetRevision: main
+      targetRevision: feat/architecture-v2-gitops
       ref: values
   destination:
     server: https://kubernetes.default.svc
@@ -251,7 +251,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-    targetRevision: main
+    targetRevision: feat/architecture-v2-gitops
     path: deploy/policies/hub
   destination:
     server: https://kubernetes.default.svc
@@ -284,7 +284,7 @@ spec:
         valueFiles:
           - $values/deploy/platform/observability/thanos/values.yaml
     - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-      targetRevision: main
+      targetRevision: feat/architecture-v2-gitops
       ref: values
   destination:
     server: https://kubernetes.default.svc
@@ -316,7 +316,7 @@ spec:
         valueFiles:
           - $values/deploy/platform/observability/loki/values.yaml
     - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-      targetRevision: main
+      targetRevision: feat/architecture-v2-gitops
       ref: values
   destination:
     server: https://kubernetes.default.svc
@@ -348,7 +348,7 @@ spec:
         valueFiles:
           - $values/deploy/platform/observability/tempo/values.yaml
     - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-      targetRevision: main
+      targetRevision: feat/architecture-v2-gitops
       ref: values
   destination:
     server: https://kubernetes.default.svc
@@ -380,7 +380,7 @@ spec:
         valueFiles:
           - $values/deploy/platform/observability/grafana/values.yaml
     - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-      targetRevision: main
+      targetRevision: feat/architecture-v2-gitops
       ref: values
   destination:
     server: https://kubernetes.default.svc
@@ -412,7 +412,7 @@ spec:
         valueFiles:
           - $values/deploy/platform/slo/pyrra/values.yaml
     - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-      targetRevision: main
+      targetRevision: feat/architecture-v2-gitops
       ref: values
   destination:
     server: https://kubernetes.default.svc
@@ -445,7 +445,7 @@ spec:
         valueFiles:
           - $values/deploy/platform/alerting/alertmanager/values.yaml
     - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-      targetRevision: main
+      targetRevision: feat/architecture-v2-gitops
       ref: values
   destination:
     server: https://kubernetes.default.svc
@@ -477,7 +477,7 @@ spec:
         valueFiles:
           - $values/deploy/platform/alerting/robusta/values.yaml
     - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-      targetRevision: main
+      targetRevision: feat/architecture-v2-gitops
       ref: values
   destination:
     server: https://kubernetes.default.svc
@@ -509,7 +509,7 @@ spec:
         valueFiles:
           - $values/deploy/platform/gitops/argo-workflows/values.yaml
     - repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-      targetRevision: main
+      targetRevision: feat/architecture-v2-gitops
       ref: values
   destination:
     server: https://kubernetes.default.svc

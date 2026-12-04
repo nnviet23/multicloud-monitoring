@@ -31,7 +31,7 @@ spec:
       project: default
       source:
         repoURL: https://github.com/nnviet23/multicloud-monitoring.git
-        targetRevision: main
+        targetRevision: feat/architecture-v2-gitops
         path: '{{.path}}'
       destination:
         server: https://kubernetes.default.svc
