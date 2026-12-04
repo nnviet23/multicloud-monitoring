@@ -1,6 +1,6 @@
 # Sequential App-of-Apps for Spoke Clusters (aws-k3d, azure-k3d)
 # Sync Waves preserve automated.selfHeal=true across dependent tiers:
-#   Wave -1: Kyverno (aws, azure) & SealedSecrets (azure only)
+#   Wave -1: Kyverno (aws, azure), SealedSecrets (azure only) & TeaStore namespace (aws, azure)
 #   Wave  0: Spoke Edge OTel Collector + azure SealedSecrets
 #   Wave  1: Spoke Kyverno ValidatingPolicies & NetworkPolicies (deploy/policies/spokes)
 #   Wave  2: Peer TeaStore Workloads (via applicationset-spokes.yaml)
@@ -102,6 +102,52 @@ spec:
       selfHeal: true
     syncOptions:
       - ServerSideApply=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aws-k3d-teastore-namespace
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/nnviet23/multicloud-monitoring.git
+    targetRevision: main
+    path: deploy/workloads/teastore/namespace
+  destination:
+    server: https://k3d-aws-k3d-serverlb:6443
+    namespace: teastore
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: azure-k3d-teastore-namespace
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/nnviet23/multicloud-monitoring.git
+    targetRevision: main
+    path: deploy/workloads/teastore/namespace
+  destination:
+    server: https://k3d-azure-k3d-serverlb:6443
+    namespace: teastore
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application

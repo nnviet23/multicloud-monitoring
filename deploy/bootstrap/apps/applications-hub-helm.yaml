@@ -3,7 +3,8 @@
 # so root-bootstrap waits for each Wave to report Healthy while keeping automated selfHeal.
 #
 # Sync Waves:
-#   Wave -1: Security controllers & CRDs (sealed-secrets, cert-manager, kyverno)
+#   Wave -2: cert-manager controller & CRDs
+#   Wave -1: Security controllers (sealed-secrets, kyverno), PKI issuers/certs, storage namespace
 #   Wave  0: Hub SealedSecrets, MinIO object storage, kube-prometheus-stack (CRDs + Prometheus), Hub policies
 #   Wave  1: Observability, SLO, Alerting & Workflow backends
 #   Wave  2: Peer Hub observability configs (via applicationset-hub.yaml)
@@ -46,7 +47,7 @@ metadata:
   name: cert-manager
   namespace: argocd
   annotations:
-    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-wave: "-2"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
@@ -105,6 +106,54 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hub-pki
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/nnviet23/multicloud-monitoring.git
+    targetRevision: main
+    path: deploy/platform/security/pki
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hub-storage-namespace
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/nnviet23/multicloud-monitoring.git
+    targetRevision: main
+    path: deploy/platform/storage/namespace
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: storage
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -203,7 +252,7 @@ spec:
   source:
     repoURL: https://github.com/nnviet23/multicloud-monitoring.git
     targetRevision: main
-    path: deploy/policies
+    path: deploy/policies/hub
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring

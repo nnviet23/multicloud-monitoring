@@ -1,8 +1,7 @@
-"""Consolidated domain validation tests for MinIO Storage, Workloads, NetworkPolicies, AI Engine & Secret Hygiene."""
+"""Consolidated domain validation tests for MinIO Storage, Workloads, NetworkPolicies & Secret Hygiene."""
 
 from __future__ import annotations
 
-import ast
 import subprocess
 from pathlib import Path
 import yaml
@@ -86,7 +85,7 @@ def test_network_policies_zero_trust_and_srp() -> None:
     mon_in = {p["port"] for r in allow_mon["spec"]["ingress"] for p in r.get("ports", [])}
     mon_out = {p["port"] for r in allow_mon["spec"]["egress"] for p in r.get("ports", [])}
     assert 5000 in mon_in
-    assert {5000, 443, 6443, 3306, 10250, 9108}.issubset(mon_out)
+    assert {5000, 443, 6443, 3306, 10250}.issubset(mon_out)
 
     allow_storage = yaml.safe_load((hub_dir / "15-allow-storage-traffic-networkpolicy.yaml").read_text(encoding="utf-8"))
     st_in = {p["port"] for r in allow_storage["spec"]["ingress"] for p in r.get("ports", [])}
@@ -96,6 +95,7 @@ def test_network_policies_zero_trust_and_srp() -> None:
 def test_teastore_workloads_and_mysql_security() -> None:
     """Verify TeaStore initContainers have explicit resources and MySQL StatefulSet enforces UID 999 without SETUID/SETGID."""
     teastore_deployments = [
+        REPO_ROOT / "deploy/workloads/teastore/aws-spoke/01-registry-deployment.yaml",
         REPO_ROOT / "deploy/workloads/teastore/aws-spoke/02-auth-deployment.yaml",
         REPO_ROOT / "deploy/workloads/teastore/aws-spoke/03-image-deployment.yaml",
         REPO_ROOT / "deploy/workloads/teastore/aws-spoke/04-recommender-deployment.yaml",
@@ -104,10 +104,14 @@ def test_teastore_workloads_and_mysql_security() -> None:
     ]
     for path in teastore_deployments:
         doc = yaml.safe_load(path.read_text(encoding="utf-8"))
-        inits = doc["spec"]["template"]["spec"].get("initContainers", [])
+        spec = doc["spec"]["template"]["spec"]
+        inits = spec.get("initContainers", [])
         otel_init = next(c for c in inits if c["name"] == "opentelemetry-auto-instrumentation")
         assert otel_init["resources"]["requests"] == {"cpu": "10m", "memory": "16Mi"}
         assert otel_init["resources"]["limits"] == {"cpu": "100m", "memory": "64Mi"}
+        main_c = spec["containers"][0]
+        assert main_c["resources"]["limits"]["cpu"]
+        assert "httpGet" in main_c["readinessProbe"]
 
     mysql = yaml.safe_load((REPO_ROOT / "deploy/workloads/teastore/azure-spoke/01-mysql-statefulset.yaml").read_text(encoding="utf-8"))
     spec = mysql["spec"]["template"]["spec"]
@@ -124,31 +128,10 @@ def test_teastore_workloads_and_mysql_security() -> None:
     assert "statefulset/teastore-db" in faults_py and "deploy/teastore-db" not in faults_py
 
 
-def test_ai_engine_security_and_secret_hygiene() -> None:
-    """Verify AI Engine safe torch load, model config, and zero plaintext Secrets in deploy/."""
-    detector_path = REPO_ROOT / "ai-engine/inference/detector.py"
-    source = detector_path.read_text(encoding="utf-8")
-    assert "weights_only=False" not in source
-    assert "joblib.load" not in source
-    assert '"CHANGE_ME" not in self.token' in source
-    assert "--telegram-token" not in source
-    assert "127.0.0.1" in source
-
-    tree = ast.parse(source)
-    fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_safe_torch_load")
-    fn_src = ast.get_source_segment(source, fn) or ""
-    assert "weights_only=True" in fn_src
-
-    cfg = yaml.safe_load((REPO_ROOT / "ai-engine/configs/model_config.yaml").read_text(encoding="utf-8"))
-    assert cfg["inference"]["required_entities"] == [
-        "aws:teastore-webui",
-        "aws:teastore-auth",
-        "aws:teastore-image",
-        "aws:teastore-recommender",
-        "aws:teastore-registry",
-        "azure:teastore-persistence",
-    ]
-    assert "Features=8" in (REPO_ROOT / "ai-engine/models/gru_autoencoder.py").read_text(encoding="utf-8")
+def test_secret_hygiene_and_env_template() -> None:
+    """Verify ai-engine is archived/removed, .env.example uses placeholders, and zero plaintext Secrets exist in deploy/."""
+    assert not (REPO_ROOT / "ai-engine").exists()
+    assert not (REPO_ROOT / "deploy/clusters/hub/.env.example").exists()
 
     env_example = (REPO_ROOT / ".env.example").read_text(encoding="utf-8")
     for placeholder in ("CHANGE_ME_MINIO_PASSWORD", "CHANGE_ME_GRAFANA_ADMIN_PASSWORD", "CHANGE_ME_TELEGRAM_BOT_TOKEN"):

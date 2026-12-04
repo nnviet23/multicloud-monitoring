@@ -12,48 +12,40 @@ spec:
     - Ingress
     - Egress
   ingress:
-    - ports:
-        # OTLP gRPC & HTTP
+    # Intra-namespace monitoring stack communication (Prometheus, Thanos, Loki, Tempo, Grafana, Pyrra, Alertmanager, Robusta, OTel)
+    - from:
+        - podSelector: {}
+      ports:
         - protocol: TCP
           port: 4317
         - protocol: TCP
           port: 4318
-        # Prometheus / Thanos Query
         - protocol: TCP
           port: 9090
         - protocol: TCP
           port: 10901
         - protocol: TCP
           port: 10902
-        # OTel Collector internal metrics & Prometheus exporter
         - protocol: TCP
           port: 8888
         - protocol: TCP
           port: 8889
-        # Grafana
         - protocol: TCP
           port: 3000
-        # Loki
         - protocol: TCP
           port: 3100
-        # Tempo
         - protocol: TCP
           port: 3200
-        # Loki / Tempo internal gRPC & memberlist
         - protocol: TCP
           port: 9095
         - protocol: TCP
           port: 7946
-        # Alertmanager
         - protocol: TCP
           port: 9093
-        # Pyrra
         - protocol: TCP
           port: 9099
-        # Robusta webhook (Alertmanager -> Robusta)
         - protocol: TCP
           port: 5000
-        # Hub exporters & webhook ports (kube-state-metrics, node-exporter, cert-manager, admission)
         - protocol: TCP
           port: 8080
         - protocol: TCP
@@ -64,68 +56,153 @@ spec:
           port: 9100
         - protocol: TCP
           port: 9402
+    # Spoke TeaStore telemetry -> OTel Edge Collector
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: teastore
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+    # k3s system / svclb LoadBalancer ingress on Hub & Spoke monitoring services
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+        - ipBlock:
+            cidr: 172.28.0.0/16
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+        - protocol: TCP
+          port: 3000
+        - protocol: TCP
+          port: 9090
+        - protocol: TCP
+          port: 9099
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 8081
+        - protocol: TCP
+          port: 8443
   egress:
-    # CoreDNS resolution
-    - ports:
+    # CoreDNS resolution in kube-system
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
         - protocol: UDP
           port: 53
         - protocol: TCP
           port: 53
-    # Monitoring & Storage service ports + Robusta/K8s API/Telegram HTTPS
-    - ports:
+    # Intra-namespace monitoring stack communication
+    - to:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+        - protocol: TCP
+          port: 9090
+        - protocol: TCP
+          port: 10901
+        - protocol: TCP
+          port: 10902
+        - protocol: TCP
+          port: 8888
+        - protocol: TCP
+          port: 8889
+        - protocol: TCP
+          port: 3000
+        - protocol: TCP
+          port: 3100
+        - protocol: TCP
+          port: 3200
+        - protocol: TCP
+          port: 9095
+        - protocol: TCP
+          port: 7946
+        - protocol: TCP
+          port: 9093
+        - protocol: TCP
+          port: 9099
+        - protocol: TCP
+          port: 5000
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 8081
+        - protocol: TCP
+          port: 8443
+        - protocol: TCP
+          port: 9100
+        - protocol: TCP
+          port: 9402
+    # MinIO Object Storage (storage namespace)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: storage
+      ports:
+        - protocol: TCP
+          port: 9000
+        - protocol: TCP
+          port: 9001
+    # Azure TeaStore MySQL metrics scrape (teastore namespace)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: teastore
+      ports:
+        - protocol: TCP
+          port: 3306
+    # cert-manager Prometheus metrics scrape (cert-manager namespace)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cert-manager
+      ports:
+        - protocol: TCP
+          port: 9402
+    # Cross-cluster Spoke -> Hub OTLP mTLS over mc-monitoring-net (172.28.0.0/16) & cluster CIDRs
+    - to:
+        - ipBlock:
+            cidr: 172.28.0.0/16
+        - ipBlock:
+            cidr: 10.42.0.0/16
+        - ipBlock:
+            cidr: 10.43.0.0/16
+      ports:
         - protocol: TCP
           port: 443
         - protocol: TCP
           port: 6443
         - protocol: TCP
-          port: 5000
-        - protocol: TCP
           port: 4317
         - protocol: TCP
           port: 4318
         - protocol: TCP
-          port: 9090
-        - protocol: TCP
-          port: 10901
-        - protocol: TCP
-          port: 10902
-        - protocol: TCP
-          port: 8888
-        - protocol: TCP
-          port: 8889
-        - protocol: TCP
-          port: 3000
-        - protocol: TCP
-          port: 3100
-        - protocol: TCP
-          port: 3200
-        - protocol: TCP
-          port: 9095
-        - protocol: TCP
-          port: 7946
-        - protocol: TCP
-          port: 9093
-        - protocol: TCP
-          port: 9099
-        - protocol: TCP
-          port: 8080
-        - protocol: TCP
-          port: 8081
-        - protocol: TCP
-          port: 8443
-        - protocol: TCP
           port: 9100
         - protocol: TCP
-          port: 9402
-        - protocol: TCP
-          port: 9000
-        - protocol: TCP
-          port: 9001
-        # Azure MySQL receiver & Spoke kubeletstats
-        - protocol: TCP
-          port: 3306
-        - protocol: TCP
           port: 10250
-        # AI Anomaly Engine Prometheus exporter
+    # External HTTPS only for Robusta Telegram/GitHub integrations (blocking RFC1918 lateral movement)
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
         - protocol: TCP
-          port: 9108
+          port: 443

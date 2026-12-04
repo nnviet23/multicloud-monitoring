@@ -120,3 +120,33 @@ def test_helm_chart_versions_aligned_across_bootstrap_makefile_and_ci() -> None:
     for chart, (_, ver) in expected_charts.items():
         assert f"{chart}-{ver}.tgz" in makefile_text, f"Makefile validate-helm missing {chart}-{ver}.tgz"
 
+
+def test_deploy_images_and_chaos_tc_image_pinned_in_readme() -> None:
+    """Assert container image strings in deploy/{workloads,platform} and run_live.py match infra/README.md."""
+    readme_images = _extract_readme_images(INFRA_README.read_text(encoding="utf-8"))
+    unlisted: list[str] = []
+
+    def walk_images(node: object, rel_path: Path) -> None:
+        if isinstance(node, dict):
+            img = node.get("image")
+            if isinstance(img, str) and img not in readme_images:
+                unlisted.append(f"{rel_path}: {img}")
+            for val in node.values():
+                walk_images(val, rel_path)
+        elif isinstance(node, list):
+            for item in node:
+                walk_images(item, rel_path)
+
+    for base in (DEPLOY_DIR / "workloads", DEPLOY_DIR / "platform"):
+        for path in sorted(base.rglob("*.yaml")):
+            for doc in yaml.safe_load_all(path.read_text(encoding="utf-8")):
+                if isinstance(doc, dict):
+                    walk_images(doc, path.relative_to(ROOT))
+
+    assert not unlisted, "Found deploy images not pinned in infra/README.md:\n" + "\n".join(unlisted)
+
+    run_live_text = (ROOT / "tests/chaos/run_live.py").read_text(encoding="utf-8")
+    tc_match = re.search(r'--tc-image",\s*default="([^"]+)"', run_live_text)
+    assert tc_match, "Could not locate --tc-image default in tests/chaos/run_live.py"
+    assert tc_match.group(1) in readme_images, f"Chaos --tc-image {tc_match.group(1)} not in infra/README.md"
+

@@ -7,7 +7,6 @@
 > - [RB-03: Thanos Compact Halted](./runbooks/runbook-03-thanos-compact-halted.md)
 > - [RB-04: Prometheus Scrape Failed](./runbooks/runbook-04-prometheus-scrape-failed.md)
 > - [RB-05: OTel Collector Memory Pressure](./runbooks/runbook-05-otel-collector-memory-pressure.md)
-> - [RB-06: AI Anomaly Inference Down](./runbooks/runbook-06-ai-anomaly-inference-down.md)
 > - [RB-07: TeaStore Database Latency](./runbooks/runbook-07-teastore-database-latency.md)
 
 ---
@@ -19,7 +18,6 @@
 - [3. CrossCloudWANLatencyDegraded](#3-crosscloudwanlatencydegraded)
 - [4. MicroserviceHighErrorRate](#4-microservicehigherrorrate)
 - [5. OtelCollectorMemoryHigh](#5-otelcollectormemoryhigh)
-- [6. AIOpsAnomalyDetected](#6-aiopsanomalydetected)
 - [7. ErrorBudgetBurn (Pyrra SLO)](#7-errorbudgetburn-pyrra-slo)
 - [8. ThanosStorageFailure / MinIO AccessDenied](#8-thanosstoragefailure--minio-accessdenied)
 - [9. mTLS 1.3 Handshake Failure](#9-mtls-13-handshake-failure)
@@ -161,26 +159,6 @@
 ### Làm gì:
 - Tăng tỷ lệ lọc tại biên: Kiểm tra cấu hình `filter/drop_noise` tại Spoke Collector để bảo đảm loại bỏ các endpoint `/healthz`, `/readyz`.
 - Giảm tỷ lệ lấy mẫu vết (Trace Sampling Rate): Tạm thời điều chỉnh head-based sampling từ `20%` xuống `10%` trong ConfigMap của Spoke Collector nếu tải đang quá cao.
-
----
-
-## 6. AIOpsAnomalyDetected
-
-* **Mức độ:** `critical` (AI phát hiện bất thường hệ thống).
-* **Ý nghĩa:** Bộ học sâu kết hợp (GRU + TCN + Isolation Forest) phát hiện xác suất bất thường vượt mốc **80%** kết hợp Tempo Trace RCA phân tích suy thoái do WAN ($T_{\text{WAN}}$), Ứng dụng ($T_{\text{self}}$) hoặc Database ($T_{\text{DB}}$). Chi tiết xem tại [Runbook 06: AI Anomaly Inference Down](./runbooks/runbook-06-ai-anomaly-inference-down.md).
-
-### Kiểm tra:
-1. Đọc tin nhắn cảnh báo trên Telegram: Xác định chỉ số đóng góp lớn nhất (Top Contributing Feature) và loại sự cố (ví dụ: `[CROSS_CLOUD_WAN_DELAY]` hoặc `[DATABASE_LATENCY_SPIKE]`).
-2. Mở Grafana Dashboard 03 Panel 7 Dual Y-Axis so sánh giữa Anomaly Score và ngưỡng kích hoạt.
-3. Kiểm tra tiến trình AI Detector trên máy chủ:
-   ```bash
-   ps aux | grep -i "detector.py"
-   tail -n 50 /tmp/ai_detector.log
-   ```
-
-### Làm gì:
-- Đối chiếu với kịch bản kiểm thử: Kiểm tra xem có đang chạy tải đột biến Locust (`locustfile.py`) hoặc kịch bản tiêm lỗi không.
-- Nếu là sự cố thật: Xem thành phần phân tích RCA ($T_{\text{DB}}$ hay $T_{\text{WAN}}$) để can thiệp đúng tầng.
 
 ---
 

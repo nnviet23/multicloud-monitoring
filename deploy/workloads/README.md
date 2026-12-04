@@ -10,7 +10,6 @@
 | Tên Benchmark | Namespace | Công nghệ Lõi | Trọng tâm Đo kiểm | Cụm Spoke 1 (AWS) | Cụm Spoke 2 (Azure) |
 | :--- | :---: | :--- | :--- | :--- | :--- |
 | **`teastore/`** | `teastore` | Java 11, Spring Boot, MySQL | Microservices RED metrics, JVM Heap, Tracing liên cụm qua WAN | Registry, Auth, WebUI, Recommender, Image | Persistence, MySQL Database |
-| **`_template/`** | `bench-*` | Khung mẫu Kustomize SRP | Khung mở rộng cho các workload tùy biến mới | Spoke 1 Resources | Spoke 2 Resources |
 
 ---
 
@@ -21,21 +20,19 @@
 ### Tại Cụm AWS Spoke (`deploy/clusters/aws/kustomization.yaml`):
 ```yaml
 resources:
-  - ../../../workloads/teastore/aws-spoke           # Benchmark: TeaStore E-Commerce
+  - ../../workloads/teastore/aws-spoke           # Benchmark: TeaStore E-Commerce
 
   # Platform & Policies (Bất biến)
-  - ../../platform/otel-collector/edge
-  - ../../platform/sealed-secrets
-  - ../../policies
+  - ../../platform/telemetry/otel-collector/edge
+  - ../../policies/spokes
 ```
 
 ### Tại Cụm Azure Spoke (`deploy/clusters/azure/kustomization.yaml`):
 ```yaml
 resources:
-  - ../../../workloads/teastore/azure-spoke         # Benchmark: TeaStore Persistence & DB
+  - ../../workloads/teastore/azure-spoke         # Benchmark: TeaStore Persistence & DB
 
   # Platform & Policies (Bất biến)
-  - ../../platform/otel-collector/edge
-  - ../../platform/sealed-secrets
-  - ../../policies
+  - ../../platform/telemetry/otel-collector/edge
+  - ../../policies/spokes
 ```

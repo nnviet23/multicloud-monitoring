@@ -3,7 +3,6 @@ kind: Kustomization
 namespace: teastore
 
 resources:
-  - 00-namespace.yaml
   - 01-registry-deployment.yaml
   - 01-registry-service.yaml
   - 02-auth-deployment.yaml

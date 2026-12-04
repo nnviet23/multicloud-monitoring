@@ -165,7 +165,7 @@ def up_cmd(
             if isinstance(parsed, list):
                 existing_clusters = [c.get("name", "") for c in parsed]
         except Exception as e:
-            console.print(f"[red][ERROR] Failed to parse Root CA secret: {e}[/red]")
+            console.print(f"[red][ERROR] Failed to parse k3d cluster list JSON: {e}[/red]")
             raise typer.Exit(code=1)
 
     for cluster_name, cfg in CLUSTER_CONFIGS.items():
@@ -221,6 +221,28 @@ def down_cmd(
     clean_certs: Annotated[bool, typer.Option("--clean-certs", help="Remove generated PKI certificates")] = True,
 ) -> None:
     """Delete k3d clusters, Docker network, and clean up resources."""
+    if clean_certs:
+        console.print("[yellow]Cleaning in-cluster PKI secrets across existing clusters...[/yellow]")
+        clusters_raw = run_cmd(["k3d", "cluster", "list", "-o", "json"])
+        active_clusters: set[str] = set()
+        if clusters_raw.returncode == 0 and clusters_raw.stdout.strip():
+            try:
+                parsed = json.loads(clusters_raw.stdout)
+                if isinstance(parsed, list):
+                    active_clusters = {c.get("name", "") for c in parsed if c.get("name")}
+            except Exception:
+                active_clusters = set()
+
+        for cluster_name, ctx in [("hub-k3d", "k3d-hub-k3d"), ("aws-k3d", "k3d-aws-k3d"), ("azure-k3d", "k3d-azure-k3d")]:
+            if active_clusters and cluster_name not in active_clusters:
+                continue
+            run_cmd([
+                "kubectl", "--context", ctx, "-n", "monitoring", "delete", "secret",
+                "hub-otel-gateway-tls", "otel-hub-certs", "otel-spoke-certs",
+                "otel-spoke-client-cert", "aws-spoke-collector-tls", "azure-spoke-collector-tls",
+                "--ignore-not-found=true"
+            ])
+
     console.print("[bold yellow]>>> Tearing down k3d clusters...[/bold yellow]")
     for cluster_name in CLUSTER_CONFIGS.keys():
         del_res = run_cmd(["k3d", "cluster", "delete", cluster_name])
@@ -246,14 +268,6 @@ def down_cmd(
     run_cmd(["docker", "volume", "prune", "-f"])
 
     if clean_certs:
-        console.print("[yellow]Cleaning in-cluster PKI secrets across clusters and local caches...[/yellow]")
-        for _, ctx in [("hub-k3d", "k3d-hub-k3d"), ("aws-k3d", "k3d-aws-k3d"), ("azure-k3d", "k3d-azure-k3d")]:
-            run_cmd([
-                "kubectl", "--context", ctx, "-n", "monitoring", "delete", "secret",
-                "hub-otel-gateway-tls", "otel-hub-certs", "otel-spoke-certs",
-                "otel-spoke-client-cert", "aws-spoke-collector-tls", "azure-spoke-collector-tls",
-                "--ignore-not-found=true"
-            ])
         for pattern in ["certs-*", "ca"]:
             for item in Path(".").glob(pattern):
                 if item.is_dir():
@@ -472,6 +486,104 @@ def seal_secrets_cmd(
         console.print(f"[green][OK] Rendered {out_path} ({len(secrets_list)} SealedSecrets)[/green]")
 
     console.print("[bold green]All cluster SealedSecrets rendered successfully.[/bold green]")
+
+
+@app.command("sync-certs")
+def sync_certs_cmd(
+    hub_context: Annotated[str, typer.Option("--hub-context", help="Hub kubectl context")] = "k3d-hub-k3d",
+    namespace: Annotated[str, typer.Option("--namespace", help="Namespace containing mTLS TLS secrets")] = "monitoring",
+    timeout: Annotated[int, typer.Option("--timeout", help="Seconds to wait for cert-manager Certificates")] = 300,
+) -> None:
+    """Wait for cert-manager Certificates on Hub and sync Spoke client TLS Secrets cleanly."""
+    required_certs = [
+        "hub-otel-gateway-tls",
+        "aws-spoke-collector-tls",
+        "azure-spoke-collector-tls",
+    ]
+    spoke_targets = [
+        ("aws-spoke-collector-tls", "k3d-aws-k3d"),
+        ("azure-spoke-collector-tls", "k3d-azure-k3d"),
+    ]
+
+    deadline = time.monotonic() + timeout
+    for cert_name in required_certs:
+        console.print(f"[bold cyan]>>> Waiting for Certificate/{cert_name} Ready=True on {hub_context}...[/bold cyan]")
+        while True:
+            get_res = run_cmd([
+                "kubectl", "--context", hub_context, "-n", namespace,
+                "get", "certificate", cert_name, "-o", "name",
+            ])
+            if get_res.returncode == 0:
+                break
+            if time.monotonic() >= deadline:
+                console.print(f"[red][ERROR] Timed out waiting for Certificate/{cert_name} to be created on {hub_context}.[/red]")
+                raise typer.Exit(code=1)
+            time.sleep(3)
+
+        remaining = max(5, int(deadline - time.monotonic()))
+        wait_res = run_cmd([
+            "kubectl", "--context", hub_context, "-n", namespace,
+            "wait", "--for=condition=Ready", f"certificate/{cert_name}", f"--timeout={remaining}s",
+        ])
+        if wait_res.returncode != 0:
+            console.print(f"[red][ERROR] Certificate/{cert_name} did not become Ready: {wait_res.stderr.strip()}[/red]")
+            raise typer.Exit(code=1)
+        console.print(f"[green][OK] Certificate/{cert_name} is Ready=True.[/green]")
+
+    for secret_name, spoke_ctx in spoke_targets:
+        console.print(f"[bold cyan]>>> Syncing Secret/{secret_name} from {hub_context} -> {spoke_ctx} ({namespace})...[/bold cyan]")
+        sec_res = run_cmd([
+            "kubectl", "--context", hub_context, "-n", namespace,
+            "get", "secret", secret_name, "-o", "json",
+        ])
+        if sec_res.returncode != 0 or not sec_res.stdout.strip():
+            console.print(f"[red][ERROR] Failed to read Secret/{secret_name} from {hub_context}: {sec_res.stderr.strip()}[/red]")
+            raise typer.Exit(code=1)
+
+        try:
+            src_secret = json.loads(sec_res.stdout)
+        except Exception as exc:
+            console.print(f"[red][ERROR] Failed to parse Secret/{secret_name} JSON: {exc}[/red]")
+            raise typer.Exit(code=1)
+
+        data = src_secret.get("data") or {}
+        missing_keys = [k for k in ("ca.crt", "tls.crt", "tls.key") if not data.get(k)]
+        if missing_keys:
+            console.print(f"[red][ERROR] Secret/{secret_name} missing TLS keys {missing_keys}.[/red]")
+            raise typer.Exit(code=1)
+
+        clean_secret = {
+            "apiVersion": "v1",
+            "kind": "Secret",
+            "metadata": {
+                "name": secret_name,
+                "namespace": namespace,
+                "labels": {
+                    "app.kubernetes.io/managed-by": "platform-cli-sync-certs",
+                    "multicloud.io/pki-source": "hub-k3d",
+                },
+            },
+            "type": src_secret.get("type", "kubernetes.io/tls"),
+            "data": {k: data[k] for k in ("ca.crt", "tls.crt", "tls.key")},
+        }
+
+        ns_check = run_cmd(["kubectl", "--context", spoke_ctx, "get", "namespace", namespace])
+        if ns_check.returncode != 0:
+            ns_create = run_cmd(["kubectl", "--context", spoke_ctx, "create", "namespace", namespace])
+            if ns_create.returncode != 0:
+                console.print(f"[red][ERROR] Failed to ensure namespace {namespace} on {spoke_ctx}: {ns_create.stderr.strip()}[/red]")
+                raise typer.Exit(code=1)
+
+        apply_res = run_cmd(
+            ["kubectl", "--context", spoke_ctx, "-n", namespace, "apply", "-f", "-"],
+            stdin_data=yaml.safe_dump(clean_secret, sort_keys=False),
+        )
+        if apply_res.returncode != 0:
+            console.print(f"[red][ERROR] Failed to apply Secret/{secret_name} on {spoke_ctx}: {apply_res.stderr.strip()}[/red]")
+            raise typer.Exit(code=1)
+        console.print(f"[green][OK] Synced Secret/{secret_name} -> {spoke_ctx}/{namespace}.[/green]")
+
+    console.print("[bold green]All Spoke mTLS Secrets synchronized successfully![/bold green]")
 
 
 @app.command("sync-hosts")

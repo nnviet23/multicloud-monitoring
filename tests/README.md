@@ -1,6 +1,6 @@
 # Multi-Cloud Monitoring — Pod Inventory & 6-Step Network Debug Guide
 
-Tài liệu này tổng hợp **100% danh mục Pod/Workload** trên cả 3 cụm `k3d` (`hub-k3d`, `aws-k3d`, `azure-k3d`) và **Quy trình 6 bước kiểm tra mạng & giao diện Pod** sử dụng `nicolaka/netshoot` (hoặc chạy tự động qua `make verify` / `make verify-pods`).
+Tài liệu này tổng hợp **100% danh mục Pod/Workload** trên cả 3 cụm `k3d` (`hub-k3d`, `aws-k3d`, `azure-k3d`) và **Quy trình 6 bước kiểm tra mạng & giao diện Pod** sử dụng `nicolaka/netshoot` (hoặc chạy tự động qua `python tests/scripts/verify_pods_network.py` / `make status`).
 
 ---
 

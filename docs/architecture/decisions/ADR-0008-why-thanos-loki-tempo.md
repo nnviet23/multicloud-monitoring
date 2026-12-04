@@ -8,10 +8,10 @@ Aggregating metrics, logs, and traces from `aws-k3d`, `azure-k3d`, and `hub-k3d`
 
 ## Decision
 We adopt the **Grafana LGTM + Thanos** tiered storage stack on `hub-k3d`:
-- **Metrics (Prometheus + Thanos):** Prometheus scrapes the Hub OTel Gateway (`:8889`) with a 2h local TSDB retention; `thanos-sidecar` uploads 2h blocks to object storage, `thanos-store` serves historical blocks, `thanos-compact` (single-replica) downsamples data (raw 30d, 5m after 40h for 90d, 1h after 10d for 365d), and `thanos-query` provides a single deduplicated global query endpoint.
-- **Logs (Grafana Loki):** Deployed in single-binary mode receiving OTLP/Push logs with 72h local lab retention and chunks offloaded to object storage.
-- **Traces (Grafana Tempo):** Deployed as the distributed tracing backend with 24h local lab retention, indexing by trace ID and enabling Metrics -> Traces -> Logs correlation in Grafana.
-- **Dashboards:** Grafana on `hub-k3d` uses `k8s-sidecar` to auto-load dashboards labeled `grafana_dashboard: "1"`.
+- **Metrics (Prometheus `v3.16.0` + Thanos `v0.42.0`):** Prometheus (`kube-prometheus-stack` `94.4.1`) scrapes `otel-collector-hub-metrics:8889`, `cert-manager`, and core observability targets with `24h` local TSDB retention (`disableCompaction: true`). `thanos-sidecar` uploads blocks to MinIO (`thanos` bucket), `thanos-store` serves historical blocks, single-replica `thanos-compact` retains `7d` raw, `30d` 5m downsampling (after `40h`), and `90d` 1h downsampling (after `10d`), and `thanos-query` (`:9090`) provides deduplicated global PromQL.
+- **Logs (Grafana Loki `v3.7.11`, chart `7.7.0`):** Deployed in `SingleBinary` mode with Schema v13 TSDB, receiving OTLP logs at `:3100/otlp` with `168h` (`7d`) retention and chunks offloaded to MinIO (`loki`, `loki-chunks`, `loki-ruler`, `loki-admin`).
+- **Traces (Grafana Tempo `v3.1.1`, chart `1.24.4`):** Deployed in `SingleBinary` mode receiving OTLP/gRPC `:4317`, storing `vParquet5` blocks in MinIO (`tempo` bucket) with `24h` retention and `local-blocks` metrics generator remote-writing to Prometheus (`:9090/api/v1/write`).
+- **Dashboards (Grafana `13.3.2`, chart `10.5.15`):** Runs on `hub-k3d` with `kiwigrid/k8s-sidecar:2.14.3` and a `1Gi` PVC, auto-loading datasources and **8 provisioned dashboards** (`01-overview.json` through `08-database.json`) labeled `grafana_dashboard: "1"`.
 
 ## Alternatives Considered
 - **Local Prometheus TSDB only:** No global multi-cluster query view, no automatic downsampling, and high SSD usage.

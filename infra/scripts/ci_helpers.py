@@ -12,7 +12,7 @@ import yaml
 def extract_prom_rules(rules_dir: pathlib.Path, out_dir: pathlib.Path) -> None:
     """Extract .spec from PrometheusRule CRDs for promtool check rules."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    files = sorted(rules_dir.glob("0*.yaml"))
+    files = sorted(p for p in rules_dir.glob("*.yaml") if p.name != "kustomization.yaml")
     if not files:
         raise FileNotFoundError(f"No rule files found in {rules_dir}")
     for rule_file in files:

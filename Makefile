@@ -30,8 +30,8 @@ WEAVER_IMAGE      := otel/weaver:v0.28.0
 TRIVY_IMAGE       := aquasec/trivy:0.69.3
 ZIZMOR_IMAGE      := ghcr.io/zizmorcore/zizmor:1.22.0
 
-HELM_RUN := $(shell if command -v helm >/dev/null 2>&1; then echo helm; else echo docker run --rm -v "$(CURDIR):/work" -w /work $(HELM_IMAGE); fi)
-KYVERNO_RUN := $(shell if command -v kyverno >/dev/null 2>&1; then echo kyverno; else echo docker run --rm -v "$(CURDIR)/deploy/policies/kyverno:/policies:ro" -v "$(CURDIR)/.out:/work/.out:ro" -w /work $(KYVERNO_CLI_IMAGE); fi)
+HELM_RUN := $(if $(shell command -v helm 2>/dev/null),helm,docker run --rm -v "$(CURDIR):/work" -w /work $(HELM_IMAGE))
+KYVERNO_RUN := $(if $(shell command -v kyverno 2>/dev/null),kyverno,docker run --rm -v "$(CURDIR)/deploy/policies/kyverno:/policies:ro" -v "$(CURDIR)/.out:/work/.out:ro" -w /work $(KYVERNO_CLI_IMAGE))
 
 KUBECONFORM := docker run --rm --mount type=bind,src="$(CURDIR)",dst=/work -w /work \
 	$(KUBECONFORM_IMAGE) -strict -summary -skip CustomResourceDefinition -kubernetes-version 1.37.2 \
@@ -106,11 +106,17 @@ seal-secrets: env-setup ## Seal runtime secrets using SealedSecrets
 	$(PYTHON) -m infra.cli seal-secrets
 
 .PHONY: deploy-gitops
-deploy-gitops: env-setup ## Bootstrap Argo CD and apply root App-of-Apps
+deploy-gitops: env-setup ## Bootstrap Argo CD, apply root App-of-Apps, and sync Spoke mTLS certs
 	@echo "--> Bootstrapping Argo CD on $(HUB_CTX)..."
 	bash infra/scripts/bootstrap-argocd.sh
 	@echo "--> Applying root GitOps application..."
 	kubectl --context $(HUB_CTX) apply -f deploy/bootstrap/root-app.yaml
+	@$(MAKE) sync-certs
+
+.PHONY: sync-certs
+sync-certs: ## Sync cert-manager Spoke mTLS client Secrets from hub-k3d to aws-k3d and azure-k3d
+	@echo "--> Syncing Spoke mTLS client Secrets from $(HUB_CTX)..."
+	$(PYTHON) -m infra.cli sync-certs
 
 ##@ Verify & Operate
 
@@ -145,6 +151,11 @@ test-scripts: ## Run pytest suite under tests/scripts/
 	@echo "--> Running pytest suite..."
 	PYTHONPATH=. $(PYTHON) -m pytest tests/scripts/ -q
 
+.PHONY: test-chaos
+test-chaos: ## Run chaos evaluation unit tests
+	@echo "--> Running chaos evaluation unit tests..."
+	$(PYTHON) -m unittest tests/chaos/test_live_evaluation.py -v
+
 .PHONY: lint-yaml
 lint-yaml: ## Run yamllint on .github and deploy
 	@echo "--> Running yamllint..."
@@ -166,14 +177,17 @@ validate-kustomize: ## Render Kustomize targets, check kubeconform strict, and a
 		"cluster-aws:deploy/clusters/aws" \
 		"cluster-azure:deploy/clusters/azure" \
 		"minio:deploy/platform/storage/minio" \
+		"storage-namespace:deploy/platform/storage/namespace" \
+		"security-pki:deploy/platform/security/pki" \
 		"otel-edge:deploy/platform/telemetry/otel-collector/edge" \
 		"otel-gateway:deploy/platform/telemetry/otel-collector/gateway" \
 		"grafana-datasources:deploy/platform/observability/grafana/datasources" \
 		"grafana-dashboards:deploy/platform/observability/grafana/dashboards" \
 		"prometheus-rules:deploy/platform/observability/prometheus/rules" \
 		"pyrra-slos:deploy/platform/slo/pyrra/slos" \
-		"policies-hub:deploy/policies" \
+		"policies-hub:deploy/policies/hub" \
 		"policies-spokes:deploy/policies/spokes" \
+		"teastore-namespace:deploy/workloads/teastore/namespace" \
 		"teastore-aws:deploy/workloads/teastore/aws-spoke" \
 		"teastore-azure:deploy/workloads/teastore/azure-spoke"; do \
 		name="$${pair%%:*}"; path="$${pair#*:}"; \
@@ -275,25 +289,25 @@ validate-rules: ## Validate Prometheus rules (promtool), Alertmanager (amtool), 
 	$(PYTHON) infra/scripts/ci_helpers.py extract-alertmanager
 	docker run --rm -v "$(CURDIR)/$(OUT)/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro" --entrypoint amtool $(AMTOOL_IMAGE) check-config --enable-feature="utf8-strict-mode" /etc/alertmanager/alertmanager.yml
 	@echo "--> Validating OpenTelemetry Collector rules..."
-	$(PYTHON) tests/scripts/validate_otel_rules.py
+	$(PYTHON) tests/scripts/validate_otel_rules.py --check
 	@echo "--> Validating OpenTelemetry Weaver schema..."
 	docker run --rm -v "$(CURDIR)/schemas:/schemas:ro" $(WEAVER_IMAGE) registry check -r /schemas/registry -p /schemas/policies
 
 .PHONY: validate-security
-validate-security: ## Run Trivy misconfig/secret scan and Zizmor GitHub Actions lint
+validate-security: ## Run Trivy vuln/secret/misconfig scan and Zizmor GitHub Actions lint
 	@echo "--> Running Trivy filesystem scan..."
 	docker run --rm -v "$(CURDIR):/work" -w /work $(TRIVY_IMAGE) fs . \
 		--ignorefile .trivyignore.yaml \
 		--skip-dirs reference,.cache,.out,.venv,.pytest_cache,docs,.git \
 		--skip-files .env \
-		--scanners misconfig,secret \
-		--severity HIGH,CRITICAL --exit-code 1
+		--scanners vuln,secret,misconfig \
+		--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
 	@echo "--> Running Zizmor on workflows..."
 	docker run --rm -v "$(CURDIR):/work" -w /work $(ZIZMOR_IMAGE) \
 		.github/workflows/ci.yml .github/workflows/scorecard.yml .github/workflows/auto-remediate.yml
 
 .PHONY: validate
-validate: test-scripts lint-yaml validate-secrets validate-kustomize validate-helm validate-rules ## Run full offline validation gates (CI parity)
+validate: test-scripts test-chaos lint-yaml validate-secrets validate-kustomize validate-helm validate-rules validate-security ## Run full offline validation & security gates (CI parity)
 	@echo "All validations PASSED!"
 
 ##@ Cleanup
@@ -329,7 +343,7 @@ reset-wan: ## Reapply WAN emulation parameters
 .PHONY: fmt
 fmt: ## Format Python code with ruff if installed
 	@if $(PYTHON) -m ruff --version >/dev/null 2>&1; then \
-		$(PYTHON) -m ruff format infra/ ai-engine/ tests/; \
+		$(PYTHON) -m ruff format infra/ tests/; \
 	else \
 		echo "ruff not installed; skipping Python formatting."; \
 	fi

@@ -11,7 +11,7 @@ scaleAlertsProcessing: false
 # 1. Global Config & Enricher Endpoints (locked Thanos Querier DNS [1.1])
 globalConfig:
   prometheus_url: http://thanos-query.monitoring.svc.cluster.local:9090
-  grafana_url: http://grafana.hub.local
+  grafana_url: http://localhost:3000
   check_prometheus_flags: false
   custom_severity_map:
     p1: high
@@ -64,11 +64,11 @@ customPlaybooks:
           graph_duration_minutes: 30
       - button_enricher:
           button_text: "Open Grafana SLO Detail (04-slo-detail)"
-          button_url: "http://grafana.hub.local/d/slo-detail/04-slo-governance-detail?var-cluster=${k8s_cluster_name}&var-service=${service_name}"
+          button_url: "http://localhost:3000/d/slo-detail/04-slo-governance-detail?var-cluster=${k8s_cluster_name}&var-service=${service_name}"
       - template_enricher:
           template: |
             *Cluster:* `${k8s_cluster_name}` | *Service:* `${service_name}`
-            *Logs & Traces (06-events):* http://grafana.hub.local/d/06-events?var-cluster=${k8s_cluster_name}&var-service=${service_name}
+            *Logs & Traces (06-events):* http://localhost:3000/d/06-events?var-cluster=${k8s_cluster_name}&var-service=${service_name}
             *LogQL (Structured Metadata):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"}`
 
   # Playbook 3 (Hub-only): Attach Pod logs & events directly from Hub Kubernetes API
@@ -94,7 +94,7 @@ customPlaybooks:
       - pod_events_enricher: {}
       - template_enricher:
           template: |
-            *Logs & Traces (06-events):* http://grafana.hub.local/d/06-events?var-cluster=${k8s_cluster_name}&var-service=${service_name}
+            *Logs & Traces (06-events):* http://localhost:3000/d/06-events?var-cluster=${k8s_cluster_name}&var-service=${service_name}
             *LogQL (Structured Metadata):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"} | k8s_pod_name="${k8s_pod_name}"`
 
   # Playbook 4a (Spoke Pod alerts): Thanos Querier OTel graph + Grafana deep-link (no Hub K8s API calls)
@@ -123,7 +123,7 @@ customPlaybooks:
       - template_enricher:
           template: |
             *Spoke Cluster:* `${k8s_cluster_name}` | *Namespace:* `${k8s_namespace_name}` | *Pod:* `${k8s_pod_name}`
-            *Logs & Traces (06-events):* http://grafana.hub.local/d/06-events?var-cluster=${k8s_cluster_name}&var-service=${service_name}
+            *Logs & Traces (06-events):* http://localhost:3000/d/06-events?var-cluster=${k8s_cluster_name}&var-service=${service_name}
             *LogQL (Structured Metadata):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"} | k8s_pod_name="${k8s_pod_name}"`
 
   # Playbook 4b (Spoke Infra alerts): Thanos Querier alert expression graph + Grafana deep-link
@@ -145,8 +145,8 @@ customPlaybooks:
       - template_enricher:
           template: |
             *Spoke Cluster:* `${k8s_cluster_name}` | *Service:* `${service_name}`
-            *Events & Traces (06-events):* http://grafana.hub.local/d/06-events?var-cluster=${k8s_cluster_name}&var-service=${service_name}
-            *Database (08-database):* http://grafana.hub.local/d/08-database?var-cluster=${k8s_cluster_name}
+            *Events & Traces (06-events):* http://localhost:3000/d/06-events?var-cluster=${k8s_cluster_name}&var-service=${service_name}
+            *Database (08-database):* http://localhost:3000/d/08-database?var-cluster=${k8s_cluster_name}
             *LogQL (Structured Metadata):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"}`
 
 # 4. Robusta Runner (Alertmanager Webhook Receiver + Playbook Engine)

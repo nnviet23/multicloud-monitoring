@@ -4,18 +4,28 @@
 Accepted
 
 ## Context
-Managing three Kubernetes clusters (`hub-k3d`, `aws-k3d`, `azure-k3d`) with dozens of platform and workload manifests requires a centralized, declarative GitOps engine. Hand-maintaining an `Application` manifest for every service-cluster pair does not scale and invites copy-paste drift, while `kubectl apply` scripts lack continuous reconciliation and drift detection.
+Managing three Kubernetes clusters (`hub-k3d`, `aws-k3d`, `azure-k3d`) across 13 Helm charts and 19 Kustomize targets requires a centralized, declarative GitOps engine. Hand-maintaining individual `Application` manifests for every cluster-workload pair invites drift, while imperative `kubectl apply` scripts lack continuous reconciliation and ordered dependency orchestration.
 
 ## Decision
-We standardize on **Argo CD (`v2.12.3`)** deployed centrally on `hub-k3d` as the single GitOps control plane:
-- **App-of-Apps + ApplicationSets:** A single root `Application` bootstraps the platform, while **ApplicationSets** (List/Matrix generators) automatically generate per-cluster `Application` objects targeting `deploy/clusters/{{name}}` with **Sync Waves** (0: Namespaces/CRDs, 1: ConfigMaps/Secrets/Storage, 2: Operators, 3: Workloads).
-- **Progressive Delivery (Phase 5):** Standard `Deployment` resources are used in local `k3d` to conserve RAM; in real-cloud Phase 5, **Argo Rollouts** will provide metric-driven canary rollbacks against Thanos/Prometheus.
+We standardize on **Argo CD (`v3.6.2`, Helm chart `10.19.0`)** deployed centrally on `hub-k3d` (`server.insecure: false`, TLS UI on `https://localhost:8443`) as the single GitOps control plane, with Spokes registered via `infra/scripts/register_argocd_spokes.py` (`https://k3d-{aws,azure}-k3d-serverlb:6443`):
+- **Sequential App-of-Apps + Wave 2 ApplicationSets (`deploy/bootstrap/apps/`):**
+  - `root-app.yaml` reconciles `deploy/bootstrap/apps/` using `argocd-cm` Application health Lua checks (`resource.customizations.health.argoproj.io_Application`) and `annotation` resource tracking.
+  - **Hub (`applications-hub-helm.yaml` + `applicationset-hub.yaml`):**
+    - **Wave `-2`:** `cert-manager` (`v1.21.3`).
+    - **Wave `-1`:** `hub-sealed-secrets`, `hub-kyverno`, `hub-pki`, `hub-storage-namespace`.
+    - **Wave `0`:** `hub-k3d-secrets`, `minio`, `kube-prometheus-stack`, `hub-policies` (`deploy/policies/hub`).
+    - **Wave `1`:** `thanos`, `loki`, `tempo`, `grafana`, `pyrra`, `alertmanager`, `robusta`, `argo-workflows`.
+    - **Wave `2`:** `hub-observability-configs` (`otel-gateway`, `grafana-datasources`, `grafana-dashboards`, `prometheus-rules`, `pyrra-slos`).
+  - **Spokes (`applications-spokes-sequential.yaml` + `applicationset-spokes.yaml`):**
+    - **Wave `-1`:** `{aws,azure}-k3d-kyverno`, `azure-k3d-sealed-secrets`, `{aws,azure}-k3d-teastore-namespace`.
+    - **Wave `0`:** `{aws,azure}-k3d-edge` (OTel Edge Collector + Azure SealedSecrets/MySQL receiver).
+    - **Wave `1`:** `{aws,azure}-k3d-policies` (`deploy/policies/spokes`).
+    - **Wave `2`:** `spoke-teastore-workloads` (`aws-spoke` and `azure-spoke`).
 
 ## Alternatives Considered
-- **Flux v2:** Lightweight and Kubernetes-native, but its decentralized per-cluster controller model lacks Argo CD's centralized Hub-Spoke UI/CLI ("single pane of glass") and ApplicationSet ergonomics.
-- **Push-based CI (`kubectl apply` in GitHub Actions/Jenkins):** Exposes cluster API endpoints to external CI runners and provides no continuous drift self-healing.
-- **Hand-written `Application` manifests:** Simple for 1–2 apps, but creates excessive YAML duplication across multiple clusters.
+- **Flux v2:** Lightweight and Kubernetes-native, but its per-cluster controller model consumes extra Spoke RAM and lacks Argo CD's centralized Hub-Spoke UI.
+- **Push-based CI (`kubectl apply` in GitHub Actions):** Exposes local/private cluster APIs and provides no continuous drift self-healing.
 
 ## Consequences
-- **Positive:** Single pane of glass for multi-cluster sync/health; saves ~500 MB RAM per spoke by running Argo CD only on `hub-k3d`; adding a service or cluster requires minimal, reviewable Git changes.
-- **Negative:** Hub-to-spoke WAN outages pause new syncs (though running spoke workloads remain unaffected); ApplicationSet generator changes have a wide blast radius and require careful review.
+- **Positive:** Single pane of glass for multi-cluster sync/health; eliminates Spoke GitOps controller RAM; deterministic Sync Waves eliminate namespace and CRD deadlocks.
+- **Negative:** Hub-to-spoke WAN outages pause new syncs (running Spoke workloads remain unaffected); changes in `deploy/bootstrap/apps/` affect all managed clusters.

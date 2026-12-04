@@ -26,7 +26,7 @@ class WorkloadTarget:
 TARGETS: list[WorkloadTarget] = [
     # Hub Cluster (k3d-hub-k3d)
     WorkloadTarget("k3d-hub-k3d", "storage", "minio", "minio", 9000, "/minio/health/live"),
-    WorkloadTarget("k3d-hub-k3d", "monitoring", "prometheus", "prometheus", 9090, "/-/ready"),
+    WorkloadTarget("k3d-hub-k3d", "monitoring", "prometheus", "kube-prometheus-stack-prometheus", 9090, "/-/ready", "app.kubernetes.io/name=prometheus"),
     WorkloadTarget("k3d-hub-k3d", "monitoring", "thanos-query", "thanos-query", 9090, "/-/ready"),
     WorkloadTarget("k3d-hub-k3d", "monitoring", "thanos-store", "thanos-store", 10902, "/-/ready"),
     WorkloadTarget("k3d-hub-k3d", "monitoring", "loki", "loki", 3100, "/ready"),

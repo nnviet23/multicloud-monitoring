@@ -1,0 +1,82 @@
+# deploy/platform/security/pki/02-otel-certificates.yaml
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: hub-otel-gateway-tls
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  secretName: hub-otel-gateway-tls
+  duration: 2160h
+  renewBefore: 360h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - server auth
+    - digital signature
+    - key encipherment
+  commonName: hub-gateway.hub.multicloud.local
+  dnsNames:
+    - hub-gateway.hub.multicloud.local
+    - otel-collector-hub
+    - otel-collector-hub.monitoring.svc
+    - otel-collector-hub.monitoring.svc.cluster.local
+    - k3d-hub-k3d-serverlb
+  issuerRef:
+    name: otel-ca-issuer
+    kind: ClusterIssuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: aws-spoke-collector-tls
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  secretName: aws-spoke-collector-tls
+  duration: 2160h
+  renewBefore: 360h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - client auth
+    - digital signature
+    - key encipherment
+  commonName: aws-spoke-collector
+  dnsNames:
+    - aws-spoke-collector.monitoring.svc
+  issuerRef:
+    name: otel-ca-issuer
+    kind: ClusterIssuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: azure-spoke-collector-tls
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  secretName: azure-spoke-collector-tls
+  duration: 2160h
+  renewBefore: 360h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - client auth
+    - digital signature
+    - key encipherment
+  commonName: azure-spoke-collector
+  dnsNames:
+    - azure-spoke-collector.monitoring.svc
+  issuerRef:
+    name: otel-ca-issuer
+    kind: ClusterIssuer

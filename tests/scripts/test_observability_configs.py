@@ -60,8 +60,8 @@ def test_exactly_eight_standardized_dashboards_exist_and_normalized() -> None:
         assert "${datasource}" in (DASHBOARDS_DIR / ds_dash).read_text(encoding="utf-8")
 
 
-def test_dashboard_kustomization_splits_eight_configmaps_and_panel7() -> None:
-    """Verify dashboards/kustomization.yaml defines 8 configMapGenerators and Panel 7 AI anomaly metrics."""
+def test_dashboard_kustomization_splits_eight_configmaps_and_overview_panels() -> None:
+    """Verify dashboards/kustomization.yaml defines 8 configMapGenerators and 01-overview excludes removed AI panel."""
     kust = yaml.safe_load((DASHBOARDS_DIR / "kustomization.yaml").read_text(encoding="utf-8"))
     gen_opts = kust.get("generatorOptions", {})
     assert gen_opts.get("labels", {}).get("grafana_dashboard") == "1"
@@ -73,12 +73,13 @@ def test_dashboard_kustomization_splits_eight_configmaps_and_panel7() -> None:
     referenced = [f for cm in cm_gens for f in cm.get("files", [])]
     assert sorted(referenced) == sorted(EXPECTED_DASHBOARDS)
 
-    overview = json.loads((DASHBOARDS_DIR / "01-overview.json").read_text(encoding="utf-8"))
+    overview_raw = (DASHBOARDS_DIR / "01-overview.json").read_text(encoding="utf-8")
+    assert "ai_anomaly_likelihood_percent" not in overview_raw
+    assert "ai_reconstruction_error" not in overview_raw
+    overview = json.loads(overview_raw)
     panels = {p.get("id"): p for p in overview.get("panels", [])}
-    assert 7 in panels
-    targets = {t.get("refId"): t for t in panels[7]["targets"]}
-    assert "ai_anomaly_likelihood_percent" in targets["A"]["expr"]
-    assert "ai_reconstruction_error" in targets["B"]["expr"]
+    assert {1, 2, 3, 4, 5, 6}.issubset(panels)
+    assert 7 not in panels
 
 
 def test_prometheus_rules_standardized_and_deduplicated() -> None:
@@ -122,6 +123,7 @@ def test_prometheus_rules_standardized_and_deduplicated() -> None:
     otel_raw = (RULES_DIR / "08-opentelemetry-collector-rules.yaml").read_text(encoding="utf-8")
     assert "otelcol_exporter_enqueue_failed_spans_total" not in otel_raw
     assert "otelcol_exporter_enqueue_failed_spans" in otel_raw
+    assert "AIOpsAnomalyDetected" not in all_alerts
 
     kust = yaml.safe_load((RULES_DIR / "kustomization.yaml").read_text(encoding="utf-8"))
     assert sorted(kust.get("resources", [])) == sorted(EXPECTED_RULE_FILES)
@@ -158,6 +160,11 @@ def test_otel_edge_and_gateway_security_and_pipelines() -> None:
     edge_c = edge_dep["spec"]["template"]["spec"]["containers"][0]
     env_vars = {e["name"]: e for e in edge_c["env"]}
     assert env_vars["K8S_NODE_NAME"]["valueFrom"]["fieldRef"]["fieldPath"] == "spec.nodeName"
+    assert env_vars["CLOUD_REGION"]["value"] == "spoke-region"
+    edge_cm_raw = (OTEL_EDGE_DIR / "02-configmap.yaml").read_text(encoding="utf-8")
+    for var in ("CLUSTER_NAME", "CLOUD_PROVIDER", "CLOUD_REGION"):
+        assert f"${{env:{var}}}" in edge_cm_raw
+        assert f'"${{{var}}}"' not in edge_cm_raw
 
     for manifest_path, name in [(OTEL_GW_DIR / "04-deployment.yaml", "otel-collector-hub"), (OTEL_EDGE_DIR / "03-deployment.yaml", "otel-collector-spoke")]:
         doc = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))

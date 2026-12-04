@@ -131,3 +131,13 @@ ruler:
 
 bucketweb:
   enabled: false
+
+# Enable Prometheus metrics & ServiceMonitor for Thanos Query/StoreGateway/Compactor
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    metricRelabelings:
+      - targetLabel: k8s_cluster_name
+        replacement: hub-k3d
+        action: replace

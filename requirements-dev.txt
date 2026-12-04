@@ -1,6 +1,10 @@
-# Multi-Cloud Observability & Closed-Loop AIOps Platform - Development & Test Dependencies
+# Multi-Cloud Observability Platform - Development & Test Dependencies
 # Pinned versions adhering to strict versioning policy (no floating tags, ADR-0002)
 
 pytest==9.2.0
 pytest-cov==7.1.0
+pyyaml==6.0.4
+yamllint==1.38.0
+typer==0.29.3
+rich==15.0.0
 pandas==3.1.2

@@ -78,17 +78,6 @@ spec:
             summary: "Microservice error rate > 5% ({{ $labels.server }})"
             description: "Service {{ $labels.server }} error rate exceeds 5% continuously for 2m."
 
-        - alert: AIOpsAnomalyDetected
-          expr: ai_anomaly_likelihood_percent > 80
-          for: 2m
-          labels:
-            severity: critical
-            category: aiops
-            strategy: deep-learning-ensemble
-          annotations:
-            summary: "AIOps anomaly detected ({{ $labels.k8s_cluster_name }}/{{ $labels.service_name }})"
-            description: "Ensemble detected anomaly likelihood {{ $value }}% for {{ $labels.service_name }} on {{ $labels.k8s_cluster_name }}."
-
         - alert: HostNetworkReceiveErrors
           expr: >
             (sum by (k8s_cluster_name, instance, device) (rate(node_network_receive_errs_total[2m]))
