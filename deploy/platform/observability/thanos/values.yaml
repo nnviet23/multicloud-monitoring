@@ -96,7 +96,6 @@ compactor:
   retentionResolution5m: 30d
   retentionResolution1h: 90d
   extraFlags:
-    - --compact.concurrency=1
     - --delete-delay=48h
   networkPolicy:
     enabled: false
