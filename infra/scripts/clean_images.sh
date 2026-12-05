@@ -35,7 +35,7 @@ OBSERVABILITY_IMAGES=(
   "grafana/grafana:13.3.2"
   "ghcr.io/pyrra-dev/pyrra:v0.10.2"
   "robustadev/robusta-runner:0.53.0"
-  "robustadev/robusta-forwarder:0.53.0"
+  "robustadev/kubewatch:v2.16.1"
 )
 
 ALL_PROJECT_IMAGES=(

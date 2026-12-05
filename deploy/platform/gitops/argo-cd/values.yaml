@@ -33,6 +33,7 @@ configs:
     applicationsetcontroller.enable.progressive.syncs: "true"
     controller.status.processors: "5"
     controller.operation.processors: "3"
+    reposerver.parallelism.limit: "2"
   cm:
     application.resourceTrackingMethod: annotation
     # Restore Application health check (removed in Argo CD 1.8) so App-of-Apps Sync Waves wait properly
@@ -98,13 +99,18 @@ server:
       memory: 256Mi
 
 repoServer:
+  env:
+    - name: GOMEMLIMIT
+      value: "600MiB"
+    - name: GOGC
+      value: "50"
   resources:
     requests:
       cpu: 50m
-      memory: 128Mi
+      memory: 256Mi
     limits:
       cpu: 300m
-      memory: 384Mi
+      memory: 768Mi
 
 applicationSet:
   resources:
