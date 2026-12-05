@@ -193,11 +193,17 @@ rules:
       - update
       - patch
       - delete
+      - bind
+      - escalate
   - apiGroups:
       - admissionregistration.k8s.io
     resources:
       - mutatingwebhookconfigurations
       - validatingwebhookconfigurations
+      - validatingadmissionpolicies
+      - validatingadmissionpolicybindings
+      - mutatingadmissionpolicies
+      - mutatingadmissionpolicybindings
     verbs:
       - get
       - list
@@ -206,6 +212,7 @@ rules:
       - update
       - patch
       - delete
+      - deletecollection
   - apiGroups:
       - apiextensions.k8s.io
     resources:
@@ -299,6 +306,14 @@ rules:
       - clusterephemeralreports
       - policyreports
       - clusterpolicyreports
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - "*"
+    resources:
+      - "*"
     verbs:
       - get
       - list
