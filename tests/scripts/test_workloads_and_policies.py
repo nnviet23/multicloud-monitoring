@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 import yaml
 
@@ -138,7 +139,7 @@ def test_secret_hygiene_and_env_template() -> None:
         assert placeholder in env_example
 
     res = subprocess.run(
-        ["python", str(REPO_ROOT / "infra/scripts/ci_helpers.py"), "check-secrets"],
+        [sys.executable, str(REPO_ROOT / "infra/scripts/ci_helpers.py"), "check-secrets"],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
