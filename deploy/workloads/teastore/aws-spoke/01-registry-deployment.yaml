@@ -92,7 +92,7 @@ spec:
             periodSeconds: 5
           readinessProbe:
             httpGet:
-              path: /tools.descartes.teastore.registry/rest/ready/isready
+              path: /tools.descartes.teastore.registry/
               port: 8080
             periodSeconds: 10
             timeoutSeconds: 3

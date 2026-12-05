@@ -103,10 +103,10 @@ spec:
             timeoutSeconds: 5
           readinessProbe:
             httpGet:
-              path: /tools.descartes.teastore.persistence/rest/ready/isready
+              path: /tools.descartes.teastore.persistence/
               port: 8080
             periodSeconds: 10
-            timeoutSeconds: 3
+            timeoutSeconds: 5
           livenessProbe:
             tcpSocket:
               port: 8080

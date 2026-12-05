@@ -54,7 +54,6 @@ data:
         dimensions:
           - name: k8s.cluster.name
           - name: deployment.environment.name
-          - name: service.name
           - name: http.request.method
         metrics_flush_interval: 15s
 

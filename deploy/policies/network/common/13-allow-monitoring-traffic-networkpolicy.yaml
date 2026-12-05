@@ -53,6 +53,8 @@ spec:
         - protocol: TCP
           port: 8443
         - protocol: TCP
+          port: 10250
+        - protocol: TCP
           port: 9100
         - protocol: TCP
           port: 9402
@@ -92,6 +94,8 @@ spec:
           port: 8081
         - protocol: TCP
           port: 8443
+        - protocol: TCP
+          port: 10250
   egress:
     # CoreDNS resolution in kube-system
     - to:
@@ -146,6 +150,8 @@ spec:
           port: 8081
         - protocol: TCP
           port: 8443
+        - protocol: TCP
+          port: 10250
         - protocol: TCP
           port: 9100
         - protocol: TCP

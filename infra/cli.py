@@ -37,7 +37,6 @@ K3S_IMAGE_DEFAULT = "rancher/k3s:v1.37.2-k3s1"
 CLUSTER_CONFIGS = {
     "hub-k3d": {
         "ports": [
-            "8443:443@loadbalancer",
             "3000:3000@loadbalancer",
             "9000:9000@loadbalancer",
             "9001:9001@loadbalancer",
@@ -109,10 +108,6 @@ PINNED_IMAGES = {
         "quay.io/jetstack/cert-manager-controller:v1.21.3",
         "quay.io/jetstack/cert-manager-webhook:v1.21.3",
         "quay.io/jetstack/cert-manager-cainjector:v1.21.3",
-        "quay.io/argoproj/argocd:v3.6.2",
-        "quay.io/argoproj/workflow-controller:v4.1.6",
-        "quay.io/argoproj/argocli:v4.1.6",
-        "redis:7.2.7-alpine",
         "ghcr.io/kyverno/kyverno:v1.20.0",
         "ghcr.io/kyverno/kyvernopre:v1.20.0",
         "ghcr.io/kyverno/background-controller:v1.20.0",
@@ -481,9 +476,14 @@ def seal_secrets_cmd(
             console.print(f"[red][ERROR] Failed to seal secrets for {cluster}: {seal_res.stderr.strip()}[/red]")
             raise typer.Exit(code=1)
 
+        cleaned_lines = [
+            line for line in seal_res.stdout.splitlines() if line.strip() != "creationTimestamp: null"
+        ]
+        cleaned_yaml = "\n".join(cleaned_lines) + "\n"
+
         out_path = Path(f"deploy/clusters/{cluster}/sealed-secrets.yaml")
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(seal_res.stdout, encoding="utf-8")
+        out_path.write_text(cleaned_yaml, encoding="utf-8")
         console.print(f"[green][OK] Rendered {out_path} ({len(secrets_list)} SealedSecrets)[/green]")
 
     console.print("[bold green]All cluster SealedSecrets rendered successfully.[/bold green]")

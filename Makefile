@@ -65,8 +65,8 @@ preload-images: ## Import pre-pulled images into all 3 k3d clusters
 	$(PYTHON) -m infra.cli preload-images
 
 .PHONY: cache-charts
-cache-charts: ## Pull all 13 version-pinned Helm charts (.tgz) into .cache/charts/
-	@echo "--> Pulling 13 pinned Helm charts into .cache/charts/..."
+cache-charts: ## Pull all 11 version-pinned Helm charts (.tgz) into .cache/charts/
+	@echo "--> Pulling 11 pinned Helm charts into .cache/charts/..."
 	@mkdir -p .cache/charts
 	$(HELM_RUN) pull sealed-secrets --repo https://bitnami.github.io/sealed-secrets --version 2.14.1 -d .cache/charts
 	$(HELM_RUN) pull cert-manager --repo https://charts.jetstack.io --version v1.21.3 -d .cache/charts
@@ -79,8 +79,6 @@ cache-charts: ## Pull all 13 version-pinned Helm charts (.tgz) into .cache/chart
 	$(HELM_RUN) pull pyrra --repo https://pyrra-dev.github.io/helm-charts --version 1.16.1 -d .cache/charts
 	$(HELM_RUN) pull alertmanager --repo https://prometheus-community.github.io/helm-charts --version 2.5.3 -d .cache/charts
 	$(HELM_RUN) pull robusta --repo https://robusta-charts.storage.googleapis.com --version 0.53.0 -d .cache/charts
-	$(HELM_RUN) pull argo-workflows --repo https://argoproj.github.io/argo-helm --version 2.0.18 -d .cache/charts
-	$(HELM_RUN) pull argo-cd --repo https://argoproj.github.io/argo-helm --version 10.19.0 -d .cache/charts
 
 .PHONY: setup
 setup: env-setup pull-images cache-charts ## Pre-pull images, cache all 13 Helm charts, and cache OTel SemConv v1.45.0
@@ -105,13 +103,10 @@ seal-secrets: env-setup ## Seal runtime secrets using SealedSecrets
 	@echo "--> Sealing secrets via Python Platform CLI..."
 	$(PYTHON) -m infra.cli seal-secrets
 
-.PHONY: deploy-gitops
-deploy-gitops: env-setup ## Bootstrap Argo CD, apply root App-of-Apps, and sync Spoke mTLS certs
-	@echo "--> Bootstrapping Argo CD on $(HUB_CTX)..."
-	bash infra/scripts/bootstrap-argocd.sh
-	@echo "--> Applying root GitOps application..."
-	kubectl --context $(HUB_CTX) apply -f deploy/bootstrap/root-app.yaml
-	@$(MAKE) sync-certs
+.PHONY: deploy
+deploy: env-setup ## Deploy Hub, PKI, Observability, and Spoke workloads directly via Helm and Kustomize
+	@echo "--> Running direct multi-cluster deployment..."
+	bash infra/scripts/deploy.sh
 
 .PHONY: sync-certs
 sync-certs: ## Sync cert-manager Spoke mTLS client Secrets from hub-k3d to aws-k3d and azure-k3d
@@ -121,21 +116,27 @@ sync-certs: ## Sync cert-manager Spoke mTLS client Secrets from hub-k3d to aws-k
 ##@ Verify & Operate
 
 .PHONY: status
-status: ## Verify cluster nodes, tc/netem WAN parameters, and Argo CD app sync status
+status: ## Verify cluster nodes, pods, services, and tc/netem WAN parameters across all 3 clusters
 	@echo "=== Cluster Nodes ==="
 	@kubectl --context $(HUB_CTX) get nodes
 	@kubectl --context $(AWS_CTX) get nodes
 	@kubectl --context $(AZURE_CTX) get nodes
 	@echo "=== WAN tc/netem Parameters ==="
 	@docker exec k3d-aws-k3d-server-0 tc qdisc show || true
-	@echo "=== Argo CD Applications ==="
-	@kubectl --context $(HUB_CTX) -n argocd get applications || true
+	@echo "=== Hub Pods & Services (monitoring, storage) ==="
+	@kubectl --context $(HUB_CTX) -n monitoring get pods,svc || true
+	@kubectl --context $(HUB_CTX) -n storage get pods,svc || true
+	@echo "=== AWS Spoke Pods & Services (teastore, monitoring) ==="
+	@kubectl --context $(AWS_CTX) -n teastore get pods,svc || true
+	@kubectl --context $(AWS_CTX) -n monitoring get pods,svc || true
+	@echo "=== Azure Spoke Pods & Services (teastore, monitoring) ==="
+	@kubectl --context $(AZURE_CTX) -n teastore get pods,svc || true
+	@kubectl --context $(AZURE_CTX) -n monitoring get pods,svc || true
 	$(PYTHON) -m infra.cli status
 
 .PHONY: ui
-ui: ## Display direct LoadBalancer URLs for Argo CD, Grafana, MinIO, Thanos, Pyrra, and TeaStore WebUI
+ui: ## Display direct LoadBalancer URLs for Grafana, MinIO, Thanos, Pyrra, and TeaStore WebUI
 	@echo "Platform UIs (direct k3d LoadBalancer bindings on localhost):"
-	@echo "  - Argo CD (HTTPS):   https://localhost:8443"
 	@echo "  - Grafana:           http://localhost:3000"
 	@echo "  - MinIO Console:     http://localhost:9001"
 	@echo "  - Thanos Query:      http://localhost:9090"
@@ -167,8 +168,6 @@ validate-kustomize: ## Render Kustomize targets, check kubeconform strict, and a
 	@echo "--> Rendering Kustomize targets..."
 	@mkdir -p $(OUT)/kustomize
 	@for pair in \
-		"bootstrap:deploy/bootstrap" \
-		"bootstrap-apps:deploy/bootstrap/apps" \
 		"cluster-hub:deploy/clusters/hub" \
 		"cluster-aws:deploy/clusters/aws" \
 		"cluster-azure:deploy/clusters/azure" \
@@ -225,8 +224,8 @@ validate-kustomize: ## Render Kustomize targets, check kubeconform strict, and a
 	done
 
 .PHONY: validate-helm
-validate-helm: ## Lint, template, kubeconform, and Kyverno-apply all 13 cached Helm .tgz charts
-	@echo "--> Validating 13 Helm charts (.tgz)..."
+validate-helm: ## Lint, template, kubeconform, and Kyverno-apply all 11 cached Helm .tgz charts
+	@echo "--> Validating 11 Helm charts (.tgz)..."
 	@mkdir -p $(OUT)/helm
 	@for entry in \
 		"sealed-secrets|sealed-secrets-2.14.1.tgz|kube-system|deploy/platform/security/sealed-secrets/values.yaml" \
@@ -239,9 +238,7 @@ validate-helm: ## Lint, template, kubeconform, and Kyverno-apply all 13 cached H
 		"grafana|grafana-10.5.15.tgz|monitoring|deploy/platform/observability/grafana/values.yaml" \
 		"pyrra|pyrra-1.16.1.tgz|monitoring|deploy/platform/slo/pyrra/values.yaml" \
 		"alertmanager|alertmanager-2.5.3.tgz|monitoring|deploy/platform/alerting/alertmanager/values.yaml" \
-		"robusta|robusta-0.53.0.tgz|monitoring|deploy/platform/alerting/robusta/values.yaml" \
-		"argo-workflows|argo-workflows-2.0.18.tgz|argo|deploy/platform/gitops/argo-workflows/values.yaml" \
-		"argo-cd|argo-cd-10.19.0.tgz|argocd|deploy/platform/gitops/argo-cd/values.yaml"; do \
+		"robusta|robusta-0.53.0.tgz|monitoring|deploy/platform/alerting/robusta/values.yaml"; do \
 		IFS="|" read -r name tgz ns vals <<< "$$entry"; \
 		test -f ".cache/charts/$$tgz" || { echo "Missing .cache/charts/$$tgz; run 'make cache-charts' first"; exit 1; }; \
 		echo "  -> helm lint & template $$name ($$tgz)"; \
