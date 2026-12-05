@@ -97,7 +97,7 @@ spec:
             timeoutSeconds: 5
           readinessProbe:
             httpGet:
-              path: /tools.descartes.teastore.image/rest/ready/isready
+              path: /tools.descartes.teastore.image/rest/image/state
               port: 8080
             periodSeconds: 10
             timeoutSeconds: 3

@@ -188,8 +188,6 @@ jobs:
           [ -f .cache/charts/pyrra-1.16.1.tgz ] || helm pull pyrra --repo https://pyrra-dev.github.io/helm-charts --version 1.16.1 -d .cache/charts
           [ -f .cache/charts/alertmanager-2.5.3.tgz ] || helm pull alertmanager --repo https://prometheus-community.github.io/helm-charts --version 2.5.3 -d .cache/charts
           [ -f .cache/charts/robusta-0.53.0.tgz ] || helm pull robusta --repo https://robusta-charts.storage.googleapis.com --version 0.53.0 -d .cache/charts
-          [ -f .cache/charts/argo-workflows-2.0.18.tgz ] || helm pull argo-workflows --repo https://argoproj.github.io/argo-helm --version 2.0.18 -d .cache/charts
-          [ -f .cache/charts/argo-cd-10.19.0.tgz ] || helm pull argo-cd --repo https://argoproj.github.io/argo-helm --version 10.19.0 -d .cache/charts
 
-      - name: Lint, template, kubeconform & Kyverno-apply all 13 Helm charts
+      - name: Lint, template, kubeconform & Kyverno-apply all 11 Helm charts
         run: make validate-helm

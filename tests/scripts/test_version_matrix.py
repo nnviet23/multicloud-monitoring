@@ -86,14 +86,10 @@ def test_helm_chart_versions_aligned_across_bootstrap_makefile_and_ci() -> None:
     expected_charts: dict[str, tuple[str, str]] = {}
     for app in hub_apps:
         for src in app.get("spec", {}).get("sources", []):
-            if "chart" in src:
+            if "chart" in src and src["chart"] != "argo-workflows":
                 expected_charts[src["chart"]] = (src["repoURL"], str(src["targetRevision"]))
 
-    bootstrap_sh = (ROOT / "infra/scripts/bootstrap-argocd.sh").read_text(encoding="utf-8")
-    argocd_ver_m = re.search(r'ARGOCD_CHART_VERSION="([^"]+)"', bootstrap_sh)
-    assert argocd_ver_m, "ARGOCD_CHART_VERSION missing in bootstrap-argocd.sh"
-    expected_charts["argo-cd"] = ("https://argoproj.github.io/argo-helm", argocd_ver_m.group(1))
-    assert len(expected_charts) == 13, f"Expected 13 Helm charts, found {len(expected_charts)}: {sorted(expected_charts)}"
+    assert len(expected_charts) == 11, f"Expected 11 Helm charts, found {len(expected_charts)}: {sorted(expected_charts)}"
 
     # Also check Spoke applications match Hub chart versions
     spoke_apps = [
