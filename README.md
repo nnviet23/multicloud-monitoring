@@ -347,14 +347,16 @@ make status
 
 ## 7. Local UI Access & Dashboards (`make ui`)
 
-Launch all four local port-forwards simultaneously (`Ctrl+C` cleanly terminates the group via `trap 'kill 0' EXIT`):
+All platform UI services use Kubernetes `type: LoadBalancer` bound directly to `localhost` through `k3d` LoadBalancer port mappings (no `kubectl port-forward` required). Run `make ui` at any time to print the active URLs:
 
-| Service | Local URL | Purpose |
-|---|---|---|
-| **Argo CD UI** | `https://localhost:8443` | Monitor GitOps Sync Waves and multi-cluster application health |
-| **Grafana** | `http://localhost:3000` | Explore 8 provisioned OTel-native dashboards, logs, traces, and Pyrra SLOs |
-| **Thanos Query** | `http://localhost:9090` | Unified cross-cluster PromQL queries and alert evaluation |
-| **TeaStore WebUI** | `http://localhost:8080/tools.descartes.teastore.webui/` | E-commerce storefront UI running on `aws-k3d` |
+| Service | Local URL | Cluster / Port Binding | Purpose |
+|---|---|---|---|
+| **Argo CD UI** | `https://localhost:8443` | `hub-k3d` (`8443:443`) | Monitor GitOps Sync Waves and multi-cluster application health |
+| **Grafana** | `http://localhost:3000` | `hub-k3d` (`3000:3000`) | Explore 8 provisioned OTel-native dashboards, logs, traces, and Pyrra SLOs |
+| **MinIO Console** | `http://localhost:9001` | `hub-k3d` (`9001:9001`) | Manage S3 object storage buckets (S3 API exposed on `http://localhost:9000`) |
+| **Thanos Query** | `http://localhost:9090` | `hub-k3d` (`9090:9090`) | Unified cross-cluster PromQL queries and alert evaluation |
+| **Pyrra SLOs** | `http://localhost:9099` | `hub-k3d` (`9099:9099`) | Inspect multi-window error budgets and SLO burn rates |
+| **TeaStore WebUI** | `http://localhost:8080/tools.descartes.teastore.webui/` | `aws-k3d` (`8080:8080`) | E-commerce storefront UI running on `aws-k3d` |
 
 ### Provisioned Grafana Dashboards
 
@@ -373,7 +375,7 @@ Grafana auto-loads **8 standardized dashboards** from [`deploy/platform/observab
 
 ## 8. Load Testing & Chaos Engineering
 
-* **Locust Load Generation:** Start port-forwards via `make ui`, then generate realistic e-commerce workloads (`Browse` weight 6, `Cart` weight 3, `Checkout` weight 1) using [`locustfile.py`](deploy/workloads/teastore/loadgen/locustfile.py) or [`traffic_generator.py`](tests/locust/traffic_generator.py):
+* **Locust Load Generation:** With `k3d` `LoadBalancer` port bindings active (run `make ui` to display URLs), generate realistic e-commerce workloads (`Browse` weight 6, `Cart` weight 3, `Checkout` weight 1) using [`locustfile.py`](deploy/workloads/teastore/loadgen/locustfile.py) or [`traffic_generator.py`](tests/locust/traffic_generator.py):
 
   ```bash
   locust -f deploy/workloads/teastore/loadgen/locustfile.py \

@@ -36,6 +36,14 @@ spec:
       ports:
         - protocol: TCP
           port: 3306
+    # 3. Allow k3s system / svclb LoadBalancer ingress for TeaStore WebUI (8080)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: TCP
+          port: 8080
   egress:
     # 1. CoreDNS / kube-dns resolution (UDP & TCP port 53)
     - to:

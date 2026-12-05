@@ -22,6 +22,10 @@ existingObjstoreSecret: thanos-s3-creds
 query:
   enabled: true
   replicaCount: 1
+  service:
+    type: LoadBalancer
+    ports:
+      http: 9090
   dnsDiscovery:
     sidecarsService: kube-prometheus-stack-thanos-discovery
     sidecarsNamespace: monitoring
