@@ -37,6 +37,7 @@ K3S_IMAGE_DEFAULT = "rancher/k3s:v1.37.2-k3s1"
 CLUSTER_CONFIGS = {
     "hub-k3d": {
         "ports": [
+            "8443:443@loadbalancer",
             "3000:3000@loadbalancer",
             "9000:9000@loadbalancer",
             "9001:9001@loadbalancer",

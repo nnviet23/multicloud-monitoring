@@ -94,7 +94,7 @@ setup: env-setup pull-images cache-charts ## Pre-pull images, cache all 13 Helm 
 .PHONY: infra
 infra: ## Provision 3 k3d clusters, WAN tc/netem, CoreDNS, and preload images
 	@echo "--> Provisioning infrastructure via Python Platform CLI..."
-	$(PYTHON) -m infra.cli up && $(PYTHON) -m infra.cli sync-hosts && $(PYTHON) -m infra.cli wan
+	$(PYTHON) -m infra.cli up && $(PYTHON) -m infra.cli sync-hosts
 	@echo "Importing container images into freshly provisioned clusters..."
 	@$(MAKE) preload-images
 
@@ -133,18 +133,14 @@ status: ## Verify cluster nodes, tc/netem WAN parameters, and Argo CD app sync s
 	$(PYTHON) -m infra.cli status
 
 .PHONY: ui
-ui: ## Port-forward Grafana, Argo CD, Prometheus/Thanos, and TeaStore WebUI
-	@echo "Opening port-forwards for platform UIs..."
-	@echo "  - Grafana:          http://localhost:3000"
-	@echo "  - Argo CD:          https://localhost:8443"
-	@echo "  - Prometheus/Thanos: http://localhost:9090"
-	@echo "  - TeaStore WebUI:   http://localhost:8080/tools.descartes.teastore.webui/"
-	@trap 'kill 0' EXIT; \
-	kubectl --context $(HUB_CTX) -n monitoring port-forward svc/grafana 3000:3000 >/dev/null 2>&1 & \
-	kubectl --context $(HUB_CTX) -n argocd port-forward svc/argocd-server 8443:443 >/dev/null 2>&1 & \
-	kubectl --context $(HUB_CTX) -n monitoring port-forward svc/thanos-query 9090:9090 >/dev/null 2>&1 & \
-	kubectl --context $(AWS_CTX) -n teastore port-forward svc/teastore-webui 8080:8080 >/dev/null 2>&1 & \
-	wait
+ui: ## Display direct LoadBalancer URLs for Argo CD, Grafana, MinIO, Thanos, Pyrra, and TeaStore WebUI
+	@echo "Platform UIs (direct k3d LoadBalancer bindings on localhost):"
+	@echo "  - Argo CD (HTTPS):   https://localhost:8443"
+	@echo "  - Grafana:           http://localhost:3000"
+	@echo "  - MinIO Console:     http://localhost:9001"
+	@echo "  - Thanos Query:      http://localhost:9090"
+	@echo "  - Pyrra SLOs:        http://localhost:9099"
+	@echo "  - TeaStore WebUI:    http://localhost:8080/tools.descartes.teastore.webui/"
 
 .PHONY: test-scripts
 test-scripts: ## Run pytest suite under tests/scripts/

@@ -10,6 +10,10 @@ prometheusUrl: http://thanos-query.monitoring.svc.cluster.local:9090
 grafanaExternalUrl: http://localhost:3000
 grafanaExternalDatasourceId: prometheus
 
+service:
+  type: LoadBalancer
+  port: 9099
+
 # Enable generic recording rules for Grafana 03-slos & 04-slo-detail
 genericRules:
   enabled: true

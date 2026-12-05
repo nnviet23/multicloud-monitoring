@@ -79,6 +79,9 @@ controller:
       memory: 512Mi
 
 server:
+  service:
+    type: LoadBalancer
+    servicePortHttps: 443
   resources:
     requests:
       cpu: 50m

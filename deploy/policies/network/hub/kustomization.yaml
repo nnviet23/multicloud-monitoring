@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - 14-default-deny-storage-networkpolicy.yaml
   - 15-allow-storage-traffic-networkpolicy.yaml
+  - 16-allow-argocd-ingress-networkpolicy.yaml
