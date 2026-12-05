@@ -43,7 +43,7 @@ cainjector:
 prometheus:
   enabled: true
   servicemonitor:
-    enabled: true
+    enabled: false
     endpointAdditionalProperties:
       metricRelabelings:
         - targetLabel: k8s_cluster_name
