@@ -20,10 +20,20 @@ admin:
 resources:
   requests:
     cpu: 100m
-    memory: 192Mi
+    memory: 256Mi
   limits:
-    cpu: 500m
-    memory: 384Mi
+    cpu: 1000m
+    memory: 768Mi
+
+env:
+  GOMEMLIMIT: "640MiB"
+
+readinessProbe:
+  httpGet:
+    path: /api/health
+    port: grafana
+  timeoutSeconds: 5
+  periodSeconds: 10
 
 persistence:
   enabled: true
