@@ -28,7 +28,7 @@ context, follow the "See also" links to the full modules.
 - **Scan** for the section you need; the headings and tables are the index.
 - **Copy** commands and snippets directly - they are real, not pseudo-code.
 - **Verify** against your own versions; flags and APIs evolve over time.
-- **Go deeper** via each sheet's "See also" and the [ROADMAP](../ROADMAP.md).
+- **Go deeper** via each sheet's "See also" and [Architecture Overview](../README.md).
 
 ## See also
 

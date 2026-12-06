@@ -1,0 +1,47 @@
+# Scoped Trivy misconfiguration exceptions for intentional research-lab baselines.
+# Includes both repo-root (deploy/...) and deploy-root relative paths for local/CI parity.
+misconfigurations:
+  - id: KSV-0014
+    paths:
+      - "deploy/workloads/teastore/**/*.yaml"
+      - "workloads/teastore/**/*.yaml"
+    statement: >-
+      Upstream descartesresearch/teastore-*:1.4.1 Tomcat entrypoint writes
+      setenv.sh/context.xml and teastore-db writes MySQL runtime files;
+      Kyverno PolicyException scopes this intentionally in teastore namespace.
+
+  - id: KSV-0014
+    paths:
+      - deploy/clusters/aws/patches/patch-cluster-identity.yaml
+      - deploy/clusters/azure/patches/patch-cluster-identity.yaml
+      - clusters/aws/patches/patch-cluster-identity.yaml
+      - clusters/azure/patches/patch-cluster-identity.yaml
+    statement: >-
+      Kustomize strategic merge patch fragment only; base edge/03-deployment.yaml
+      sets readOnlyRootFilesystem: true.
+
+  - id: KSV-0118
+    paths:
+      - deploy/clusters/aws/patches/patch-cluster-identity.yaml
+      - deploy/clusters/azure/patches/patch-cluster-identity.yaml
+      - clusters/aws/patches/patch-cluster-identity.yaml
+      - clusters/azure/patches/patch-cluster-identity.yaml
+    statement: >-
+      Kustomize strategic merge patch fragment only; base edge/03-deployment.yaml
+      sets runAsNonRoot: true, allowPrivilegeEscalation: false, and drop ALL.
+
+  - id: KSV-0109
+    paths:
+      - deploy/clusters/azure/patches/01-configmap-mysql-receiver.yaml
+      - clusters/azure/patches/01-configmap-mysql-receiver.yaml
+    statement: >-
+      ConfigMap contains ${env:MYSQL_ROOT_PASSWORD} substitution placeholder only;
+      actual password is injected at runtime from SealedSecret teastore-mysql-secret.
+
+  - id: KSV-0047
+    paths:
+      - deploy/platform/telemetry/otel-collector/edge/01-rbac.yaml
+      - platform/telemetry/otel-collector/edge/01-rbac.yaml
+    statement: >-
+      Spoke edge OTel Collector kubeletstats receiver requires read-only get on
+      nodes/proxy and nodes/stats to scrape Kubelet metrics on port 10250.

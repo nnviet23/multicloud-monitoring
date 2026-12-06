@@ -10,7 +10,7 @@
   },
   "components": [
     { "id": "mk_setup", "type": "external", "label": "make setup & infra", "sublabel": "pull-images -> k3d -> WAN -> certs -> containerd", "pos": [40, 60], "size": [190, 64], "tag": "CLI" },
-    { "id": "mk_deploy", "type": "external", "label": "make deploy & argocd", "sublabel": "kubectl apply -k -> Volumes/Pods -> verify", "pos": [280, 60], "size": [190, 64], "tag": "CLI" },
+    { "id": "mk_deploy", "type": "external", "label": "make deploy", "sublabel": "deploy.sh (Helm + Kustomize) -> verify", "pos": [280, 60], "size": [190, 64], "tag": "CLI" },
     { "id": "kus_aws", "type": "cloud", "label": "deploy/clusters/aws", "sublabel": "policies + teastore/aws + otel/edge", "pos": [540, 60], "size": [175, 64], "tag": "Kustomize" },
     { "id": "kus_az", "type": "cloud", "label": "deploy/clusters/azure", "sublabel": "policies + teastore/az + mysql + otel", "pos": [760, 60], "size": [175, 64], "tag": "Kustomize" },
     { "id": "kus_hub", "type": "cloud", "label": "deploy/clusters/hub", "sublabel": "cert-mgr + LGTM + thanos + pyrra + robusta", "pos": [980, 60], "size": [185, 64], "tag": "Kustomize" },

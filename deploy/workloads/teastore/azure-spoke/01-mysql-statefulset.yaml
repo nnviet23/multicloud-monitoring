@@ -24,6 +24,12 @@ spec:
         - name: teastore-db
           image: descartesresearch/teastore-db:1.4.1
           imagePullPolicy: IfNotPresent
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: teastore-mysql-secret
+                  key: root-password
           ports:
             - containerPort: 3306
               name: mysql
@@ -38,6 +44,7 @@ spec:
               cpu: 50m
               memory: 256Mi
             limits:
+              cpu: 500m
               memory: 512Mi
           startupProbe:
             tcpSocket:

@@ -5,60 +5,189 @@ on:
     branches: [main, "feat/**"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  python-tests-and-otel:
-    name: Python Tests & OTel Rules
-    runs-on: ubuntu-latest
+  lint-and-security:
+    name: YAML Lint, Secret Hygiene & Security Gates
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.11"
+          python-version: "3.12"
+
+      - name: Install lint dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyyaml==6.0.4 yamllint==1.38.0
+
+      - name: Run yamllint
+        run: yamllint -c .yamllint.yaml -f parsable .github deploy
+
+      - name: Validate SealedSecrets & anti-plaintext-secret hygiene
+        run: python infra/scripts/ci_helpers.py check-secrets
+
+      - name: Set up Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.76.2
+
+      - name: Trivy filesystem scan (gate)
+        run: |
+          trivy fs . \
+            --ignorefile .trivyignore.yaml \
+            --skip-dirs reference,.cache,.out,.venv,.pytest_cache,docs,.git \
+            --skip-files .env \
+            --scanners vuln,secret,misconfig \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+
+      - name: Static analysis of GitHub workflows (zizmor)
+        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+
+  python-tests-and-otel:
+    name: Python Tests, OTel Rules & Weaver Schema
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
 
       - name: Set up kubectl
-        uses: azure/setup-kubectl@v4
+        uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e # v5.2.0
         with:
-          version: "v1.31.0"
+          version: "v1.37.2"
 
       - name: Install test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pytest pyyaml typer rich
+          pip install -r requirements-dev.txt
 
       - name: Run pytest suite
+        env:
+          PYTHONPATH: .
         run: pytest tests/scripts/ -q
 
-      - name: Validate OpenTelemetry collector rules
-        run: python tests/scripts/validate_otel_rules.py
+      - name: Run chaos evaluation unit tests
+        run: python -m unittest tests/chaos/test_live_evaluation.py -v
 
-  kustomize-validation:
-    name: Kustomize Build Validation
-    runs-on: ubuntu-latest
+      - name: Validate OpenTelemetry collector rules
+        run: python tests/scripts/validate_otel_rules.py --check
+
+      - name: Validate OpenTelemetry Weaver schema
+        run: |
+          docker run --rm -v "${{ github.workspace }}/schemas:/schemas:ro" \
+            otel/weaver:v0.28.0 registry check -r /schemas/registry -p /schemas/policies
+
+  kustomize-and-rules:
+    name: Kustomize, Kubeconform, Kyverno & Alert Rules
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install pyyaml==6.0.4
 
       - name: Set up kubectl
-        uses: azure/setup-kubectl@v4
+        uses: azure/setup-kubectl@bda439f5f36b99b262ebdcd3613869bddb064c8e # v5.2.0
         with:
-          version: "v1.31.0"
+          version: "v1.37.2"
 
-      - name: Validate all Kustomize targets
+      - name: Install Kyverno CLI
+        uses: kyverno/action-install-cli@fcee92fca5c883169ef9927acf543e0b5fc58289 # v0.2.0
+        with:
+          release: v1.20.0
+
+      - name: Validate Kustomize, Kubeconform & Kyverno policies
+        run: make validate-kustomize
+
+      - name: Extract PrometheusRule .spec & validate with promtool
         run: |
-          for target in \
-            deploy/clusters/hub \
-            deploy/clusters/aws \
-            deploy/clusters/azure \
-            deploy/policies \
-            deploy/bootstrap \
-            deploy/slos; do
-            echo "Validating $target..."
-            kubectl kustomize "$target" > /dev/null
-          done
+          python infra/scripts/ci_helpers.py extract-prom-rules
+          docker run --rm -v "${{ github.workspace }}/.out/prom-rules:/rules:ro" \
+            --entrypoint sh prom/prometheus:v3.16.0 \
+            -c 'promtool check rules /rules/*.yaml'
+
+      - name: Extract Alertmanager config & validate with amtool
+        run: |
+          python infra/scripts/ci_helpers.py extract-alertmanager
+          docker run --rm -v "${{ github.workspace }}/.out/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro" \
+            --entrypoint amtool prom/alertmanager:v0.27.0 \
+            check-config --enable-feature="utf8-strict-mode" /etc/alertmanager/alertmanager.yml
+
+  helm-validation:
+    name: Helm Lint, Template, Kubeconform & Kyverno
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: "v3.17.3"
+
+      - name: Install Kyverno CLI
+        uses: kyverno/action-install-cli@fcee92fca5c883169ef9927acf543e0b5fc58289 # v0.2.0
+        with:
+          release: v1.20.0
+
+      - name: Cache Helm charts (.tgz)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/charts
+          key: helm-charts-${{ hashFiles('Makefile', 'infra/scripts/deploy.sh') }}
+
+      - name: Pull missing pinned Helm charts (.tgz)
+        run: |
+          mkdir -p .cache/charts
+          [ -f .cache/charts/sealed-secrets-2.22.0.tgz ] || helm pull sealed-secrets --repo https://bitnami.github.io/sealed-secrets --version 2.22.0 -d .cache/charts
+          [ -f .cache/charts/cert-manager-v1.21.3.tgz ] || helm pull cert-manager --repo https://charts.jetstack.io --version v1.21.3 -d .cache/charts
+          [ -f .cache/charts/kyverno-3.10.0.tgz ] || helm pull kyverno --repo https://kyverno.github.io/kyverno/ --version 3.10.0 -d .cache/charts
+          [ -f .cache/charts/kube-prometheus-stack-94.4.1.tgz ] || helm pull kube-prometheus-stack --repo https://prometheus-community.github.io/helm-charts --version 94.4.1 -d .cache/charts
+          [ -f .cache/charts/thanos-17.3.1.tgz ] || helm pull thanos --repo https://charts.bitnami.com/bitnami --version 17.3.1 -d .cache/charts
+          [ -f .cache/charts/loki-7.7.0.tgz ] || helm pull loki --repo https://grafana.github.io/helm-charts --version 7.7.0 -d .cache/charts
+          [ -f .cache/charts/tempo-1.24.4.tgz ] || helm pull tempo --repo https://grafana.github.io/helm-charts --version 1.24.4 -d .cache/charts
+          [ -f .cache/charts/grafana-10.5.15.tgz ] || helm pull grafana --repo https://grafana.github.io/helm-charts --version 10.5.15 -d .cache/charts
+          [ -f .cache/charts/pyrra-1.16.1.tgz ] || helm pull pyrra --repo https://pyrra-dev.github.io/helm-charts --version 1.16.1 -d .cache/charts
+          [ -f .cache/charts/alertmanager-2.5.3.tgz ] || helm pull alertmanager --repo https://prometheus-community.github.io/helm-charts --version 2.5.3 -d .cache/charts
+          [ -f .cache/charts/robusta-0.53.0.tgz ] || helm pull robusta --repo https://robusta-charts.storage.googleapis.com --version 0.53.0 -d .cache/charts
+
+      - name: Lint, template, kubeconform & Kyverno-apply all 11 Helm charts
+        run: make validate-helm

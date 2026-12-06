@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel-collector-hub
+  namespace: monitoring
+  labels:
+    app: otel-collector-hub
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: otel-collector-hub
+  template:
+    metadata:
+      labels:
+        app: otel-collector-hub
+    spec:
+      serviceAccountName: otel-collector-hub
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: otel-collector
+          image: otel/opentelemetry-collector-contrib:0.166.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - "--config=/etc/otelcol/config.yaml"
+            - "--feature-gates=-exporter.prometheus.DisableResourceToTelemetryConversion"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: config
+              mountPath: /etc/otelcol
+            - name: certs
+              mountPath: /etc/otelcol/certs
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          ports:
+            - containerPort: 4317
+              name: otlp-grpc
+            - containerPort: 4318
+              name: otlp-http
+            - containerPort: 8889
+              name: metrics
+            - containerPort: 8888
+              name: telemetry
+          resources:
+            requests:
+              cpu: 100m
+              memory: 384Mi
+            limits:
+              memory: 1536Mi
+      volumes:
+        - name: config
+          configMap:
+            name: otel-collector-hub-config
+        - name: certs
+          secret:
+            secretName: hub-otel-gateway-tls
+        - name: tmp
+          emptyDir: {}
