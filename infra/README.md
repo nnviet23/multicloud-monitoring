@@ -8,10 +8,10 @@
 
 ## 1. Architecture & Deployment Strategy
 
-To minimize configuration drift and operational overhead on a 20 GB RAM workstation, platform components follow a **Hybrid GitOps Deployment Model**:
+To minimize configuration drift and operational overhead on a 20 GB RAM workstation, platform components follow a **Direct Hybrid Deployment Model**:
 
-* **Helm Charts:** Used for third-party infrastructure engines with complex CRDs, Admission Webhooks, and RBAC matrices (`cert-manager`, `Kyverno`, `SealedSecrets`, `Argo CD`, `Grafana`, `Loki`, `Tempo`, `Prometheus`, `Thanos`, `Pyrra`, `Robusta`).
-* **Kustomize Overlays:** Used for custom multi-cluster workloads split across the simulated WAN (`TeaStore`), load generation (`Locust`), lightweight lab object storage (`MinIO`), custom OTel Collector pipelines, and declarative glue resources (`ClusterIssuer`, `ClusterPolicy`, `ServiceLevelObjective`, `ApplicationSet`).
+* **Helm Charts:** Used for third-party infrastructure engines with complex CRDs, Admission Webhooks, and RBAC matrices (`cert-manager`, `SealedSecrets`, `Grafana`, `Loki`, `Tempo`, `Prometheus`, `Thanos`, `Pyrra`, `Alertmanager`, `Robusta`; `Kyverno` is cached and validated offline via `kyverno-cli`).
+* **Kustomize Overlays:** Used for custom multi-cluster workloads split across the simulated WAN (`TeaStore`), load generation (`Locust`), lightweight lab object storage (`MinIO`), custom OTel Collector pipelines, and declarative glue resources (`ClusterIssuer`, `ClusterPolicy`, `ServiceLevelObjective`).
 
 ---
 
@@ -70,12 +70,9 @@ To minimize configuration drift and operational overhead on a 20 GB RAM workstat
 | **Kyverno CLI** | `v1.20.0` | `ghcr.io/kyverno/kyverno-cli:v1.20.0` | CI / Local | Offline `kyverno apply` / `kyverno test` validation against CEL policies |
 | **Bitnami Sealed Secrets** | `v0.24.5` | `bitnami/sealed-secrets-controller:v0.24.5` | Helm | Asymmetric encryption for GitOps-safe Kubernetes Secrets |
 
-### CI/CD & GitOps
+### CI/CD & Declarative Tooling
 | Component | Pinned Version | Artifact / Image Identifier | Deployment | Role & Notes |
 |---|---|---|---|---|
-| **Argo CD** | `v3.6.2` | `quay.io/argoproj/argocd:v3.6.2` | Helm | Centralized Hub-Spoke GitOps continuous delivery engine |
-| **Redis (Argo CD)** | `7.2.7-alpine` | `redis:7.2.7-alpine` | Helm (Argo CD) | Internal state caching for Argo CD repo-server & controller |
-| **Argo Workflows** | `v4.1.6` | `quay.io/argoproj/{workflow-controller,argocli}:v4.1.6` | Helm | Kubernetes-native workflow automation on Hub |
 | **Kustomize** | `v5.3.0` | `registry.k8s.io/kustomize/kustomize:v5.3.0` | Host / CI | Declarative manifest overlays and patch composition |
 
 ### Benchmark & Chaos Engineering
@@ -127,11 +124,11 @@ All cluster provisioning, WAN emulation, mTLS certificate distribution, and imag
 
 ### Standard Provisioning
 ```bash
-make setup         # Pre-pull pinned images, cache 13 Helm charts, download OTel SemConv
+make setup         # Pre-pull pinned images, cache 11 Helm charts, download OTel SemConv
 make infra         # Create 3 k3d clusters, sync CoreDNS hosts, apply tc/netem WAN, preload images
-make deploy-gitops # Bootstrap Argo CD, register Spokes, apply Root App, wait & sync mTLS certs
+make deploy        # Run direct Helm + Kustomize deployment across Hub & Spokes (includes sync-certs)
 make seal-secrets  # Decrypt .env.enc in-memory (SOPS+age) and seal cluster Secrets
-make status        # Verify cluster nodes and tc/netem WAN parameters
+make status        # Verify cluster nodes, pods, services, and tc/netem WAN parameters
 make validate      # Run YAML lint, secret checks, Kustomize/Helm Kyverno, OTel & Trivy gates
 ```
 

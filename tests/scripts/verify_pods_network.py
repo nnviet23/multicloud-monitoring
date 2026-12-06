@@ -40,7 +40,6 @@ TARGETS: list[WorkloadTarget] = [
     WorkloadTarget("k3d-hub-k3d", "cert-manager", "cert-manager", "cert-manager", 9402, None, "app.kubernetes.io/name=cert-manager"),
     WorkloadTarget("k3d-hub-k3d", "cert-manager", "cert-manager-cainjector", "cert-manager-cainjector", 9402, None, "app.kubernetes.io/name=cainjector"),
     WorkloadTarget("k3d-hub-k3d", "cert-manager", "cert-manager-webhook", "cert-manager-webhook", 443, None, "app.kubernetes.io/name=webhook"),
-    WorkloadTarget("k3d-hub-k3d", "argocd", "argocd-server", "argocd-server", 443, None),
     # AWS Spoke (k3d-aws-k3d)
     WorkloadTarget("k3d-aws-k3d", "teastore", "teastore-registry", "teastore-registry", 8080, "/tools.descartes.teastore.registry/rest/ready/isready"),
     WorkloadTarget("k3d-aws-k3d", "teastore", "teastore-auth", "teastore-auth", 8080, "/tools.descartes.teastore.auth/rest/ready/isready"),

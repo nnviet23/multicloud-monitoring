@@ -1,0 +1,59 @@
+name: Local Cluster Deploy
+
+on:
+  push:
+    branches: ["main", "feat/architecture-v2-gitops"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy-local-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Local k3d Clusters
+    runs-on: self-hosted
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Python virtual environment (.venv)
+        id: cache-venv
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+
+      - name: Bootstrap Python virtual environment
+        if: steps.cache-venv.outputs.cache-hit != 'true'
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install -r requirements.txt
+
+      - name: Cache Helm charts (.cache/charts)
+        id: cache-charts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/charts
+          key: helm-charts-${{ hashFiles('Makefile', 'infra/scripts/deploy.sh') }}
+
+      - name: Pull cached Helm charts
+        if: steps.cache-charts.outputs.cache-hit != 'true'
+        run: make cache-charts
+
+      - name: Verify kubeconfig and local k3d clusters
+        run: |
+          k3d cluster list
+          kubectl --context k3d-hub-k3d get nodes
+          kubectl --context k3d-aws-k3d get nodes
+          kubectl --context k3d-azure-k3d get nodes
+
+      - name: Deploy to local k3d clusters
+        run: make deploy

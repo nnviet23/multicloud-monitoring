@@ -76,45 +76,30 @@ def test_cli_pinned_images_match_readme() -> None:
     assert not missing, f"Images in infra/cli.py PINNED_IMAGES not found in infra/README.md: {missing}"
 
 
-def test_helm_chart_versions_aligned_across_bootstrap_makefile_and_ci() -> None:
-    """Assert all 13 Helm chart versions & repo URLs match 100% across bootstrap, Makefile, and ci.yml."""
-    hub_apps = [
-        d
-        for d in yaml.safe_load_all((ROOT / "deploy/bootstrap/apps/applications-hub-helm.yaml").read_text(encoding="utf-8"))
-        if d
-    ]
-    expected_charts: dict[str, tuple[str, str]] = {}
-    for app in hub_apps:
-        for src in app.get("spec", {}).get("sources", []):
-            if "chart" in src and src["chart"] != "argo-workflows":
-                expected_charts[src["chart"]] = (src["repoURL"], str(src["targetRevision"]))
-
-    assert len(expected_charts) == 11, f"Expected 11 Helm charts, found {len(expected_charts)}: {sorted(expected_charts)}"
-
-    # Also check Spoke applications match Hub chart versions
-    spoke_apps = [
-        d
-        for d in yaml.safe_load_all((ROOT / "deploy/bootstrap/apps/applications-spokes-sequential.yaml").read_text(encoding="utf-8"))
-        if d
-    ]
-    for app in spoke_apps:
-        for src in app.get("spec", {}).get("sources", []):
-            if "chart" in src:
-                chart = src["chart"]
-                assert (src["repoURL"], str(src["targetRevision"])) == expected_charts[chart], (
-                    f"Spoke app {app['metadata']['name']} chart {chart} drifted"
-                )
-
+def test_helm_chart_versions_aligned_across_deploy_makefile_and_ci() -> None:
+    """Assert all 11 Helm chart versions & repo URLs match 100% across Makefile, ci.yml, and deploy.sh."""
     pull_re = re.compile(r"(?:helm|\$\(HELM_RUN\)) pull ([a-z0-9-]+) --repo (https://\S+) --version (\S+) -d \.cache/charts")
-    for source_path in (ROOT / "Makefile", ROOT / ".github/workflows/ci.yml"):
-        text = source_path.read_text(encoding="utf-8")
-        found = {chart: (repo, ver) for chart, repo, ver in pull_re.findall(text)}
-        assert found == expected_charts, f"Helm pull matrix drift in {source_path.relative_to(ROOT)}: {found} != {expected_charts}"
-
-    # Verify Makefile validate-helm tgz filenames also match expected_charts
     makefile_text = (ROOT / "Makefile").read_text(encoding="utf-8")
-    for chart, (_, ver) in expected_charts.items():
+    ci_text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+
+    makefile_charts = {chart: (repo, ver) for chart, repo, ver in pull_re.findall(makefile_text)}
+    ci_charts = {chart: (repo, ver) for chart, repo, ver in pull_re.findall(ci_text)}
+
+    assert len(makefile_charts) == 11, f"Expected 11 Helm charts in Makefile, found {len(makefile_charts)}: {sorted(makefile_charts)}"
+    assert ci_charts == makefile_charts, f"Helm pull matrix drift in .github/workflows/ci.yml: {ci_charts} != {makefile_charts}"
+
+    # Verify Makefile validate-helm tgz filenames match cache-charts
+    for chart, (_, ver) in makefile_charts.items():
         assert f"{chart}-{ver}.tgz" in makefile_text, f"Makefile validate-helm missing {chart}-{ver}.tgz"
+
+    # Verify deploy.sh installs the 10 live charts (kyverno is offline-validated only per ADR-0002)
+    deploy_sh = (ROOT / "infra/scripts/deploy.sh").read_text(encoding="utf-8")
+    for chart, (_, ver) in makefile_charts.items():
+        tgz = f"{chart}-{ver}.tgz"
+        if chart == "kyverno":
+            assert tgz not in deploy_sh, "kyverno must remain omitted from live deploy.sh"
+        else:
+            assert tgz in deploy_sh, f"deploy.sh missing {tgz}"
 
 
 def test_deploy_images_and_chaos_tc_image_pinned_in_readme() -> None:

@@ -69,16 +69,16 @@
 ### Kiểm tra:
 1. Kiểm tra trạng thái OTel Edge Collector trên Spoke:
    ```bash
-   kubectl --context k3d-aws-k3d get pods -l app=otel-collector -n monitoring
-   kubectl --context k3d-azure-k3d get pods -l app=otel-collector -n monitoring
+   kubectl --context k3d-aws-k3d get pods -l app=otel-collector-spoke -n monitoring
+   kubectl --context k3d-azure-k3d get pods -l app=otel-collector-spoke -n monitoring
    ```
 2. Kiểm tra kết nối mạng giữa Spoke và Hub Gateway:
    ```bash
-   docker exec -it k3d-aws-k3d-server-0 ping -c 3 172.28.0.2
+   docker exec -it k3d-aws-k3d-server-0 ping -c 3 k3d-hub-k3d-serverlb
    ```
 3. Kiểm tra log của Hub Gateway xem có từ chối kết nối mTLS không:
    ```bash
-   kubectl --context k3d-hub-k3d logs -l app=otel-gateway -n monitoring --tail=100 | grep -i "tls"
+   kubectl --context k3d-hub-k3d logs -l app=otel-collector-hub -n monitoring --tail=100 | grep -i "tls"
    ```
 
 ### Làm gì:
@@ -193,10 +193,11 @@
    ```
 
 ### Làm gì:
-- Đồng bộ lại mật khẩu MinIO từ `.env`:
+- Đồng bộ lại mật khẩu MinIO từ `.env.enc` và triển khai lại Secret:
   ```bash
-  make sync-secrets
-  kubectl --context k3d-hub-k3d rollout restart statefulset/prometheus-server -n monitoring
+  make seal-secrets
+  kubectl --context k3d-hub-k3d apply -k deploy/clusters/hub
+  kubectl --context k3d-hub-k3d rollout restart statefulset/prometheus-kube-prometheus-stack-prometheus -n monitoring
   ```
 
 ---
@@ -217,9 +218,9 @@
    ```
 
 ### Làm gì:
-- Sinh mới và đồng bộ lại chứng chỉ in-cluster qua `cert-manager`:
+- Đồng bộ lại chứng chỉ in-cluster từ `cert-manager` trên Hub sang 2 Spoke:
   ```bash
-  python -m infra.cli certs
+  make sync-certs
   ```
 
 ---
@@ -238,8 +239,6 @@ k3d cluster start azure-k3d
 python -m infra.cli wan --latency 10ms --jitter 2ms --loss 0.1%
 
 # Bước 3: Kiểm tra sức khỏe toàn bộ Pods trên 3 cụm
-make verify
-
-# Bước 4: Khởi động lại động cơ suy luận AI (nếu chạy dưới dạng host daemon)
-nohup python3 ai-engine/inference/detector.py > /tmp/ai_detector.log 2>&1 &
+make status
+python tests/scripts/verify_pods_network.py
 ```

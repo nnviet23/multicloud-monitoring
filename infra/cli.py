@@ -2,7 +2,7 @@
 """Multi-Cloud Monitoring Platform Infrastructure CLI.
 
 Native, cross-platform CLI tool managing k3d multi-cluster lifecycle,
-WAN emulation, PKI certificates, DNS synchronization, and Argo CD GitOps registration.
+WAN emulation, PKI certificates, SealedSecrets sealing, and DNS synchronization.
 """
 
 from __future__ import annotations
@@ -20,8 +20,6 @@ import typer
 import yaml
 from rich.console import Console
 from rich.table import Table
-
-from infra.scripts.register_argocd_spokes import register_spokes_in_argocd
 
 app = typer.Typer(
     name="platform-cli",
@@ -51,7 +49,6 @@ CLUSTER_CONFIGS = {
             "8080:8080@loadbalancer",
             "30080:30080@server:0",
             "8089:8089@loadbalancer",
-            "31112:31112@loadbalancer",
         ]
     },
     "azure-k3d": {
@@ -492,6 +489,8 @@ def seal_secrets_cmd(
 @app.command("sync-certs")
 def sync_certs_cmd(
     hub_context: Annotated[str, typer.Option("--hub-context", help="Hub kubectl context")] = "k3d-hub-k3d",
+    aws_context: Annotated[str, typer.Option("--aws-context", help="AWS Spoke kubectl context")] = os.getenv("AWS_CTX", "k3d-aws-k3d"),
+    azure_context: Annotated[str, typer.Option("--azure-context", help="Azure Spoke kubectl context")] = os.getenv("AZURE_CTX", "k3d-azure-k3d"),
     namespace: Annotated[str, typer.Option("--namespace", help="Namespace containing mTLS TLS secrets")] = "monitoring",
     timeout: Annotated[int, typer.Option("--timeout", help="Seconds to wait for cert-manager Certificates")] = 300,
 ) -> None:
@@ -502,8 +501,8 @@ def sync_certs_cmd(
         "azure-spoke-collector-tls",
     ]
     spoke_targets = [
-        ("aws-spoke-collector-tls", "k3d-aws-k3d"),
-        ("azure-spoke-collector-tls", "k3d-azure-k3d"),
+        ("aws-spoke-collector-tls", aws_context),
+        ("azure-spoke-collector-tls", azure_context),
     ]
 
     deadline = time.monotonic() + timeout
@@ -700,25 +699,6 @@ def preload_images_cmd(
             raise typer.Exit(code=1)
 
     console.print("[bold green]Image preload process completed.[/bold green]")
-
-
-@app.command("register-spokes")
-def register_spokes_cmd(
-    hub_context: Annotated[str, typer.Option("--hub-context", help="Hub kubectl context")] = "k3d-hub-k3d",
-    argocd_namespace: Annotated[str, typer.Option("--argocd-namespace", help="Argo CD namespace")] = "argocd",
-    dry_run: Annotated[bool, typer.Option("--dry-run", help="Dry run mode without cluster modification")] = False,
-) -> None:
-    """Register Spoke clusters in Argo CD running on Hub cluster."""
-    console.print("[bold cyan]>>> Registering Spoke clusters into Argo CD on Hub...[/bold cyan]")
-    ok = register_spokes_in_argocd(
-        hub_context=hub_context,
-        argocd_namespace=argocd_namespace,
-        dry_run=dry_run,
-    )
-    if ok or dry_run:
-        console.print("[bold green]Argo CD Spoke registration finished successfully.[/bold green]")
-    else:
-        console.print("[yellow][WARN] Some spokes were not reachable or failed registration.[/yellow]")
 
 
 @app.command("status")

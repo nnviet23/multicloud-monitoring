@@ -44,7 +44,18 @@ wait_for_secret() {
 
 echo "======================================================================"
 echo " Direct Multi-Cloud Platform Deployment (No Argo CD)"
+echo " Note: Live Kyverno admission controllers are intentionally omitted"
+echo "       to preserve the 20 GB RAM workstation budget; Kyverno CEL"
+echo "       policies remain enforced offline via 'make validate'."
 echo "======================================================================"
+
+echo "--> Checking cluster reachability (${HUB_CTX}, ${AWS_CTX}, ${AZURE_CTX})..."
+for ctx in "${HUB_CTX}" "${AWS_CTX}" "${AZURE_CTX}"; do
+  if ! kubectl --context "${ctx}" get nodes >/dev/null 2>&1; then
+    echo "[ERROR] Cluster context '${ctx}' is unreachable. Run 'make infra' first." >&2
+    exit 1
+  fi
+done
 
 for chart in \
   cert-manager-v1.21.3.tgz \
@@ -88,7 +99,7 @@ echo "--> Applying PKI Root CA and mTLS Certificates..."
 kubectl --context "${HUB_CTX}" apply -k "${REPO_ROOT}/deploy/platform/security/pki"
 
 echo "--> Waiting for cert-manager Certificates and syncing Spoke mTLS Secrets..."
-"${PYTHON_BIN}" -m infra.cli sync-certs --hub-context "${HUB_CTX}"
+"${PYTHON_BIN}" -m infra.cli sync-certs --hub-context "${HUB_CTX}" --aws-context "${AWS_CTX}" --azure-context "${AZURE_CTX}"
 
 echo "--> Applying Hub SealedSecrets..."
 kubectl --context "${HUB_CTX}" apply -k "${REPO_ROOT}/deploy/clusters/hub"
@@ -234,8 +245,19 @@ kubectl --context "${AZURE_CTX}" apply -k "${REPO_ROOT}/deploy/clusters/azure"
 
 if ! wait_for_secret "${AZURE_CTX}" "teastore" "teastore-mysql-secret" 30 || \
    ! wait_for_secret "${AZURE_CTX}" "monitoring" "teastore-mysql-secret" 30; then
-  echo "[ERROR] Azure SealedSecrets (teastore-mysql-secret) did not decrypt on ${AZURE_CTX}" >&2
-  exit 1
+  if [ -f "${REPO_ROOT}/.env.enc" ] && command -v sops >/dev/null 2>&1 && command -v kubeseal >/dev/null 2>&1; then
+    echo "--> Azure SealedSecrets did not decrypt with existing ciphertext; re-sealing and re-applying..."
+    "${PYTHON_BIN}" -m infra.cli seal-secrets --env-file "${REPO_ROOT}/.env.enc"
+    kubectl --context "${AZURE_CTX}" apply -k "${REPO_ROOT}/deploy/clusters/azure"
+    if ! wait_for_secret "${AZURE_CTX}" "teastore" "teastore-mysql-secret" 30 || \
+       ! wait_for_secret "${AZURE_CTX}" "monitoring" "teastore-mysql-secret" 30; then
+      echo "[ERROR] Azure SealedSecrets (teastore-mysql-secret) did not decrypt on ${AZURE_CTX} after re-sealing." >&2
+      exit 1
+    fi
+  else
+    echo "[ERROR] Azure SealedSecrets (teastore-mysql-secret) did not decrypt on ${AZURE_CTX}" >&2
+    exit 1
+  fi
 fi
 
 kubectl --context "${AWS_CTX}" -n monitoring rollout status deployment/otel-collector-spoke --timeout=180s

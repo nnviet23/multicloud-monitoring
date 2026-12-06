@@ -54,9 +54,9 @@ for img in "${ALL_PROJECT_IMAGES[@]}"; do
 done
 
 echo "--> Removing k3d internal helper images..."
-K3D_IMAGES=$(docker images "rancher/k3*" -q)
-if [ -n "$K3D_IMAGES" ]; then
-  docker rmi -f $K3D_IMAGES 2>/dev/null || true
+mapfile -t K3D_IMAGES < <(docker images "rancher/k3*" -q)
+if [ "${#K3D_IMAGES[@]}" -gt 0 ]; then
+  docker rmi -f "${K3D_IMAGES[@]}" 2>/dev/null || true
 fi
 
 echo "--> Pruning dangling Docker images..."

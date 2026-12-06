@@ -42,12 +42,12 @@ The platform follows a **Hub-Spoke** model across three local `k3d` Kubernetes c
 | **Hub OTel Gateway** | `hub-k3d` (Central) | `otel/opentelemetry-collector-contrib:0.166.0` | OTTL normalization, service graph aggregation, tail-based sampling ([ADR-0007](decisions/ADR-0007-why-opentelemetry-and-hub-spoke-pipeline.md)) |
 | **Thanos Suite** | `hub-k3d` (Central) | `quay.io/thanos/thanos:v0.42.0` (Receive, Query, Store, Compact, Ruler) | Hot TSDB ingestion, global query federation, and alerting ([ADR-0008](decisions/ADR-0008-why-thanos-loki-tempo.md)) |
 | **Grafana Loki** | `hub-k3d` (Central) | `grafana/loki:v3.7.11` | Distributed log aggregation and indexing ([ADR-0008](decisions/ADR-0008-why-thanos-loki-tempo.md)) |
-| **Grafana Tempo** | `hub-k3d` (Central) | `grafana/tempo:3.1.1` | High-volume distributed trace storage ([ADR-0008](decisions/ADR-0008-why-thanos-loki-tempo.md)) |
+| **Grafana Tempo** | `hub-k3d` (Central) | `grafana/tempo:2.7.2` | High-volume distributed trace storage ([ADR-0008](decisions/ADR-0008-why-thanos-loki-tempo.md)) |
 | **MinIO S3** | `hub-k3d` (Central) | `cgr.dev/chainguard/minio@sha256:379194...` | Cold object storage tier for Metrics, Logs, and Traces ([ADR-0009](decisions/ADR-0009-why-minio-object-storage.md)) |
 | **Grafana + Sidecar** | `hub-k3d` (Central) | `grafana/grafana:13.3.2` | SRE dashboards (USE/RED, Dual Y-Axis) ([ADR-0008](decisions/ADR-0008-why-thanos-loki-tempo.md)) |
 | **Pyrra (SLO-as-Code)** | `hub-k3d` (Central) | `ghcr.io/pyrra-dev/pyrra:v0.10.2` | Multi-window multi-burn-rate PromQL SLO alerting ([ADR-0006](decisions/ADR-0006-why-pyrra-and-robusta.md)) |
 | **Robusta Runner** | `hub-k3d` (Central) | `robustadev/robusta-runner:0.53.0` | 4W alert enrichment and automated remediation ([ADR-0006](decisions/ADR-0006-why-pyrra-and-robusta.md)) |
-| **AI Anomaly Engine V3** | Host / Container | PyTorch 2.1+, Scikit-Learn | Deep Ensemble (GRU + TCN + Isolation Forest), Tempo Trace RCA, Exporter `:9108` ([ADR-0013](decisions/ADR-0013-why-ai-anomaly-detection-and-rca.md)) |
+| **AI Anomaly Engine** | *Archived* | `archive/ai-engine` branch | Deferred / archived per ([ADR-0013](decisions/ADR-0013-why-ai-anomaly-detection-and-rca.md)) |
 
 ---
 
@@ -100,14 +100,6 @@ flowchart TD
         THANOS_RULER --> ALERTMGR
         ROBUSTA --> TELEGRAM["Telegram Alert Sink"]
     end
-
-    subgraph AIOpsEcosystem["AI Anomaly Detection Engine V3"]
-        AI_ENGINE["AI Anomaly Detection Engine V3<br/>• PromQL Features (15s poller)<br/>• GRU + TCN + Isolation Forest<br/>• Tempo Trace RCA (T_WAN, T_self, T_DB)"]
-        AI_ENGINE <-->|PromQL Query| THANOS_QUERY
-        AI_ENGINE <-->|Trace RCA| TEMPO
-        AI_ENGINE -->|Metrics Exporter :9108| THANOS_RCV
-        AI_ENGINE -->|Direct Alerts (Cooldown 60s)| TELEGRAM
-    end
 ```
 
 ---
@@ -115,19 +107,19 @@ flowchart TD
 ## 4. Security & Operational Principles
 
 1. **Native mTLS 1.3 Across Cluster Boundaries ([ADR-0003](decisions/ADR-0003-why-mtls-zero-trust-pki.md)):** OTLP traffic over the simulated WAN is encrypted with mutual x509 certificates without L7 reverse proxies, saving 150–300 MB RAM on the Hub.
-2. **Centralized Secret Management ([ADR-0003](decisions/ADR-0003-why-mtls-zero-trust-pki.md)):** Secrets are managed outside Git via `.env` and `kustomize secretGenerator`, with least-privilege S3 credentials.
+2. **Centralized Secret Management ([ADR-0003](decisions/ADR-0003-why-mtls-zero-trust-pki.md)):** Secrets are encrypted at rest in `.env.enc` (`SOPS + age`), decrypted in RAM by `make seal-secrets`, and committed as cluster-scoped Bitnami `SealedSecret` manifests.
 3. **Single Responsibility Principle (SRP) Manifests ([ADR-0005](decisions/ADR-0005-why-folder-over-branch-and-kustomize.md)):** One Kubernetes resource per file, prefixed by load order (`00-namespace.yaml` through `05-service.yaml`).
 4. **Strict Version Pinning ([ADR-0002](decisions/ADR-0002-why-kyverno.md)):** Floating tags (`latest`, `master`) are forbidden; all versions are pinned in `infra/README.md`.
 5. **Edge Noise Filtering & Central Tail Sampling ([ADR-0007](decisions/ADR-0007-why-opentelemetry-and-hub-spoke-pipeline.md)):** Spoke collectors drop health probes (`/healthz`, `/readyz`) before WAN egress; Hub Gateway retains 100% of error and high-latency (>1500ms) traces.
 
 ---
 
-## 5. Workstation Resource Budget (8–10 GB RAM)
+## 5. Workstation Resource Budget (20 GB RAM Host)
 
-| Cluster / Component | Key Processes | Estimated RAM |
+| Cluster / Component | Key Processes | Requested / Limit RAM |
 | :--- | :--- | :---: |
-| **`hub-k3d`** | K3s control plane, OTel Gateway, Thanos, Loki, Tempo, MinIO, Grafana, Pyrra, Alertmanager, Robusta | **~4.2 – 5.2 GB** |
-| **`aws-k3d`** | K3s control plane, TeaStore 5 compute services + Java Agent, Spoke OTel Collector | **~2.2 – 2.8 GB** |
-| **`azure-k3d`** | K3s control plane, TeaStore Persistence + Java Agent, TeaStore DB (`teastore-db:1.4.1`), Spoke OTel Collector | **~1.3 – 1.7 GB** |
-| **Host Components** | Locust load generator, AI Anomaly Engine V3 | **~0.8 – 1.2 GB** |
-| **TOTAL** | **Full Multi-Cloud Observability & Closed-Loop AIOps Platform** | **~8.5 – 9.8 GB** |
+| **`hub-k3d`** | K3s control plane, cert-manager, SealedSecrets, OTel Gateway, Prometheus, Thanos, Loki, Tempo, MinIO, Grafana, Pyrra, Alertmanager, Robusta | **~3.6 GiB / ~8.1 GiB** |
+| **`aws-k3d`** | K3s control plane, TeaStore 5 compute services + Java Agent, Spoke OTel Collector | **~1.8 GiB / ~3.0 GiB** |
+| **`azure-k3d`** | K3s control plane, TeaStore Persistence + Java Agent, TeaStore DB (`teastore-db:1.4.1`), SealedSecrets, Spoke OTel Collector | **~0.75 GiB / ~1.75 GiB** |
+| **Host Components** | Locust load generator (when active) | **~0.2 – 0.4 GiB** |
+| **TOTAL** | **Full Multi-Cloud Observability & Alerting Platform** | **~6.2 GiB Req / ~12.8 GiB Lim** |

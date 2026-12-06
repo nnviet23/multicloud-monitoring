@@ -16,11 +16,13 @@ spec:
     - Ingress
     - Egress
   ingress:
-    # 1. Allow internal microservice HTTP traffic (8080) and external ingress/loadgen
+    # 1. Allow intra-namespace HTTP traffic (8080) and WAN / k3d NodePort ingress (172.28.0.0/16, 10.42.0.0/16)
     - from:
-        - namespaceSelector: {}
+        - podSelector: {}
         - ipBlock:
-            cidr: 0.0.0.0/0
+            cidr: 172.28.0.0/16
+        - ipBlock:
+            cidr: 10.42.0.0/16
       ports:
         - protocol: TCP
           port: 8080
@@ -78,9 +80,8 @@ spec:
       ports:
         - protocol: TCP
           port: 4317
-    # 5. Cross-cluster Spoke-to-Spoke WAN communication (Registry 30080/31112, Persistence 31111)
+    # 5. Cross-cluster Spoke-to-Spoke WAN communication (Registry 30080, Persistence 31111)
     - to:
-        - namespaceSelector: {}
         - ipBlock:
             cidr: 172.28.0.0/16
       ports:
@@ -88,5 +89,3 @@ spec:
           port: 30080
         - protocol: TCP
           port: 31111
-        - protocol: TCP
-          port: 31112

@@ -268,7 +268,7 @@ def main():
                                          str(args.interval), "--summary-out", str(output / "detector.json")],
                                         cwd=ROOT, env=env, stdout=detector_log, stderr=subprocess.STDOUT)
             children.append(detector)
-            # Wait for actual inference, excluding Python imports and port-forward startup.
+            # Wait for actual inference, excluding Python imports and detector startup.
             deadline = time.monotonic() + 90
             while "Sample #" not in (output / "detector.log").read_text():
                 if detector.poll() is not None or time.monotonic() > deadline:
