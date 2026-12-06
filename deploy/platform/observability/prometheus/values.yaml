@@ -29,10 +29,10 @@ prometheusOperator:
     resources:
       requests:
         cpu: 10m
-        memory: 32Mi
+        memory: 64Mi
       limits:
         cpu: 100m
-        memory: 64Mi
+        memory: 128Mi
   resources:
     requests:
       cpu: 50m
@@ -123,12 +123,12 @@ prometheus:
     # Disable local compaction when Thanos Sidecar uploads 2h blocks to MinIO
     disableCompaction: true
     retention: 24h
-    retentionSize: 5GB
+    retentionSize: 2GB
+    walCompression: true
     enableRemoteWriteReceiver: true
 
     externalLabels:
       cluster: hub-k3d
-      k8s_cluster_name: hub-k3d
 
     # Forward alerts to standalone Alertmanager release
     additionalAlertManagerConfigs:
@@ -144,14 +144,14 @@ prometheus:
       seccompProfile:
         type: RuntimeDefault
 
-    # Minimal resource requests for 20 GB RAM workstation
+    # Tuned for 20 GB RAM workstation with headroom against Locust TSDB bursts
     resources:
       requests:
-        cpu: 150m
-        memory: 384Mi
+        cpu: 200m
+        memory: 512Mi
       limits:
-        cpu: 500m
-        memory: 1Gi
+        cpu: 1000m
+        memory: 2Gi
 
     # Thanos Sidecar for long-term S3 archival & Querier federation
     thanos:
@@ -163,10 +163,10 @@ prometheus:
       resources:
         requests:
           cpu: 50m
-          memory: 128Mi
+          memory: 192Mi
         limits:
-          cpu: 200m
-          memory: 256Mi
+          cpu: 300m
+          memory: 512Mi
 
     containers:
       - name: prometheus

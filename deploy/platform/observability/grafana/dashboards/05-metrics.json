@@ -69,7 +69,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "avg(k8s_node_cpu_utilization{k8s_cluster_name=~\"$cluster\"})",
+          "expr": "avg(k8s_node_cpu_usage{k8s_cluster_name=~\"$cluster\"})",
           "instant": true
         }
       ]
@@ -305,8 +305,8 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "1 - avg by (k8s_cluster_name, k8s_node_name) (rate(system_cpu_time_seconds_total{k8s_cluster_name=~\"$cluster\", state=\"idle\"}[$__rate_interval]))",
-              "legendFormat": "{{k8s_cluster_name}}/{{k8s_node_name}}"
+              "expr": "1 - avg by (k8s_cluster_name, host_name) (rate(system_cpu_time_seconds_total{k8s_cluster_name=~\"$cluster\", state=\"idle\"}[$__rate_interval]))",
+              "legendFormat": "{{k8s_cluster_name}}/{{host_name}}"
             }
           ]
         },
@@ -584,7 +584,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "avg by (k8s_cluster_name, k8s_node_name) (k8s_node_cpu_utilization{k8s_cluster_name=~\"$cluster\", k8s_node_name=~\"$node\"})",
+              "expr": "avg by (k8s_cluster_name, k8s_node_name) (k8s_node_cpu_usage{k8s_cluster_name=~\"$cluster\", k8s_node_name=~\"$node\"})",
               "legendFormat": "{{k8s_cluster_name}}/{{k8s_node_name}}"
             }
           ]
@@ -690,7 +690,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum by (k8s_cluster_name, k8s_namespace_name, k8s_pod_name) (k8s_pod_cpu_utilization{k8s_cluster_name=~\"$cluster\"})",
+              "expr": "sum by (k8s_cluster_name, k8s_namespace_name, k8s_pod_name) (k8s_pod_cpu_usage{k8s_cluster_name=~\"$cluster\"})",
               "legendFormat": "{{k8s_cluster_name}}/{{k8s_namespace_name}}/{{k8s_pod_name}}"
             }
           ]
@@ -1193,10 +1193,10 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "definition": "label_values(k8s_node_cpu_utilization{k8s_cluster_name=~\"$cluster\"}, k8s_node_name)",
+        "definition": "label_values(k8s_node_cpu_usage{k8s_cluster_name=~\"$cluster\"}, k8s_node_name)",
         "query": {
           "qryType": 1,
-          "query": "label_values(k8s_node_cpu_utilization{k8s_cluster_name=~\"$cluster\"}, k8s_node_name)",
+          "query": "label_values(k8s_node_cpu_usage{k8s_cluster_name=~\"$cluster\"}, k8s_node_name)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 2,

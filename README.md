@@ -3,43 +3,43 @@
 > End-to-end multi-cluster observability, zero-trust policy enforcement, and declarative GitOps platform simulating AWS and Azure spokes connected to a central Hub on local `k3d` clusters within a **20 GB RAM** workstation budget.
 
 **Cluster, Infrastructure & Delivery**  
-![Kubernetes](https://img.shields.io/badge/k3s-v1.37.2--k3s1-326CE5?logo=kubernetes&logoColor=white)
-![k3d](https://img.shields.io/badge/k3d-v5.6.0-326CE5?logo=kubernetes&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker_Bridge-172.28.0.0%2F16-2496ED?logo=docker&logoColor=white)
+[![Kubernetes](https://img.shields.io/badge/k3s-v1.37.2--k3s1-326CE5?logo=kubernetes&logoColor=white)](https://github.com/k3s-io/k3s)
+[![k3d](https://img.shields.io/badge/k3d-v5.6.0-326CE5?logo=kubernetes&logoColor=white)](https://github.com/k3d-io/k3d)
+[![Docker](https://img.shields.io/badge/v4.95.0%2F16-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/desktop/release-notes/)
 ![Python](https://img.shields.io/badge/Python_CLI-3.12%2B-3776AB?logo=python&logoColor=white)
 ![Netshoot](https://img.shields.io/badge/netshoot_tc%2Fnetem-v0.13-4B5563)
-![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-Self--Hosted_Deploy-2088FF?logo=githubactions&logoColor=white)
+[![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-Self--Hosted_Deploy-2088FF?logo=githubactions&logoColor=white)](https://docs.github.com/en/actions/concepts/runners/self-hosted-runners)
 
 **Security, PKI & Policy-as-Code**  
-![cert-manager](https://img.shields.io/badge/cert--manager-v1.21.3-326CE5?logo=kubernetes&logoColor=white)
-![Sealed Secrets](https://img.shields.io/badge/Sealed_Secrets-v0.24.5-326CE5?logo=kubernetes&logoColor=white)
+[![cert-manager](https://img.shields.io/badge/cert--manager-v1.21.3-326CE5?logo=kubernetes&logoColor=white)](https://github.com/cert-manager/cert-manager)
+[![Sealed Secrets](https://img.shields.io/badge/Sealed_Secrets-v0.41.2-326CE5?logo=kubernetes&logoColor=white)](https://github.com/bitnami/sealed-secrets)
 ![SOPS](https://img.shields.io/badge/SOPS_%2B_age-In--Memory_Decrypt-1F2937)
-![Kyverno](https://img.shields.io/badge/Kyverno-v1.20.0-4F46E5)
+[![Kyverno](https://img.shields.io/badge/Kyverno-v1.20.0-4F46E5)](https://github.com/kyverno/kyverno)
 ![NetworkPolicy](https://img.shields.io/badge/NetworkPolicy-Zero--Trust_Default--Deny-059669)
 
 **Storage & Telemetry Pipeline**  
-![MinIO](https://img.shields.io/badge/MinIO-Chainguard_Distroless-C72E49?logo=minio&logoColor=white)
-![OpenTelemetry Collector](https://img.shields.io/badge/OTel_Collector-0.166.0-F5A800?logo=opentelemetry&logoColor=white)
-![OpenTelemetry Java Agent](https://img.shields.io/badge/OTel_Java_Agent-2.34.0-F5A800?logo=opentelemetry&logoColor=white)
+[![MinIO](https://img.shields.io/badge/MinIO-Chainguard_Distroless-C72E49?logo=minio&logoColor=white)](https://images.chainguard.dev/directory/image/minio/versions)
+[![OpenTelemetry Collector](https://img.shields.io/badge/OTel_Collector-0.166.0-F5A800?logo=opentelemetry&logoColor=white)](https://github.com/open-telemetry/opentelemetry-collector-contrib)
+[![OpenTelemetry Java Agent](https://img.shields.io/badge/OTel_Java_Agent-2.34.0-F5A800?logo=opentelemetry&logoColor=white)](https://github.com/open-telemetry/opentelemetry-java-instrumentation)
 
 **Observability, SLO & Alerting**  
-![Prometheus](https://img.shields.io/badge/Prometheus-v3.16.0-E6522C?logo=prometheus&logoColor=white)
-![Thanos](https://img.shields.io/badge/Thanos-v0.42.0-7B42BC)
-![Grafana Loki](https://img.shields.io/badge/Loki-3.7.11-F46800?logo=grafana&logoColor=white)
-![Grafana Tempo](https://img.shields.io/badge/Tempo-3.1.1-F46800?logo=grafana&logoColor=white)
-![Grafana](https://img.shields.io/badge/Grafana-13.3.2-F46800?logo=grafana&logoColor=white)
-![Pyrra](https://img.shields.io/badge/Pyrra_SLO-v0.10.2-0EA5E9)
-![Alertmanager](https://img.shields.io/badge/Alertmanager-v0.27.0-E6522C?logo=prometheus&logoColor=white)
-![Robusta](https://img.shields.io/badge/Robusta-0.53.0-2563EB)
+[![Prometheus](https://img.shields.io/badge/Prometheus-v3.16.0-E6522C?logo=prometheus&logoColor=white)](https://github.com/prometheus/prometheus)
+[![Thanos](https://img.shields.io/badge/Thanos-v0.42.0-7B42BC)](https://github.com/thanos-io/thanos)
+[![Grafana Loki](https://img.shields.io/badge/Loki-3.7.11-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/loki)
+[![Grafana Tempo](https://img.shields.io/badge/Tempo-3.1.1-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/tempo)
+[![Grafana](https://img.shields.io/badge/Grafana-13.3.2-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/grafana)
+[![Pyrra](https://img.shields.io/badge/Pyrra_SLO-v0.10.2-0EA5E9)](https://github.com/prometheus-community/pyrra)
+[![Alertmanager](https://img.shields.io/badge/Alertmanager-v0.27.0-E6522C?logo=prometheus&logoColor=white)](https://github.com/prometheus/alertmanager)
+[![Robusta](https://img.shields.io/badge/Robusta-0.53.0-2563EB)](https://github.com/robusta-dev/robusta)
 ![Telegram](https://img.shields.io/badge/Telegram-ChatOps_Alerts-26A5E4?logo=telegram&logoColor=white)
 
 **Workloads, Chaos & CI/CD Gates**  
-![TeaStore](https://img.shields.io/badge/TeaStore-1.4.1-10B981)
+[![TeaStore](https://img.shields.io/badge/TeaStore-1.4.1-10B981)](https://github.com/DescartesResearch/TeaStore)
 ![Locust](https://img.shields.io/badge/Locust-2.24.0-16A34A)
-![Helm](https://img.shields.io/badge/Helm-v3.17.3-0F1689?logo=helm&logoColor=white)
-![Kubeconform](https://img.shields.io/badge/Kubeconform-v0.8.0-326CE5)
-![Trivy](https://img.shields.io/badge/Trivy-Vuln_%26_Misconfig-1904DA)
-![OpenSSF Scorecard](https://img.shields.io/badge/OpenSSF-Scorecard-111827)
+[![Helm](https://img.shields.io/badge/Helm-v3.17.3-0F1689?logo=helm&logoColor=white)](https://github.com/helm/helm)
+[![Kubeconform](https://img.shields.io/badge/Kubeconform-v0.8.0-326CE5)](https://github.com/yannh/kubeconform)
+[![Trivy](https://img.shields.io/badge/Trivy-Vuln_%26_Misconfig-1904DA)](https://github.com/aquasecurity/trivy)
+[![OpenSSF Scorecard](https://img.shields.io/badge/OpenSSF-Scorecard-111827)](https://github.com/ossf/scorecard)
 
 ---
 
@@ -224,7 +224,7 @@ All tags, Helm chart revisions, and SHA-256 digests below are synchronized with 
 | **Runtime & Host** | k3s (Kubernetes) & k3d | `rancher/k3s:v1.37.2-k3s1` (`v1.37.2+k3s1`) / `k3d v5.6.0` | `hub-k3d`, `aws-k3d`, `azure-k3d` |
 | **Network Emulation** | WAN Emulator (`tc/netem`) | `nicolaka/netshoot:v0.13` | `aws-k3d`, `azure-k3d` (`eth0` sidecar) |
 | **Security & PKI** | cert-manager | `quay.io/jetstack/cert-manager-{controller,webhook,cainjector}:v1.21.3` (chart `v1.21.3`) | `hub-k3d` / `cert-manager` |
-| **Security & PKI** | Bitnami Sealed Secrets | `bitnami/sealed-secrets-controller:v0.24.5` (chart `2.14.1`) | `hub-k3d`, `azure-k3d` / `kube-system` |
+| **Security & PKI** | Bitnami Sealed Secrets | `bitnami/sealed-secrets-controller:0.41.2` (chart `2.22.0`) | `hub-k3d`, `azure-k3d` / `kube-system` |
 | **Security & Policy** | Kyverno & Kyverno CLI | `ghcr.io/kyverno/*:v1.20.0` (chart `3.10.0`), `kyverno-cli:v1.20.0` | Shift-left CI / `make validate` |
 | **Object Storage** | MinIO Server (`Chainguard`) | `cgr.dev/chainguard/minio@sha256:37919418497f2f8ac6ef5c18760fcd01d1c8f2d17d36723fae0cb2fae67d8093` | `hub-k3d` / `storage` |
 | **Object Storage** | MinIO Client (`mc`, `Chainguard`) | `cgr.dev/chainguard/minio-client@sha256:7ef91570af4952075a0443f8f936a6e4360066a78f022ab12b4d27a2004bb44b` | `hub-k3d` / `storage` (Job) |
@@ -241,7 +241,7 @@ All tags, Helm chart revisions, and SHA-256 digests below are synchronized with 
 | **SLO & Alerting** | Robusta Runner & Forwarder | `robustadev/robusta-{runner,forwarder}:0.53.0` (chart `0.53.0`) | `hub-k3d` / `monitoring` |
 | **Benchmark** | SPEC RG TeaStore & MySQL DB | `descartesresearch/teastore-{webui,registry,auth,image,recommender,persistence,db}:1.4.1` | `aws-k3d`, `azure-k3d` / `teastore` |
 | **Load & Validation** | Locust | `locustio/locust:2.24.0` | Host / Loadgen (`teastore`) |
-| **CI Tooling** | Helm / Kustomize / Kubeconform / Trivy / Zizmor | `3.17.3` / `v5.3.0` / `v0.8.0` / `0.69.3` / `1.22.0` | `Makefile` & `.github/workflows/` |
+| **CI Tooling** | Helm / Kustomize / Kubeconform / Trivy / Zizmor | `3.17.3` / `v5.3.0` / `v0.8.0` / `0.76.2` / `1.22.0` | `Makefile` & `.github/workflows/` |
 
 ---
 
@@ -270,7 +270,7 @@ All tags, Helm chart revisions, and SHA-256 digests below are synchronized with 
 
 ## 5. Prerequisites & Resource Budget
 
-* **Hardware:** Workstation with **20 GB RAM** (`>= 6` vCPU and `>= 30 GB` free disk space recommended).
+* **Hardware:** Workstation with **20 GB RAM** (`>= 4` vCPU and `>= 30 GB` free disk space recommended).
 * **Required CLI Tools:** `Docker` (`29.8.2`), `k3d` (`v5.6.0`), `kubectl` (`v1.37.2`), `helm` (`v3.17.3`), `sops`, `age`, `kubeseal`, and `Python 3.12+` (with `.venv` or `requirements-dev.txt`).
 
 ### Cluster Resource Allocation

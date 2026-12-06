@@ -27,7 +27,7 @@ KYVERNO_CLI_IMAGE := ghcr.io/kyverno/kyverno-cli:v1.20.0
 PROMTOOL_IMAGE    := prom/prometheus:v3.16.0
 AMTOOL_IMAGE      := prom/alertmanager:v0.27.0
 WEAVER_IMAGE      := otel/weaver:v0.28.0
-TRIVY_IMAGE       := aquasec/trivy:0.69.3
+TRIVY_IMAGE       := aquasec/trivy:0.76.2
 ZIZMOR_IMAGE      := ghcr.io/zizmorcore/zizmor:1.22.0
 
 HELM_RUN := $(if $(shell command -v helm 2>/dev/null),helm,docker run --rm -v "$(CURDIR):/work" -w /work $(HELM_IMAGE))
@@ -68,7 +68,7 @@ preload-images: ## Import pre-pulled images into all 3 k3d clusters
 cache-charts: ## Pull all 11 version-pinned Helm charts (.tgz) into .cache/charts/
 	@echo "--> Pulling 11 pinned Helm charts into .cache/charts/..."
 	@mkdir -p .cache/charts
-	$(HELM_RUN) pull sealed-secrets --repo https://bitnami.github.io/sealed-secrets --version 2.14.1 -d .cache/charts
+	$(HELM_RUN) pull sealed-secrets --repo https://bitnami.github.io/sealed-secrets --version 2.22.0 -d .cache/charts
 	$(HELM_RUN) pull cert-manager --repo https://charts.jetstack.io --version v1.21.3 -d .cache/charts
 	$(HELM_RUN) pull kyverno --repo https://kyverno.github.io/kyverno/ --version 3.10.0 -d .cache/charts
 	$(HELM_RUN) pull kube-prometheus-stack --repo https://prometheus-community.github.io/helm-charts --version 94.4.1 -d .cache/charts
@@ -228,7 +228,7 @@ validate-helm: ## Lint, template, kubeconform, and Kyverno-apply all 11 cached H
 	@echo "--> Validating 11 Helm charts (.tgz)..."
 	@mkdir -p $(OUT)/helm
 	@for entry in \
-		"sealed-secrets|sealed-secrets-2.14.1.tgz|kube-system|deploy/platform/security/sealed-secrets/values.yaml" \
+		"sealed-secrets|sealed-secrets-2.22.0.tgz|kube-system|deploy/platform/security/sealed-secrets/values.yaml" \
 		"cert-manager|cert-manager-v1.21.3.tgz|cert-manager|deploy/platform/security/cert-manager/values.yaml" \
 		"kyverno|kyverno-3.10.0.tgz|kyverno|deploy/platform/security/kyverno/values.yaml" \
 		"kube-prometheus-stack|kube-prometheus-stack-94.4.1.tgz|monitoring|deploy/platform/observability/prometheus/values.yaml" \

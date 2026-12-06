@@ -31,7 +31,7 @@ spec:
 
         - alert: OtelCollectorQueueIsFillingUp
           expr: >
-            (otelcol_exporter_queue_size / on(k8s_cluster_name, instance, job, exporter) otelcol_exporter_queue_capacity) > 0.8
+            (otelcol_exporter_queue_size / on(k8s_cluster_name, instance, job, exporter, data_type) otelcol_exporter_queue_capacity) > 0.8
             and otelcol_exporter_queue_capacity > 0
           for: 2m
           labels:
@@ -83,7 +83,10 @@ spec:
             description: "OpenTelemetry Collector heap usage > 90% on {{ $labels.k8s_cluster_name }}."
 
         - alert: OtelCollectorMemoryHigh
-          expr: sum by (k8s_cluster_name, pod) (container_memory_working_set_bytes{pod=~"otel-collector.*"}) > 400000000
+          expr: >
+            (sum by (k8s_cluster_name, pod) (container_memory_working_set_bytes{job="kubelet", container="otel-collector", pod=~"otel-collector.*"}) > 400000000)
+            or
+            (sum by (k8s_cluster_name, pod) (label_replace(k8s_pod_memory_working_set_bytes{k8s_pod_name=~"otel-collector.*"}, "pod", "$1", "k8s_pod_name", "(.*)")) > 400000000)
           for: 2m
           labels:
             severity: warning

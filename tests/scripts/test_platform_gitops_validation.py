@@ -13,7 +13,7 @@ def test_sealed_secrets_values_and_mysql_secret_wiring() -> None:
         (REPO_ROOT / "deploy/platform/security/sealed-secrets/values.yaml").read_text(encoding="utf-8")
     )
     assert ss_values["fullnameOverride"] == "sealed-secrets-controller"
-    assert ss_values["image"]["tag"] == "v0.24.5"
+    assert ss_values["image"]["tag"] == "0.41.2"
     assert ss_values["podSecurityContext"]["enabled"] is True
     assert ss_values["containerSecurityContext"]["runAsNonRoot"] is True
     assert ss_values["containerSecurityContext"]["allowPrivilegeEscalation"] is False
@@ -91,7 +91,7 @@ def test_direct_deploy_script_and_argocd_cleanup() -> None:
     assert "kyverno" not in deploy_sh.lower().split("note:")[0]
     for expected_chart in (
         "cert-manager-v1.21.3.tgz",
-        "sealed-secrets-2.14.1.tgz",
+        "sealed-secrets-2.22.0.tgz",
         "kube-prometheus-stack-94.4.1.tgz",
         "thanos-17.3.1.tgz",
         "loki-7.7.0.tgz",

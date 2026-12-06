@@ -57,7 +57,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (k8s_cluster_name, k8s_namespace_name) (k8s_pod_cpu_utilization{k8s_cluster_name=~\"$cluster\"})",
+          "expr": "sum by (k8s_cluster_name, k8s_namespace_name) (k8s_pod_cpu_usage{k8s_cluster_name=~\"$cluster\"})",
           "legendFormat": "{{k8s_cluster_name}}/{{k8s_namespace_name}}"
         }
       ]

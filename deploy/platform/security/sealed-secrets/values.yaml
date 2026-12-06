@@ -1,11 +1,11 @@
-# Helm values for sealed-secrets (Chart 2.14.1 | Image v0.24.5 per infra/README.md)
+# Helm values for sealed-secrets (Chart 2.22.0 | Image 0.41.2 per infra/README.md)
 # Must deploy into kube-system with fullnameOverride=sealed-secrets-controller for kubeseal defaults.
 fullnameOverride: sealed-secrets-controller
 
 image:
   registry: docker.io
   repository: bitnami/sealed-secrets-controller
-  tag: v0.24.5
+  tag: "0.41.2"
   pullPolicy: IfNotPresent
 
 updateStatus: true

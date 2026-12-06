@@ -17,7 +17,7 @@ We implement a three-pillar Zero-Trust security model:
        - `aws-spoke-collector-tls` and `azure-spoke-collector-tls` (`client auth`).
    - `infra.cli sync-certs` / `make sync-certs` (invoked automatically by `infra/scripts/deploy.sh`) waits for all three `Certificate` objects to reach `Ready=True`, strips cluster-specific metadata (`uid`, `resourceVersion`, `annotations`, `ownerReferences`), and distributes `aws-spoke-collector-tls` and `azure-spoke-collector-tls` (`ca.crt`, `tls.crt`, `tls.key`) into the `monitoring` namespace of `aws-k3d` and `azure-k3d`.
 2. **Native mTLS 1.3 on OTLP:** Configured directly in OpenTelemetry Collector receivers/exporters (`min_version: "1.3"`, `insecure_skip_verify: false`) with mutual CA verification against `otel-root-ca`, eliminating external TLS-terminating proxies.
-3. **GitOps Secret Encryption via `SOPS + age` and Bitnami `SealedSecrets` (`v0.24.5`):** Secrets are encrypted at rest in `.env.enc` (`SOPS + age`), decrypted solely in RAM by `make seal-secrets`, and sealed against ephemeral per-cluster `sealed-secrets-controller` certificates into `deploy/clusters/{hub,azure}/sealed-secrets.yaml`.
+3. **GitOps Secret Encryption via `SOPS + age` and Bitnami `SealedSecrets` (`v0.41.2`):** Secrets are encrypted at rest in `.env.enc` (`SOPS + age`), decrypted solely in RAM by `make seal-secrets`, and sealed against ephemeral per-cluster `sealed-secrets-controller` certificates into `deploy/clusters/{hub,azure}/sealed-secrets.yaml`.
 
 ## Alternatives Considered
 - **Manual OpenSSL CLI Scripts (`infra.cli certs`):** Imperative, lacks automatic renewal (`renewBefore`), and leaves static CA keys on disk.
