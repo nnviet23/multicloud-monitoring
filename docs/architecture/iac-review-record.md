@@ -38,7 +38,7 @@ author: "Platform Engineering Team"
 | Remote backend with locking configured | n/a | Local k3d lab uses local Docker/k3d state; remote Terraform backend (S3/Azure Blob) required for real-cloud phase |
 | No secrets material in state | pass | No credentials, private keys, or tokens committed; mTLS certs generated locally at runtime |
 | Workspaces/environments isolated | pass | Three isolated k3d clusters (`hub-k3d`, `aws-k3d`, `azure-k3d`) with distinct kubeconfig contexts |
-| Drift detection cadence defined | pass | Argo CD GitOps sync (`deploy/argocd/`) detects and reconciles K8s manifest drift |
+| Drift detection cadence defined | pass | Direct declarative deployment via `make deploy` (`infra/scripts/deploy.sh`) and CI validation gates (`make validate`) reconcile K8s manifest drift |
 | State operations documented (`state mv`, `rm`, imports) | pass | Cluster reset/teardown procedures documented in `infra/README.md` |
 
 ## 4. Security and Secrets
@@ -55,10 +55,10 @@ author: "Platform Engineering Team"
 
 | Check | Verdict | Notes |
 |---|---|---|
-| `plan` output reviewed for unintended changes | pass | Dry-run / manifest validation (`make validate-otel`) executed before cluster apply |
+| `plan` output reviewed for unintended changes | pass | Dry-run / manifest validation (`make validate`) executed before cluster apply |
 | `prevent_destroy` on irreplaceable resources | n/a | Local k3d clusters are ephemeral/reproducible; `prevent_destroy` applies to real-cloud phase |
 | Lifecycle rules match intent (`create_before_destroy`) | pass | K8s Deployments/StatefulSets use standard rolling update strategies |
-| Rollback path defined | pass | Git revert + Argo CD sync, or `infra/cli.py` cluster teardown and clean re-provision |
+| Rollback path defined | pass | Git revert + `make deploy` (or `.github/workflows/deploy-local.yml`), or `infra/cli.py` cluster teardown and clean re-provision |
 
 ## 6. Findings
 

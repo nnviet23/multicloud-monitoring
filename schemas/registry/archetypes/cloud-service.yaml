@@ -1,0 +1,411 @@
+groups:
+  # Category 1: Identity
+  - id: archetype.cloud_service.identity
+    type: attribute_group
+    stability: stable
+    brief: Core service identity attributes for cloud services.
+    attributes:
+      - ref: service.name
+        requirement_level: required
+      - ref: service.namespace
+        requirement_level: recommended
+      - ref: service.version
+        requirement_level: recommended
+      - ref: service.instance.id
+        requirement_level: recommended
+      - ref: deployment.environment.name
+        requirement_level: required
+
+  # Category 2: Infrastructure
+  - id: archetype.cloud_service.infrastructure
+    type: attribute_group
+    stability: stable
+    brief: Cloud and host infrastructure attributes.
+    attributes:
+      - ref: cloud.provider
+        requirement_level: required
+      - ref: cloud.region
+        requirement_level: required
+      - ref: cloud.availability_zone
+        requirement_level: recommended
+      - ref: cloud.account.id
+        requirement_level: recommended
+      - ref: cloud.platform
+        requirement_level: recommended
+      - ref: host.id
+        requirement_level: recommended
+      - ref: host.name
+        requirement_level: recommended
+      - ref: host.type
+        requirement_level: recommended
+      - ref: host.arch
+        requirement_level: recommended
+      - ref: os.type
+        requirement_level: recommended
+      - ref: os.name
+        requirement_level: recommended
+      - ref: os.version
+        requirement_level: recommended
+
+  # Category 3: K8s & Container
+  - id: archetype.cloud_service.k8s_container
+    type: attribute_group
+    stability: stable
+    brief: Kubernetes and container runtime attributes.
+    attributes:
+      - ref: container.id
+        requirement_level: recommended
+      - ref: container.name
+        requirement_level: recommended
+      - ref: container.image.name
+        requirement_level: recommended
+      - ref: container.image.tags
+        requirement_level: recommended
+      - ref: container.runtime
+        requirement_level: recommended
+      - ref: k8s.cluster.name
+        requirement_level: required
+      - ref: k8s.namespace.name
+        requirement_level: recommended
+      - ref: k8s.node.name
+        requirement_level: recommended
+      - ref: k8s.pod.name
+        requirement_level: recommended
+      - ref: k8s.pod.uid
+        requirement_level: recommended
+      - ref: k8s.deployment.name
+        requirement_level: recommended
+      - ref: k8s.statefulset.name
+        requirement_level: recommended
+      - ref: k8s.container.name
+        requirement_level: recommended
+
+  # Category 4: Network
+  - id: archetype.cloud_service.network
+    type: attribute_group
+    stability: stable
+    brief: Network transport, protocol, and endpoint attributes.
+    attributes:
+      - ref: network.transport
+        requirement_level: recommended
+      - ref: network.protocol.name
+        requirement_level: recommended
+      - ref: network.protocol.version
+        requirement_level: recommended
+      - ref: network.type
+        requirement_level: recommended
+      - ref: network.peer.address
+        requirement_level: recommended
+      - ref: network.peer.port
+        requirement_level: recommended
+      - ref: network.local.address
+        requirement_level: recommended
+      - ref: network.local.port
+        requirement_level: recommended
+      - ref: server.address
+        requirement_level: recommended
+      - ref: server.port
+        requirement_level: recommended
+      - ref: client.address
+        requirement_level: recommended
+      - ref: client.port
+        requirement_level: recommended
+
+  # Category 5: HTTP & Internal
+  - id: archetype.cloud_service.http_server
+    type: span
+    span_kind: server
+    stability: stable
+    brief: HTTP server span attributes for cloud services.
+    extends: base.multicloud_identity
+    attributes:
+      - ref: http.request.method
+        requirement_level: required
+      - ref: http.response.status_code
+        requirement_level: recommended
+      - ref: http.route
+        requirement_level: recommended
+      - ref: url.path
+        requirement_level: recommended
+      - ref: url.query
+        requirement_level: recommended
+      - ref: url.scheme
+        requirement_level: recommended
+      - ref: url.full
+        requirement_level: recommended
+      - ref: user_agent.original
+        requirement_level: recommended
+      - ref: http.request.body.size
+        requirement_level: recommended
+      - ref: http.response.body.size
+        requirement_level: recommended
+      - ref: error.type
+        requirement_level: recommended
+
+  - id: archetype.cloud_service.http_client
+    type: span
+    span_kind: client
+    stability: stable
+    brief: HTTP client span attributes for cloud services.
+    extends: base.multicloud_identity
+    attributes:
+      - ref: http.request.method
+        requirement_level: required
+      - ref: http.response.status_code
+        requirement_level: recommended
+      - ref: http.route
+        requirement_level: recommended
+      - ref: url.path
+        requirement_level: recommended
+      - ref: url.query
+        requirement_level: recommended
+      - ref: url.scheme
+        requirement_level: recommended
+      - ref: url.full
+        requirement_level: recommended
+      - ref: user_agent.original
+        requirement_level: recommended
+      - ref: http.request.body.size
+        requirement_level: recommended
+      - ref: http.response.body.size
+        requirement_level: recommended
+      - ref: error.type
+        requirement_level: recommended
+
+  - id: archetype.cloud_service.internal_module
+    type: span
+    span_kind: internal
+    stability: stable
+    brief: Internal module execution span attributes.
+    extends: base.multicloud_identity
+    attributes:
+      - ref: code.namespace
+        requirement_level: recommended
+      - ref: code.function.name
+        requirement_level: recommended
+      - ref: code.filepath
+        requirement_level: recommended
+      - ref: code.line.number
+        requirement_level: recommended
+
+  # Category 6: Database
+  - id: archetype.cloud_service.database_client
+    type: span
+    span_kind: client
+    stability: stable
+    brief: Database client span attributes for cloud services.
+    extends: base.multicloud_identity
+    attributes:
+      - ref: db.system.name
+        requirement_level: required
+      - ref: db.namespace
+        requirement_level: recommended
+      - ref: db.operation.name
+        requirement_level: recommended
+      - ref: db.collection.name
+        requirement_level: recommended
+      - ref: db.query.summary
+        requirement_level: recommended
+      - ref: db.response.status_code
+        requirement_level: recommended
+      - ref: server.address
+        requirement_level: recommended
+      - ref: server.port
+        requirement_level: recommended
+      - ref: error.type
+        requirement_level: recommended
+
+  # Category 7: Process & JVM Runtime
+  - id: archetype.cloud_service.process_runtime
+    type: attribute_group
+    stability: stable
+    brief: Process and runtime attributes for cloud services.
+    extends: base.multicloud_identity
+    attributes:
+      - ref: process.pid
+        requirement_level: recommended
+      - ref: process.executable.name
+        requirement_level: recommended
+      - ref: process.runtime.name
+        requirement_level: recommended
+      - ref: process.runtime.version
+        requirement_level: recommended
+
+  - id: archetype.cloud_service.jvm_metrics
+    type: metric
+    metric_name: jvm.memory.used
+    instrument: updowncounter
+    unit: "By"
+    stability: stable
+    brief: JVM memory used metric with multicloud identity.
+    extends: base.multicloud_identity
+    attributes:
+      - ref: jvm.memory.type
+        requirement_level: recommended
+      - ref: jvm.memory.pool.name
+        requirement_level: recommended
+      - ref: jvm.gc.name
+        requirement_level: recommended
+      - ref: jvm.gc.action
+        requirement_level: recommended
+
+  # Category 8: Spanmetrics, Service Graph & Events
+  - id: metric.traces_spanmetrics_calls_total
+    type: metric
+    metric_name: traces_spanmetrics_calls_total
+    instrument: counter
+    unit: "{call}"
+    stability: development
+    brief: Total number of calls derived from spans by spanmetricsconnector.
+    extends: base.multicloud_identity
+    attributes:
+      - id: status_code
+        type: string
+        brief: Span status code.
+        stability: development
+        examples: ["STATUS_CODE_OK", "STATUS_CODE_ERROR"]
+        requirement_level: required
+      - id: span.name
+        type: string
+        brief: Name of the span.
+        stability: development
+        examples: ["GET /tools.descartes.teastore.webui/"]
+        requirement_level: required
+      - id: span.kind
+        type: string
+        brief: Kind of the span.
+        stability: development
+        examples: ["SPAN_KIND_SERVER", "SPAN_KIND_CLIENT"]
+        requirement_level: required
+      - ref: http.response.status_code
+        requirement_level: recommended
+
+  - id: metric.traces_spanmetrics_duration_milliseconds
+    type: metric
+    metric_name: traces_spanmetrics_duration_milliseconds
+    instrument: histogram
+    unit: "ms"
+    stability: development
+    brief: Duration of spans in milliseconds derived by spanmetricsconnector.
+    extends: base.multicloud_identity
+    attributes:
+      - id: status_code
+        type: string
+        brief: Span status code.
+        stability: development
+        examples: ["STATUS_CODE_OK", "STATUS_CODE_ERROR"]
+        requirement_level: required
+      - id: span.name
+        type: string
+        brief: Name of the span.
+        stability: development
+        examples: ["GET /tools.descartes.teastore.webui/"]
+        requirement_level: required
+      - id: span.kind
+        type: string
+        brief: Kind of the span.
+        stability: development
+        examples: ["SPAN_KIND_SERVER", "SPAN_KIND_CLIENT"]
+        requirement_level: required
+
+  - id: metric.traces_service_graph_request_total
+    type: metric
+    metric_name: traces_service_graph_request_total
+    instrument: counter
+    unit: "{request}"
+    stability: development
+    brief: Total number of requests between services derived by servicegraphconnector.
+    extends: base.multicloud_identity
+    attributes:
+      - id: client
+        type: string
+        brief: Client service name.
+        stability: development
+        examples: ["teastore-webui"]
+        requirement_level: required
+      - id: server
+        type: string
+        brief: Server service name.
+        stability: development
+        examples: ["teastore-persistence"]
+        requirement_level: required
+      - id: client_k8s_cluster_name
+        type: string
+        brief: Source Kubernetes cluster name for the client span.
+        stability: development
+        examples: ["aws-k3d"]
+        requirement_level: recommended
+      - id: server_k8s_cluster_name
+        type: string
+        brief: Destination Kubernetes cluster name for the server span.
+        stability: development
+        examples: ["azure-k3d"]
+        requirement_level: recommended
+      - id: connection_type
+        type: string
+        brief: Type of connection between client and server.
+        stability: development
+        examples: ["messaging_system", "database"]
+        requirement_level: recommended
+
+  - id: metric.traces_service_graph_request_server_seconds
+    type: metric
+    metric_name: traces_service_graph_request_server_seconds
+    instrument: histogram
+    unit: "s"
+    stability: development
+    brief: Server-side request duration histogram derived by servicegraphconnector.
+    extends: base.multicloud_identity
+    attributes:
+      - id: client
+        type: string
+        brief: Client service name.
+        stability: development
+        examples: ["teastore-webui"]
+        requirement_level: required
+      - id: server
+        type: string
+        brief: Server service name.
+        stability: development
+        examples: ["teastore-persistence"]
+        requirement_level: required
+      - id: failed
+        type: boolean
+        brief: Whether the edge request failed.
+        stability: development
+        examples: [false, true]
+        requirement_level: recommended
+
+  - id: event.exception
+    type: event
+    name: exception
+    stability: stable
+    brief: Exception event recorded on spans or logs.
+    extends: base.multicloud_identity
+    attributes:
+      - ref: exception.type
+        requirement_level: required
+      - ref: exception.message
+        requirement_level: recommended
+      - ref: exception.stacktrace
+        requirement_level: recommended
+
+  - id: event.app.log.structured
+    type: event
+    name: app.log.structured
+    stability: development
+    brief: Structured application log event correlated with trace context.
+    extends: base.multicloud_identity
+    attributes:
+      - id: trace_id
+        type: string
+        brief: 16-byte hex-encoded trace ID.
+        stability: development
+        examples: ["4bf92f3577b34da6a3ce929d0e0e4736"]
+        requirement_level: required
+      - id: span_id
+        type: string
+        brief: 8-byte hex-encoded span ID.
+        stability: development
+        examples: ["00f067aa0ba902b7"]
+        requirement_level: required

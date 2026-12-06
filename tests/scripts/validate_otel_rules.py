@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """
 OTel Collector Configuration Validator & OTelBin Exporter
-Validates OpenTelemetry Collector configurations against architectural rules (ADR-0006)
+Validates OpenTelemetry Collector configurations against architectural rules (ADR-0007)
 and exports unified YAML definitions for visualization on https://www.otelbin.io/
 """
 
+import argparse
 import sys
-import os
 import yaml
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_DIR = REPO_ROOT / "docs" / "diagrams" / "generated"
 
-HUB_CONFIG_PATH = REPO_ROOT / "deploy" / "platform" / "otel-collector" / "gateway" / "03-configmap.yaml"
-SPOKE_CONFIG_PATH = REPO_ROOT / "deploy" / "platform" / "otel-collector" / "edge" / "02-configmap.yaml"
+HUB_CONFIG_PATH = REPO_ROOT / "deploy" / "platform" / "telemetry" / "otel-collector" / "gateway" / "03-configmap.yaml"
+SPOKE_CONFIG_PATH = REPO_ROOT / "deploy" / "platform" / "telemetry" / "otel-collector" / "edge" / "02-configmap.yaml"
 
 def extract_otel_yaml_from_configmap(configmap_path: Path, config_key: str = "collector-config.yaml") -> dict:
     if not configmap_path.exists():
@@ -101,24 +101,34 @@ def validate_hub_architecture(cfg: dict) -> list[str]:
     return violations
 
 def main():
+    parser = argparse.ArgumentParser(description="Validate OpenTelemetry Collector configurations")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Validate rules only without writing docs/diagrams/generated/*.yaml",
+    )
+    args = parser.parse_args()
+
     print("=" * 70)
     print(" OpenTelemetry Architecture Rule Validator & OTelBin Exporter")
     print("=" * 70)
-    
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    
+
+    if not args.check:
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
     errors = []
-    
+
     # 1. Validate & Export Spoke
     try:
         spoke_cfg = extract_otel_yaml_from_configmap(SPOKE_CONFIG_PATH)
         spoke_errs = validate_spoke_architecture(spoke_cfg)
         errors.extend(spoke_errs)
-        
-        spoke_merged_file = OUTPUT_DIR / "spoke-otel-merged.yaml"
-        with open(spoke_merged_file, "w", encoding="utf-8") as f:
-            yaml.dump(spoke_cfg, f, default_flow_style=False, sort_keys=False)
-        print(f"[OK] Exported Spoke Collector config -> {spoke_merged_file}")
+
+        if not args.check:
+            spoke_merged_file = OUTPUT_DIR / "spoke-otel-merged.yaml"
+            with open(spoke_merged_file, "w", encoding="utf-8") as f:
+                yaml.dump(spoke_cfg, f, default_flow_style=False, sort_keys=False)
+            print(f"[OK] Exported Spoke Collector config -> {spoke_merged_file}")
     except Exception as e:
         errors.append(f"[Spoke Error] {str(e)}")
 
@@ -127,11 +137,12 @@ def main():
         hub_cfg = extract_otel_yaml_from_configmap(HUB_CONFIG_PATH)
         hub_errs = validate_hub_architecture(hub_cfg)
         errors.extend(hub_errs)
-        
-        hub_merged_file = OUTPUT_DIR / "hub-otel-merged.yaml"
-        with open(hub_merged_file, "w", encoding="utf-8") as f:
-            yaml.dump(hub_cfg, f, default_flow_style=False, sort_keys=False)
-        print(f"[OK] Exported Hub Collector config   -> {hub_merged_file}")
+
+        if not args.check:
+            hub_merged_file = OUTPUT_DIR / "hub-otel-merged.yaml"
+            with open(hub_merged_file, "w", encoding="utf-8") as f:
+                yaml.dump(hub_cfg, f, default_flow_style=False, sort_keys=False)
+            print(f"[OK] Exported Hub Collector config   -> {hub_merged_file}")
     except Exception as e:
         errors.append(f"[Hub Error] {str(e)}")
 
@@ -143,7 +154,7 @@ def main():
         print("\nPlease fix the above architectural violations before deploying!")
         sys.exit(1)
     else:
-        print("✅ ALL ARCHITECTURAL RULES PASSED (ADR-0013, ADR-0014, ADR-0001):")
+        print("✅ ALL ARCHITECTURAL RULES PASSED (ADR-0007):")
         print("  - Spoke Edge: Pre-filtering active, 20% trace sampling configured, memory_limiter leading.")
         print("  - Hub Gateway: traces/servicegraph processes 100% traces before tail_sampling.")
         print("  - Pipeline Hygiene: memory_limiter placed first in all pipelines.")

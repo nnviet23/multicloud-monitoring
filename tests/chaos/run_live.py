@@ -9,6 +9,8 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
+import shlex
 import signal
 import subprocess
 import sys
@@ -63,25 +65,77 @@ def qdisc(image, cloud):
                               "tc", "-j", "qdisc", "show", "dev", "eth0"]))
 
 
-def inject(image, cloud, delay_ms, duration, name):
+def qdisc_show_text(image, cloud):
+    return command(["docker", "run", "--rm", "--pull=never", "--network",
+                    f"container:k3d-{cloud}-k3d-server-0", image,
+                    "tc", "qdisc", "show", "dev", "eth0"])
+
+
+def extract_netem_restore_args(original, show_text=""):
+    """Extract tc netem parameters from baseline qdisc so make infra shaping can be restored."""
+    netem_items = [item for item in original if item.get("kind") == "netem"]
+    if not netem_items:
+        return []
+    for line in show_text.splitlines():
+        if "qdisc netem " in line:
+            args = []
+            delay_m = re.search(r"\bdelay\s+(\S+)(?:\s+(\S+))?", line)
+            if delay_m:
+                args.extend(["delay", delay_m.group(1)])
+                if delay_m.group(2) and re.match(r"^\d+(?:\.\d+)?(?:u?s|ms)$", delay_m.group(2)):
+                    args.append(delay_m.group(2))
+            loss_m = re.search(r"\bloss\s+(\S+)", line)
+            if loss_m:
+                args.extend(["loss", loss_m.group(1)])
+            if args:
+                return args
+    opts = netem_items[0].get("options", {})
+    args = []
+    if "delay" in opts:
+        delay_ms = round(float(opts["delay"]) * 1000.0, 3)
+        args.extend(["delay", f"{delay_ms:g}ms"])
+        if "jitter" in opts and float(opts["jitter"]) > 0:
+            jitter_ms = round(float(opts["jitter"]) * 1000.0, 3)
+            args.append(f"{jitter_ms:g}ms")
+    loss_val = opts.get("loss-model", {}).get("loss")
+    if loss_val is not None and float(loss_val) > 0:
+        args.extend(["loss", f"{float(loss_val):g}%"])
+    return args
+
+
+def inject(image, cloud, delay_ms, duration, name, restore_args=None):
     original = qdisc(image, cloud)
-    # Refuse to overwrite a pre-existing WAN profile that cannot be restored exactly.
-    if any(item.get("kind") != "noqueue" for item in original):
-        raise RuntimeError(f"{cloud}: existing qdisc must be restored manually before this test: {original}")
-    script = ('set -eu; trap \'tc qdisc del dev eth0 root 2>/dev/null || true\' EXIT; '
-              'trap \'exit 0\' TERM INT; '
-              f'tc qdisc replace dev eth0 root netem delay {delay_ms}ms; '
-              f'sleep {duration + 45} & wait $!')
+    if restore_args is None:
+        show_text = qdisc_show_text(image, cloud) if any(item.get("kind") == "netem" for item in original) else ""
+        restore_args = extract_netem_restore_args(original, show_text)
+    if any(item.get("kind") not in ("noqueue", "netem") for item in original):
+        raise RuntimeError(f"{cloud}: unsupported existing qdisc must be restored manually: {original}")
+    if restore_args:
+        restore_cmd = "tc qdisc replace dev eth0 root netem " + " ".join(shlex.quote(a) for a in restore_args)
+    else:
+        restore_cmd = "tc qdisc del dev eth0 root 2>/dev/null || true"
+    script = (f"set -eu; trap '{restore_cmd}' EXIT; "
+              "trap 'exit 0' TERM INT; "
+              f"tc qdisc replace dev eth0 root netem delay {delay_ms}ms; "
+              f"sleep {duration + 45} & wait $!")
     command(["docker", "run", "-d", "--rm", "--pull=never", "--name", name,
              "--cap-add", "NET_ADMIN", "--network", f"container:k3d-{cloud}-k3d-server-0",
              image, "sh", "-c", script])
-    return name, original
+    return name, original, restore_args
 
 
-def restore(name, image, cloud):
+def restore(name, image, cloud, restore_args=None):
     # docker stop sends TERM to the helper, triggering its cleanup trap.
     result = subprocess.run(["docker", "stop", "--time", "5", name], text=True,
                             capture_output=True, timeout=15)
+    if restore_args:
+        command(["docker", "run", "--rm", "--pull=never", "--cap-add", "NET_ADMIN",
+                 "--network", f"container:k3d-{cloud}-k3d-server-0", image,
+                 "tc", "qdisc", "replace", "dev", "eth0", "root", "netem", *restore_args])
+        current = qdisc(image, cloud)
+        if not any(item.get("kind") == "netem" for item in current):
+            raise RuntimeError(f"Baseline netem restore failed for {cloud}: {current}; docker stop: {result.stderr}")
+        return current
     current = qdisc(image, cloud)
     if any(item.get("kind") != "noqueue" for item in current):
         # Retry cleanup if the helper's shell did not receive TERM in time.
@@ -130,7 +184,7 @@ def evaluate(records, phases, settle):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenarios", nargs="+", choices=FAULTS, default=["azure_wan_delay"])
-    parser.add_argument("--tc-image", default="network-infra-check:ubuntu24.04")
+    parser.add_argument("--tc-image", default="nicolaka/netshoot:v0.13")
     parser.add_argument("--baseline", type=int, default=90)
     parser.add_argument("--fault", type=int, default=90)
     parser.add_argument("--recovery", type=int, default=120)
@@ -181,15 +235,20 @@ def main():
     signal.signal(signal.SIGTERM, interrupted)
     failure = None
     try:
+        baseline_restore_args = {}
         for scenario in args.scenarios:
             cloud, _ = FAULTS[scenario]
             command(["docker", "inspect", f"k3d-{cloud}-k3d-server-0"])
             original = qdisc(args.tc_image, cloud)
-            if any(item.get("kind") != "noqueue" for item in original):
-                raise RuntimeError(f"Existing WAN shaping on {cloud}: {original}")
+            if any(item.get("kind") not in ("noqueue", "netem") for item in original):
+                raise RuntimeError(f"Unsupported existing WAN shaping on {cloud}: {original}")
+            if any(item.get("kind") == "netem" for item in original):
+                baseline_restore_args[cloud] = extract_netem_restore_args(original, qdisc_show_text(args.tc_image, cloud))
+            else:
+                baseline_restore_args[cloud] = []
         hub_ctx = resolve_context("hub", args.hub_context)
         command(["kubectl", "--context", hub_ctx, "--request-timeout=10s",
-                 "-n", "monitoring", "get", "service/prometheus", "service/tempo"])
+                 "-n", "monitoring", "get", "service/kube-prometheus-stack-prometheus", "service/tempo"])
         command(["kubectl", "--context", hub_ctx, "--request-timeout=10s",
                  "-n", "monitoring", "wait", "--for=condition=Ready", "pod",
                  "-l", "app.kubernetes.io/name=tempo", "--timeout=10s"])
@@ -209,7 +268,7 @@ def main():
                                          str(args.interval), "--summary-out", str(output / "detector.json")],
                                         cwd=ROOT, env=env, stdout=detector_log, stderr=subprocess.STDOUT)
             children.append(detector)
-            # Wait for actual inference, excluding Python imports and port-forward startup.
+            # Wait for actual inference, excluding Python imports and detector startup.
             deadline = time.monotonic() + 90
             while "Sample #" not in (output / "detector.log").read_text():
                 if detector.poll() is not None or time.monotonic() > deadline:
@@ -220,16 +279,20 @@ def main():
                 cloud, delay = FAULTS[scenario]
                 # Persist the name before docker starts, so interruption still has a cleanup target.
                 name = f"ai-chaos-{cloud}-{uuid.uuid4().hex[:8]}"
-                helpers[name] = cloud
+                restore_args = baseline_restore_args.get(cloud, [])
+                helpers[name] = (cloud, restore_args)
                 save_events()
+                original = []
                 try:
-                    _, original = inject(args.tc_image, cloud, delay, args.fault, name)
+                    _, original, restore_args = inject(
+                        args.tc_image, cloud, delay, args.fault, name, restore_args=restore_args
+                    )
                     actual = qdisc(args.tc_image, cloud)
                     if not any(item.get("kind") == "netem" for item in actual):
                         raise RuntimeError(f"WAN injection did not take effect: {actual}")
                     phase(scenario, args.fault, detector)
                 finally:
-                    restored = restore(name, args.tc_image, cloud)
+                    restored = restore(name, args.tc_image, cloud, restore_args=restore_args)
                     helpers.pop(name)
                     if phases and phases[-1]["id"] == scenario:
                         phases[-1]["qdisc_before"] = original
@@ -239,9 +302,9 @@ def main():
     except (Exception, KeyboardInterrupt) as exc:
         failure = str(exc) or "Interrupted"
     finally:
-        for name, cloud in list(helpers.items()):
+        for name, (cloud, restore_args) in list(helpers.items()):
             try:
-                restore(name, args.tc_image, cloud)
+                restore(name, args.tc_image, cloud, restore_args=restore_args)
                 helpers.pop(name)
             except Exception as exc:
                 cleanup_errors.append(str(exc))

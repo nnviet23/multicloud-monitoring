@@ -1,110 +1,149 @@
-# Hạ Tầng Giám Sát Đa Đám Mây — Phiên Bản Công Nghệ (Infrastructure Tech Stack Version Matrix)
+# Infrastructure Tech Stack & Version Matrix
 
-> **Tài liệu:** `infra/README.md`  
-> **Nguyên tắc bất biến:** **Tuyệt đối không sử dụng nhãn `latest`** trong bất kỳ manifest, cấu hình Dockerfile, container image hay playbook nào. Toàn bộ phiên bản phải được ghim cứng (**version pinning**) để đảm bảo tính tái lập (reproducibility), ổn định và dễ bảo trì lâu dài.
+> **Document Path:** `infra/README.md`  
+> **Scope:** Multi-Cloud Observability & GitOps Platform (`hub-k3d`, `aws-k3d`, `azure-k3d`)  
+> **Immutability Principle:** **Floating tags (e.g., `:latest`, `:stable`) are strictly prohibited** across all Kubernetes manifests, Helm values, Dockerfiles, and automation scripts. Every artifact must be strictly version-pinned (by semantic tag or immutable SHA-256 digest) to guarantee deterministic, reproducible builds.
 
 ---
 
-## 1. Bảng Danh Mục Phiên Bản Chi Tiết (Version Pinning Matrix)
+## 1. Architecture & Deployment Strategy
 
-| Lớp kiến trúc (Layer) | Thành phần công nghệ (Component) | Phiên bản ghim cứng (Pinned Version) | Docker Image / Package Identifier | Mục đích & Ghi chú |
+To minimize configuration drift and operational overhead on a 20 GB RAM workstation, platform components follow a **Direct Hybrid Deployment Model**:
+
+* **Helm Charts:** Used for third-party infrastructure engines with complex CRDs, Admission Webhooks, and RBAC matrices (`cert-manager`, `SealedSecrets`, `Grafana`, `Loki`, `Tempo`, `Prometheus`, `Thanos`, `Pyrra`, `Alertmanager`, `Robusta`; `Kyverno` is cached and validated offline via `kyverno-cli`).
+* **Kustomize Overlays:** Used for custom multi-cluster workloads split across the simulated WAN (`TeaStore`), load generation (`Locust`), lightweight lab object storage (`MinIO`), custom OTel Collector pipelines, and declarative glue resources (`ClusterIssuer`, `ClusterPolicy`, `ServiceLevelObjective`).
+
+---
+
+## 2. Pinned Version Matrix
+
+### Host & Cluster Runtime
+| Component | Pinned Version | Artifact / Image Identifier | Deployment | Role & Notes |
 |---|---|---|---|---|
-| **Host Operating System** | Linux Ubuntu | `26.04` (Noble/Future LTS) | Host OS Platform | Hệ điều hành máy trạm thực thi |
-| **Host Runtime** | Docker Engine | `29.8.2` | Docker Engine Community 29.8.2 | Container runtime trên máy trạm |
-| **Desktop Suite** | Docker Desktop | `v4.95.0` | Docker Desktop v4.95.0 | Bộ công cụ giao diện & VM Docker |
-| **Cluster Engine** | k3s (Kubernetes) | `v1.31.2+k3s1` | `rancher/k3s:v1.31.2-k3s1` | Kubernetes siêu nhẹ chạy trên k3d (đồng bộ từ sample) |
-| **Cluster CLI** | k3d | `v5.6.0` | `k3d version v5.6.0` | Công cụ quản lý k3s trong Docker |
-| **Declarative Config** | Kustomize | `v5.3.0` | `registry.k8s.io/kustomize/kustomize:v5.3.0` | Quản lý manifests base & overlays |
-| **Telemetry Agent** | OTel Java Agent | `v2.10.0` | `ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.10.0` | Auto-instrumentation Java cho TeaStore |
-| **Telemetry Edge** | OTel Collector Contrib (Spoke) | `0.114.0` | `otel/opentelemetry-collector-contrib:0.114.0` | Collector tại biên lọc & sampling 20% |
-| **Telemetry Hub** | OTel Collector Contrib (Hub) | `0.114.0` | `otel/opentelemetry-collector-contrib:0.114.0` | Gateway chuẩn hóa UTC, Cloud Semconv & ServiceGraph |
-| **Network & Ingress** | Traefik | `v2.11.0` | `traefik:v2.11.0` | Ingress Controller hỗ trợ mTLS 1.3 |
-| **Metrics Collector** | Prometheus | `v2.50.0` | `prom/prometheus:v2.50.0` | Local scraping & Remote Write engine |
-| **Metrics Long-Term** | Thanos | `v0.36.1` | `quay.io/thanos/thanos:v0.36.1` | Receive, Query, Store, Compact, Ruler |
-| **Alert Routing** | Alertmanager | `v0.27.0` | `prom/alertmanager:v0.27.0` | Tiếp nhận alert từ Prometheus, khử trùng lặp và định tuyến webhook sang Robusta |
-| **Logs Backend** | Grafana Loki | `v2.9.4` | `grafana/loki:2.9.4` | Chunk-based Log TSDB không index full-text |
-| **Traces Backend** | Grafana Tempo | `v2.4.0` | `grafana/tempo:2.4.0` | Parquet block Trace TSDB & TraceQL |
-| **Object Storage** | MinIO Server | `latest` | `cgr.dev/chainguard/minio:latest` | S3-compatible storage (bản mới nhất được hỗ trợ) |
-| **Object Storage CLI** | MinIO Client (`mc`) | `latest` | `minio/mc:latest` | Khởi tạo 3 buckets tự động qua Job |
-| **Visualization** | Grafana | `11.5.0` | `grafana/grafana:11.5.0` | UI hiển thị dashboards tập trung |
-| **SLO Management** | Pyrra | `v0.7.3` | `ghcr.io/pyrra-dev/pyrra:v0.7.3` | Quản lý SLO Multi-Burn-Rate |
-| **Alert Automation** | Robusta Runner | `0.53.0` | `robustadev/robusta-runner:0.53.0` | Khảo sát ngữ cảnh pod lỗi tự động |
-| **Alert Forwarder** | Robusta Forwarder | `0.53.0` | `robustadev/robusta-forwarder:0.53.0` | Lắng nghe sự kiện K8s API Server |
-| **GitOps Control Plane** | Argo CD | `v2.12.3` | `quay.io/argoproj/argocd:v2.12.3` | Bộ điều khiển GitOps đa cụm tập trung tại Hub |
-| **Secrets Management** | Bitnami Sealed Secrets | `v0.24.5` | `bitnami/sealed-secrets-controller:v0.24.5` | Giải mã khóa nhạy cảm bất đối xứng trên cụm |
-| **Policy Engine** | Kyverno | `v1.20.0` | `ghcr.io/kyverno/kyverno:v1.20.0` | Kiểm soát tuân thủ Admission Controller |
-| **Benchmark App** | TeaStore WebUI/Services | `1.4.1` | `descartesresearch/teastore-webui:1.4.1` | Pinned tag chính thức (loại bỏ :latest từ sample) |
-| **Database** | TeaStore DB (MySQL) | `1.4.1` | `descartesresearch/teastore-db:1.4.1` | Cơ sở dữ liệu quan hệ cho Persistence |
-| **Load Testing** | Locust | `2.24.0` | `locustio/locust:2.24.0` | Bộ sinh tải phân tán kịch bản Python |
-| **Network Emulation** | Linux iproute2 (`tc`) | `6.1.0` | `iproute2=6.1.0-1` | Tiêm suy hao mạng WAN trễ & mất gói |
-| **Security / PKI** | cert-manager | `v1.16.2` | `quay.io/jetstack/cert-manager-controller:v1.16.2` | In-cluster PKI tự động quản lý Root CA và mTLS x509 SANs |
+| **Ubuntu Linux** | `26.04 LTS` | Host OS Platform | Host | Workstation operating system |
+| **Docker Engine** | `29.8.2` | Docker Engine Community `29.8.2` | Host | Container runtime daemon |
+| **Docker Desktop** | `v4.95.0` | Docker Desktop `v4.95.0` | Host | Local Docker VM & management suite |
+| **k3s (Kubernetes)** | `v1.37.2+k3s1` | `rancher/k3s:v1.37.2-k3s1` | CLI (`k3d`) | Lightweight Kubernetes distribution for Hub & Spokes |
+| **k3d** | `v5.6.0` | `k3d version v5.6.0` | Host CLI | Multi-cluster k3s lifecycle manager in Docker |
+
+### Telemetry
+| Component | Pinned Version | Artifact / Image Identifier | Deployment | Role & Notes |
+|---|---|---|---|---|
+| **OTel Java Agent** | `2.34.0` | `ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.34.0` | Kustomize | Zero-code JVM auto-instrumentation for TeaStore |
+| **OTel Collector Contrib** | `0.166.0` | `otel/opentelemetry-collector-contrib:0.166.0` | Helm / Kustomize | Edge tail-sampling (Spokes) & Hub Gateway (OTTL, ServiceGraph) |
+| **OTel Semantic Conventions** | `v1.45.0` | Schema Specification (`v1.45.0`) | Policy / OTTL | Canonical telemetry attribute normalization standard |
+| **OTel Weaver** | `0.28.0` | `otel/weaver:v0.28.0` (CLI) | CI / Local | Schema validation, registry resolution, and telemetry contract checks |
+
+### Observability & Aggregator
+| Component | Pinned Version | Artifact / Image Identifier | Deployment | Role & Notes |
+|---|---|---|---|---|
+| **Prometheus** | `v3.16.0` | `prom/prometheus:v3.16.0` | Helm | Metrics scraping, TSDB, and Remote Write ingestion |
+| **Thanos** | `v0.42.0` | `quay.io/thanos/thanos:v0.42.0` | Helm | Long-term metrics federation (Sidecar, Query, Store, Compact) |
+| **Grafana Loki** | `v3.7.11` | `grafana/loki:3.7.11` | Helm (SingleBinary) | Schema v13 TSDB log aggregation with native OTLP ingestion |
+| **Grafana Tempo** | `v2.7.2` | `grafana/tempo:2.7.2` | Helm (SingleBinary) | Distributed tracing backend with Parquet blocks & TraceQL |
+| **Grafana** | `13.3.2` | `grafana/grafana:13.3.2` | Helm | Unified visualization UI (8 provisioned dashboards) |
+| **K8s Sidecar** | `2.14.3` | `kiwigrid/k8s-sidecar:2.14.3` | Helm (Grafana) | Dynamic ConfigMap discovery for dashboards & datasources |
+
+### Object Storage
+| Component | Pinned Version | Artifact / Image Identifier | Deployment | Role & Notes |
+|---|---|---|---|---|
+| **MinIO Server** | `sha256:379194...` | `cgr.dev/chainguard/minio@sha256:37919418497f2f8ac6ef5c18760fcd01d1c8f2d17d36723fae0cb2fae67d8093` | Kustomize | S3-compatible tiered storage (`thanos`, `loki`, `tempo`, `raw`) |
+| **MinIO Client (`mc`)** | `sha256:7ef915...` | `cgr.dev/chainguard/minio-client@sha256:7ef91570af4952075a0443f8f936a6e4360066a78f022ab12b4d27a2004bb44b` | Kustomize (Job) | Automated bucket provisioning Job on cluster bootstrap |
+
+### SLO
+| Component | Pinned Version | Artifact / Image Identifier | Deployment | Role & Notes |
+|---|---|---|---|---|
+| **Pyrra** | `v0.10.2` | `ghcr.io/pyrra-dev/pyrra:v0.10.2` | Helm | Multi-Window Multi-Burn-Rate SLO API & Kubernetes Operator |
+
+### Alerting & Remediation
+| Component | Pinned Version | Artifact / Image Identifier | Deployment | Role & Notes |
+|---|---|---|---|---|
+| **Alertmanager** | `v0.27.0` | `prom/alertmanager:v0.27.0` | Helm | Alert deduplication, grouping, and webhook routing to Robusta |
+| **Robusta Runner** | `0.53.0` | `robustadev/robusta-runner:0.53.0` | Helm | Automated alert enrichment, Telegram routing & GitHub Actions remediation |
+| **Robusta Forwarder** | `v2.16.1` | `robustadev/kubewatch:v2.16.1` | Helm | Kubernetes API Server event listener for Robusta playbooks |
+
+### Security & PKI
+| Component | Pinned Version | Artifact / Image Identifier | Deployment | Role & Notes |
+|---|---|---|---|---|
+| **cert-manager** | `v1.21.3` | `quay.io/jetstack/cert-manager-{controller,webhook,cainjector}:v1.21.3` | Helm | In-cluster Root CA & automated mTLS 1.3 x509 certificate lifecycle |
+| **Kyverno** | `v1.20.0` | `ghcr.io/kyverno/{kyverno,kyvernopre,background-controller,cleanup-controller,reports-controller}:v1.20.0` | Helm | Policy-as-Code Admission Controller (`ValidatingPolicy` with CEL) |
+| **Kyverno CLI** | `v1.20.0` | `ghcr.io/kyverno/kyverno-cli:v1.20.0` | CI / Local | Offline `kyverno apply` / `kyverno test` validation against CEL policies |
+| **Bitnami Sealed Secrets** | `v0.41.2` | `bitnami/sealed-secrets-controller:0.41.2` | Helm | Asymmetric encryption for GitOps-safe Kubernetes Secrets |
+
+### CI/CD & Declarative Tooling
+| Component | Pinned Version | Artifact / Image Identifier | Deployment | Role & Notes |
+|---|---|---|---|---|
+| **Kustomize** | `v5.3.0` | `registry.k8s.io/kustomize/kustomize:v5.3.0` | Host / CI | Declarative manifest overlays and patch composition |
+
+### Benchmark & Chaos Engineering
+| Component | Pinned Version | Artifact / Image Identifier | Deployment | Role & Notes |
+|---|---|---|---|---|
+| **Descartes TeaStore** | `1.4.1` | `descartesresearch/teastore-{webui,registry,auth,image,recommender,persistence}:1.4.1` | Kustomize | Multi-tier microservice benchmark split across `aws-k3d` and `azure-k3d` |
+| **TeaStore DB (MySQL)** | `1.4.1` | `descartesresearch/teastore-db:1.4.1` | Kustomize | Relational database backing TeaStore Persistence on `azure-k3d` |
+| **Locust** | `2.24.0` | `locustio/locust:2.24.0` | Kustomize | Distributed Python load generator targeting TeaStore WebUI |
+| **WAN Emulator (`tc`)** | `v0.13` | `nicolaka/netshoot:v0.13` | CLI (`infra.cli`) | Sidecar container injecting `tc/netem` WAN latency & packet loss |
 
 ---
 
-## 2. Quy Định Quản Lý Phiên Bản (Version Governance Policy)
+## 3. Version Governance & Upgrade Policy
 
-1. **Cấm Sử Dụng Tag Trôi Nổi (No Floating Tags):**
-   - Nghiêm cấm đặt `image: <name>:latest` hoặc `image: <name>:stable` trong bất kỳ file YAML nào.
-   - Luôn sử dụng thẻ phiên bản cụ thể (ví dụ: `image: grafana/tempo:2.4.0`).
-2. **Quy Trình Nâng Cấp Phiên Bản (Upgrade Workflow):**
-   - Khi cần nâng cấp bất kỳ thành phần nào (ví dụ OTel Collector từ `0.96.0` lên `0.98.0`), bắt buộc phải:
-     1. Cập nhật bảng kê trong tệp này (`infra/README.md`).
-     2. Ghi rõ lý do nâng cấp và tác động tương thích vào hồ sơ quyết định kiến trúc (`docs/architecture/decisions/`).
-     3. Kiểm tra tính tương thích của API và Schema OTel Semantic Conventions trước khi triển khai thực tế.
-3. **Mã Nguồn Mở & Khả Năng Tái Lập (Reproducibility):**
-   - Mọi thực nghiệm benchmark đều lưu kèm mã hash digest của từng Docker image để đảm bảo kết quả đo đạc khoa học có thể tái hiện chính xác 100% trong tương lai.
+1. **Zero Floating Tags:**
+   * All manifests and Helm `values.yaml` files must reference explicit semantic tags or SHA-256 digests.
+   * When installing via Helm, both the **Chart Version** (`--version`) and **Image Tag** must be pinned and synchronized with `PINNED_IMAGES` in `infra/cli.py`.
+2. **Change Management Workflow:**
+   * Upgrading any platform component requires:
+     1. Updating the version table in `infra/README.md` and `PINNED_IMAGES` in `infra/cli.py`.
+     2. Documenting breaking changes and compatibility impact in an Architecture Decision Record (`docs/architecture/decisions/`).
+     3. Running offline validation (`make test` / `make validate-otel`) and OTel Weaver schema checks before live deployment.
+3. **Scientific Reproducibility:**
+   * Benchmark runs and chaos evaluations must record pinned container image versions/digests to ensure 100% reproducible telemetry datasets. *(AI anomaly detection components from `ADR-0013` are archived on branch `archive/ai-engine`.)*
 
 ---
 
-## 3. Kế Hoạch Kịch Bản Dọn Dẹp Nhanh Hạ Tầng (Quick Teardown / Cleanup Workflow)
+## 4. Local Python Environment Setup (`.venv`)
 
-Để phục vụ việc gỡ nhanh toàn bộ cụm k3d và tài nguyên mạng Docker khi muốn dọn dẹp hoặc cài đặt lại từ đầu mà không để lại rác tiến trình, thực thi lệnh qua Python Platform CLI hoặc Makefile:
+The Platform CLI (`infra/cli.py`) and automated test suites require Python `3.12+` inside an isolated virtual environment:
+
+```bash
+# 1. Install python3-venv (Ubuntu/Debian)
+sudo apt update && sudo apt install -y python3-venv
+
+# 2. Create and activate the virtual environment at the repository root
+python3 -m venv .venv
+source .venv/bin/activate
+
+# 3. Install pinned Python dependencies
+pip install -r requirements.txt
+```
+
+---
+
+## 5. Infrastructure Lifecycle & Teardown Runbook
+
+All cluster provisioning, WAN emulation, mTLS certificate distribution, and image preloading are managed declaratively via `python -m infra.cli` (wrapped by `Makefile`):
+
+### Standard Provisioning
+```bash
+make setup         # Pre-pull pinned images, cache 11 Helm charts, download OTel SemConv
+make infra         # Create 3 k3d clusters, sync CoreDNS hosts, apply tc/netem WAN, preload images
+make deploy        # Run direct Helm + Kustomize deployment across Hub & Spokes (includes sync-certs)
+make seal-secrets  # Decrypt .env.enc in-memory (SOPS+age) and seal cluster Secrets
+make status        # Verify cluster nodes, pods, services, and tc/netem WAN parameters
+make validate      # Run YAML lint, secret checks, Kustomize/Helm Kyverno, OTel & Trivy gates
+```
+
+### Clean Teardown
+To safely destroy all clusters, Docker networks, volumes, and in-cluster PKI secrets without leaving orphaned processes:
+
 ```bash
 python -m infra.cli down
-# hoặc:
+# or
 make teardown
 ```
-Quy trình sẽ tự động thực hiện tuần tự các tác vụ:
-1. **Xóa tất cả các cụm k3d:** Thực thi `k3d cluster delete` an toàn cho 3 cụm (`hub-k3d`, `aws-k3d`, `azure-k3d`).
-2. **Cưỡng chế xóa container k3d còn sót:** Quét và xóa các container `k3d-*` nếu daemon chưa dừng kịp.
-3. **Xóa mạng Docker bridge:** Gỡ bỏ mạng diện rộng giả lập `mc-monitoring-net`.
-4. **Dọn dẹp Docker Volumes:** Thực thi `docker volume prune -f` để giải phóng dung lượng đĩa của MinIO và MySQL.
-5. **Dọn dẹp tài nguyên PKI nội bộ:** Tự động thu hồi và dọn dẹp các chứng chỉ mTLS nội bộ trên cụm Kubernetes.
 
-
-
----
-
-## Cài đặt môi trường ảo Python (`.venv`) trên Ubuntu/Linux
-
-Để cài đặt các thư viện trong `requirements.txt` cho dự án `multicloud-monitoring` một cách an toàn và sạch sẽ, thực hiện theo các bước sau:
-
-1. **Cài đặt gói tạo môi trường ảo của Python (nếu chưa có):**
-
-   ```bash
-   sudo apt update && sudo apt install -y python3-venv
-   ```
-
-   *Xác minh:* Lệnh chạy xong không báo lỗi đỏ và trả về dấu nhắc lệnh.
-
-2. **Tạo một môi trường ảo ngay trong thư mục dự án:**
-
-   ```bash
-   python3 -m venv .venv
-   ```
-
-   *Xác minh:* Gõ `ls -a`, bạn sẽ thấy xuất hiện thư mục mới tên là `.venv`.
-
-3. **Kích hoạt môi trường ảo:**
-
-   ```bash
-   source .venv/bin/activate
-   ```
-
-   *Xác minh:* Đầu dòng lệnh sẽ xuất hiện tiền tố `(.venv)`, ví dụ: `(.venv) tainbow@DESKTOP-RP6G6OI:~/multicloud-monitoring$`.
-
-4. **Cài đặt thư viện từ `requirements.txt`:**
-
-   ```bash
-   pip install -r requirements.txt
-   ```
+**Automated Cleanup Sequence:**
+1. Safely deletes `hub-k3d`, `aws-k3d`, and `azure-k3d` via `k3d cluster delete`.
+2. Force-removes any lingering `k3d-*` containers.
+3. Removes the simulated WAN Docker bridge network (`mc-monitoring-net`).
+4. Prunes dangling Docker volumes (reclaiming MinIO and MySQL storage).
+5. Revokes and cleans up in-cluster mTLS secrets and local temporary certificate caches.

@@ -1,0 +1,125 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: thanos-rules
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: multicloud-monitoring
+spec:
+  groups:
+    - name: thanos-rules
+      rules:
+        - alert: ThanosCompactHalted
+          expr: thanos_compact_halted == 1
+          for: 5m
+          labels:
+            severity: warning
+            category: thanos
+          annotations:
+            summary: "Thanos Compact halted ({{ $labels.k8s_cluster_name }}/{{ $labels.instance }})"
+            description: "Thanos Compact {{ $labels.job }} on {{ $labels.k8s_cluster_name }} has halted. VALUE = {{ $value }}"
+
+        - alert: ThanosCompactMultipleRunning
+          expr: sum by (k8s_cluster_name, job) (up{job=~".*thanos-compact.*"}) > 1
+          for: 5m
+          labels:
+            severity: warning
+            category: thanos
+          annotations:
+            summary: "Thanos Compact multiple instances running ({{ $labels.k8s_cluster_name }})"
+            description: "More than one Thanos Compact instance running on {{ $labels.k8s_cluster_name }}: {{ $value }}."
+
+        - alert: ThanosQueryHighErrorRate
+          expr: >
+            (sum by (k8s_cluster_name, job) (rate(http_requests_total{code=~"5..", job=~".*thanos-query.*"}[5m]))
+            / sum by (k8s_cluster_name, job) (rate(http_requests_total{job=~".*thanos-query.*"}[5m]))) * 100 > 5
+            and sum by (k8s_cluster_name, job) (rate(http_requests_total{job=~".*thanos-query.*"}[5m])) > 0
+          for: 5m
+          labels:
+            severity: critical
+            category: thanos
+          annotations:
+            summary: "Thanos Query high 5xx rate ({{ $labels.k8s_cluster_name }}/{{ $labels.job }})"
+            description: "Thanos Query {{ $labels.job }} on {{ $labels.k8s_cluster_name }} HTTP 5xx > 5%."
+
+        - alert: ThanosQueryOverload
+          expr: sum by (k8s_cluster_name, instance) (rate(thanos_query_gate_queries_in_flight[5m])) > 20
+          for: 5m
+          labels:
+            severity: warning
+            category: thanos
+          annotations:
+            summary: "Thanos Query overloaded ({{ $labels.k8s_cluster_name }}/{{ $labels.instance }})"
+            description: "Thanos Query in-flight queries gate overloaded on {{ $labels.k8s_cluster_name }}."
+
+        - alert: ThanosCompactIsDown
+          expr: absent(up{job=~".*thanos-compact.*"} == 1)
+          for: 5m
+          labels:
+            severity: critical
+            category: thanos
+            k8s_cluster_name: hub-k3d
+          annotations:
+            summary: "Thanos Compact is down (hub-k3d)"
+            description: "Thanos Compact has disappeared from Prometheus targets on hub-k3d."
+
+        - alert: ThanosQueryIsDown
+          expr: absent(up{job=~".*thanos-query.*"} == 1)
+          for: 5m
+          labels:
+            severity: critical
+            category: thanos
+            k8s_cluster_name: hub-k3d
+          annotations:
+            summary: "Thanos Query is down (hub-k3d)"
+            description: "Thanos Query has disappeared from Prometheus targets on hub-k3d."
+
+        - alert: ThanosStoreIsDown
+          expr: absent(up{job=~".*thanos-store.*"} == 1)
+          for: 5m
+          labels:
+            severity: critical
+            category: thanos
+            k8s_cluster_name: hub-k3d
+          annotations:
+            summary: "Thanos Store Gateway is down (hub-k3d)"
+            description: "Thanos Store Gateway has disappeared from Prometheus targets on hub-k3d."
+
+        - alert: ThanosStoreGrpcErrorRate
+          expr: >
+            (sum by (k8s_cluster_name, job) (rate(grpc_server_handled_total{grpc_code=~"Unknown|ResourceExhausted|Internal|Unavailable", job=~".*thanos-store.*"}[5m]))
+            / sum by (k8s_cluster_name, job) (rate(grpc_server_handled_total{job=~".*thanos-store.*"}[5m]))) * 100 > 5
+            and sum by (k8s_cluster_name, job) (rate(grpc_server_handled_total{job=~".*thanos-store.*"}[5m])) > 0
+          for: 5m
+          labels:
+            severity: warning
+            category: thanos
+          annotations:
+            summary: "Thanos Store gRPC error rate > 5% ({{ $labels.k8s_cluster_name }})"
+            description: "Thanos Store {{ $labels.job }} on {{ $labels.k8s_cluster_name }} gRPC error rate > 5%."
+
+        - alert: ThanosCompactBucketHighOperationFailures
+          expr: >
+            (sum by (k8s_cluster_name, job) (rate(thanos_objstore_bucket_operation_failures_total{job=~".*thanos-compact.*"}[5m]))
+            / sum by (k8s_cluster_name, job) (rate(thanos_objstore_bucket_operations_total{job=~".*thanos-compact.*"}[5m])) * 100 > 5)
+            and sum by (k8s_cluster_name, job) (rate(thanos_objstore_bucket_operations_total{job=~".*thanos-compact.*"}[5m])) > 0
+          for: 15m
+          labels:
+            severity: warning
+            category: thanos
+          annotations:
+            summary: "Thanos Compact S3 bucket failures > 5% ({{ $labels.k8s_cluster_name }})"
+            description: "Thanos Compact bucket operation failures > 5% on {{ $labels.k8s_cluster_name }}."
+
+        - alert: ThanosCompactorHighCompactionFailures
+          expr: >
+            (sum by (k8s_cluster_name, job) (rate(thanos_compact_group_compactions_failures_total[5m]))
+            / sum by (k8s_cluster_name, job) (rate(thanos_compact_group_compactions_total[5m])) * 100 > 5)
+            and sum by (k8s_cluster_name, job) (rate(thanos_compact_group_compactions_total[5m])) > 0
+          for: 15m
+          labels:
+            severity: warning
+            category: thanos
+          annotations:
+            summary: "Thanos Compactor compaction failures > 5% ({{ $labels.k8s_cluster_name }})"
+            description: "Thanos Compactor failing > 5% of compactions on {{ $labels.k8s_cluster_name }}."

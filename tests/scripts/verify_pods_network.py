@@ -26,7 +26,7 @@ class WorkloadTarget:
 TARGETS: list[WorkloadTarget] = [
     # Hub Cluster (k3d-hub-k3d)
     WorkloadTarget("k3d-hub-k3d", "storage", "minio", "minio", 9000, "/minio/health/live"),
-    WorkloadTarget("k3d-hub-k3d", "monitoring", "prometheus", "prometheus", 9090, "/-/ready"),
+    WorkloadTarget("k3d-hub-k3d", "monitoring", "prometheus", "kube-prometheus-stack-prometheus", 9090, "/-/ready", "app.kubernetes.io/name=prometheus"),
     WorkloadTarget("k3d-hub-k3d", "monitoring", "thanos-query", "thanos-query", 9090, "/-/ready"),
     WorkloadTarget("k3d-hub-k3d", "monitoring", "thanos-store", "thanos-store", 10902, "/-/ready"),
     WorkloadTarget("k3d-hub-k3d", "monitoring", "loki", "loki", 3100, "/ready"),
@@ -40,7 +40,6 @@ TARGETS: list[WorkloadTarget] = [
     WorkloadTarget("k3d-hub-k3d", "cert-manager", "cert-manager", "cert-manager", 9402, None, "app.kubernetes.io/name=cert-manager"),
     WorkloadTarget("k3d-hub-k3d", "cert-manager", "cert-manager-cainjector", "cert-manager-cainjector", 9402, None, "app.kubernetes.io/name=cainjector"),
     WorkloadTarget("k3d-hub-k3d", "cert-manager", "cert-manager-webhook", "cert-manager-webhook", 443, None, "app.kubernetes.io/name=webhook"),
-    WorkloadTarget("k3d-hub-k3d", "argocd", "argocd-server", "argocd-server", 443, None),
     # AWS Spoke (k3d-aws-k3d)
     WorkloadTarget("k3d-aws-k3d", "teastore", "teastore-registry", "teastore-registry", 8080, "/tools.descartes.teastore.registry/rest/ready/isready"),
     WorkloadTarget("k3d-aws-k3d", "teastore", "teastore-auth", "teastore-auth", 8080, "/tools.descartes.teastore.auth/rest/ready/isready"),

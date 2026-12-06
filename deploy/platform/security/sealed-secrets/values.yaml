@@ -1,0 +1,45 @@
+# Helm values for sealed-secrets (Chart 2.22.0 | Image 0.41.2 per infra/README.md)
+# Must deploy into kube-system with fullnameOverride=sealed-secrets-controller for kubeseal defaults.
+fullnameOverride: sealed-secrets-controller
+
+image:
+  registry: docker.io
+  repository: bitnami/sealed-secrets-controller
+  tag: "0.41.2"
+  pullPolicy: IfNotPresent
+
+updateStatus: true
+skipRecreate: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+podSecurityContext:
+  enabled: true
+  fsGroup: 65534
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  enabled: true
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 1001
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+rbac:
+  create: true
+  clusterRole: true
+
+metrics:
+  serviceMonitor:
+    # Hub-only override enabled in deploy/bootstrap when Prometheus Operator CRDs exist.
+    enabled: false

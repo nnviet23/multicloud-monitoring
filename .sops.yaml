@@ -1,0 +1,4 @@
+creation_rules:
+  - path_regex: ^\.env\.enc$
+    # Replace with your local age public key (e.g., from `age-keygen -o ~/.config/sops/age/keys.txt`)
+    age: "age1pd5hsystfjd5sdjkhexu4jksceadxyvsz2h0h2lwe9add4rjfaeq06hvkc"

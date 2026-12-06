@@ -1,0 +1,122 @@
+# Alertmanager Helm Values (prometheus-community/alertmanager v2.5.3)
+# Pinned image per infra/README.md
+image:
+  repository: prom/alertmanager
+  tag: "v0.27.0"
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+extraArgs:
+  enable-feature: utf8-strict-mode
+
+podSecurityContext:
+  fsGroup: 65534
+  runAsNonRoot: true
+  runAsUser: 65534
+  runAsGroup: 65534
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 65534
+  runAsGroup: 65534
+
+config:
+  global:
+    resolve_timeout: 5m
+  route:
+    group_by: ["alertname", "k8s_cluster_name", "service_name"]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+    receiver: "robusta-webhook"
+    routes:
+      # Drop dead-man-switch & inhibitor metadata
+      - matchers:
+          - 'alertname =~ "Watchdog|InfoInhibitor"'
+        receiver: "null"
+
+      # Urgent alerts: Pyrra ErrorBudgetBurn, Node/MySQL/OTel critical (60s cooldown)
+      - matchers:
+          - 'severity = "critical"'
+        receiver: "robusta-webhook"
+        group_wait: 15s
+        group_interval: 1m
+        repeat_interval: 1h
+
+      # Standard warning alerts
+      - matchers:
+          - 'severity = "warning"'
+        receiver: "robusta-webhook"
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 4h
+
+  inhibit_rules:
+    # 1. Critical inhibits warning for same alert/cluster/service
+    - source_matchers:
+        - 'severity = "critical"'
+      target_matchers:
+        - 'severity = "warning"'
+      equal: ["alertname", "k8s_cluster_name", "service_name"]
+
+    # 2. Node NotReady inhibits Pod/Deployment cascade alerts on the same cluster ([4.1])
+    - source_matchers:
+        - 'alertname = "KubernetesNodeNotReady"'
+        - 'severity = "critical"'
+      target_matchers:
+        - 'alertname =~ "KubernetesPodCrashLooping|KubernetesPodNotHealthy|KubernetesDeploymentReplicasMismatch"'
+      equal: ["k8s_cluster_name"]
+
+    # 3. MySQL Down inhibits dependent MySQL threshold alerts
+    - source_matchers:
+        - 'alertname = "MysqlDown"'
+      target_matchers:
+        - 'alertname =~ "MysqlTooManyConnections|MysqlHighThreadsRunning|MysqlSlowQueries|MysqlHighLockWaits|MysqlInnodbBufferPoolFull"'
+      equal: ["k8s_cluster_name"]
+
+    # 4. OTel Collector Down inhibits queue/dropped/refused alerts for same instance
+    - source_matchers:
+        - 'alertname = "OpentelemetryCollectorDown"'
+      target_matchers:
+        - 'alertname =~ "OtelCollectorQueueIsFillingUp|OtelCollectorDataDropped|OtelCollectorReceiverRefusedData"'
+      equal: ["k8s_cluster_name", "instance"]
+
+  receivers:
+    - name: "null"
+    - name: "robusta-webhook"
+      webhook_configs:
+        # Service port is 80 (targetPort 5000); omit :5000 on Service URL
+        - url: "http://robusta-runner.monitoring.svc.cluster.local/api/alerts"
+          send_resolved: true
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+configmapReload:
+  enabled: true
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      cpu: 50m
+      memory: 64Mi
+
+serviceMonitor:
+  enabled: true
+  metricRelabelings:
+    - action: replace
+      replacement: hub-k3d
+      targetLabel: k8s_cluster_name

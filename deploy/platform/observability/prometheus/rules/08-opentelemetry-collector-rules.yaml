@@ -1,0 +1,97 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: opentelemetry-collector-rules
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: multicloud-monitoring
+spec:
+  groups:
+    - name: opentelemetry-collector-rules
+      rules:
+        - alert: OpentelemetryCollectorDown
+          expr: up{job=~".*(otel.*collector|opentelemetry-collector|collector-monitoring).*"} == 0
+          for: 1m
+          labels:
+            severity: critical
+            category: telemetry
+          annotations:
+            summary: "OTel Collector down ({{ $labels.k8s_cluster_name }}/{{ $labels.instance }})"
+            description: "OpenTelemetry Collector on {{ $labels.k8s_cluster_name }} ({{ $labels.instance }}) is down."
+
+        - alert: OpentelemetryCollectorFlapping
+          expr: changes(up{job=~".*(otel.*collector|opentelemetry-collector|collector-monitoring).*"}[10m]) >= 4
+          for: 0m
+          labels:
+            severity: critical
+            category: telemetry
+          annotations:
+            summary: "OTel Collector flapping ({{ $labels.k8s_cluster_name }}/{{ $labels.instance }})"
+            description: "OTel Collector on {{ $labels.k8s_cluster_name }} changed state {{ $value }} times in 10m."
+
+        - alert: OtelCollectorQueueIsFillingUp
+          expr: >
+            (otelcol_exporter_queue_size / on(k8s_cluster_name, instance, job, exporter, data_type) otelcol_exporter_queue_capacity) > 0.8
+            and otelcol_exporter_queue_capacity > 0
+          for: 2m
+          labels:
+            severity: warning
+            category: telemetry
+          annotations:
+            summary: "OTel Collector exporter queue > 80% ({{ $labels.k8s_cluster_name }}/{{ $labels.exporter }})"
+            description: "Exporter {{ $labels.exporter }} queue on {{ $labels.k8s_cluster_name }} is over 80% capacity."
+
+        # OTel Collector :8888 enables without_type_suffix -> enqueue_failed metrics have NO _total suffix ([1.6])
+        - alert: OtelCollectorDataDropped
+          expr: >
+            rate(otelcol_exporter_send_failed_spans[5m]) > 0.05
+            or rate(otelcol_exporter_enqueue_failed_spans[5m]) > 0.05
+            or rate(otelcol_exporter_send_failed_metric_points[5m]) > 0.05
+            or rate(otelcol_exporter_send_failed_log_records[5m]) > 0.05
+          for: 5m
+          labels:
+            severity: warning
+            category: telemetry
+          annotations:
+            summary: "OTel Collector dropping telemetry ({{ $labels.k8s_cluster_name }}/{{ $labels.exporter }})"
+            description: "Exporter {{ $labels.exporter }} on {{ $labels.k8s_cluster_name }} is dropping spans/metrics/logs."
+
+        - alert: OtelCollectorReceiverRefusedData
+          expr: >
+            rate(otelcol_receiver_refused_spans[5m]) > 0.05
+            or rate(otelcol_receiver_refused_metric_points[5m]) > 0.05
+            or rate(otelcol_receiver_refused_log_records[5m]) > 0.05
+          for: 2m
+          labels:
+            severity: critical
+            category: telemetry
+          annotations:
+            summary: "OTel Collector receiver refusing data ({{ $labels.k8s_cluster_name }}/{{ $labels.receiver }})"
+            description: "Receiver {{ $labels.receiver }} on {{ $labels.k8s_cluster_name }} is refusing incoming telemetry."
+
+        - alert: OpentelemetryCollectorHighMemoryUsage
+          expr: >
+            (otelcol_process_runtime_heap_alloc_bytes
+            / on(k8s_cluster_name, instance, job) otelcol_process_runtime_total_sys_memory_bytes) > 0.9
+            and otelcol_process_runtime_total_sys_memory_bytes > 0
+          for: 5m
+          labels:
+            severity: warning
+            category: telemetry
+          annotations:
+            summary: "OTel Collector Go heap > 90% ({{ $labels.k8s_cluster_name }}/{{ $labels.instance }})"
+            description: "OpenTelemetry Collector heap usage > 90% on {{ $labels.k8s_cluster_name }}."
+
+        - alert: OtelCollectorMemoryHigh
+          expr: >
+            (sum by (k8s_cluster_name, pod) (container_memory_working_set_bytes{job="kubelet", container="otel-collector", pod=~"otel-collector.*"}) > 400000000)
+            or
+            (sum by (k8s_cluster_name, pod) (label_replace(k8s_pod_memory_working_set_bytes{k8s_pod_name=~"otel-collector.*"}, "pod", "$1", "k8s_pod_name", "(.*)")) > 400000000)
+          for: 2m
+          labels:
+            severity: warning
+            category: infrastructure
+            strategy: signoz-cardinality-buffer
+          annotations:
+            summary: "OTel Collector working set > 400MB ({{ $labels.k8s_cluster_name }}/{{ $labels.pod }})"
+            description: "Pod {{ $labels.pod }} on {{ $labels.k8s_cluster_name }} using > 400MB working set."

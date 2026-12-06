@@ -1,6 +1,6 @@
 # Multi-Cloud Monitoring — Pod Inventory & 6-Step Network Debug Guide
 
-Tài liệu này tổng hợp **100% danh mục Pod/Workload** trên cả 3 cụm `k3d` (`hub-k3d`, `aws-k3d`, `azure-k3d`) và **Quy trình 6 bước kiểm tra mạng & giao diện Pod** sử dụng `nicolaka/netshoot` (hoặc chạy tự động qua `make verify` / `make verify-pods`).
+Tài liệu này tổng hợp **100% danh mục Pod/Workload** trên cả 3 cụm `k3d` (`hub-k3d`, `aws-k3d`, `azure-k3d`) và **Quy trình 6 bước kiểm tra mạng & giao diện Pod** sử dụng `nicolaka/netshoot` (hoặc chạy tự động qua `python tests/scripts/verify_pods_network.py` / `make status`).
 
 ---
 
@@ -23,7 +23,6 @@ Tài liệu này tổng hợp **100% danh mục Pod/Workload** trên cả 3 cụ
 | `monitoring` | `alertmanager` (Deployment) | `alertmanager` | `alertmanager` | `9093` (ClusterIP) | `/-/ready` | `default-deny`, `allow-core-traffic`, `monitoring-storage` |
 | `monitoring` | `otel-collector-hub` (Deployment) | `otel-collector` | `otel-collector-hub`, `otel-collector-hub-metrics` | `4317`, `4318` (LB), `8888`, `8889` | `:13133/` (health) | `default-deny`, `allow-core-traffic`, `monitoring-storage` |
 | `kube-system` | `sealed-secrets-controller` (Deployment) | `sealed-secrets-controller` | `sealed-secrets-controller` | `8080` (ClusterIP) | `/healthz` | — |
-| `argocd` | `argocd-server` (Deployment) | `argocd-server` | `argocd-server` | `443` (ClusterIP) | `/healthz`, `https://localhost:8443` (port-forward) | — |
 
 ### 1.2. AWS Spoke Cluster (`k3d-aws-k3d`)
 
@@ -117,7 +116,7 @@ kubectl --context k3d-aws-k3d debug node/k3d-aws-k3d-server-0 -it --profile=sysa
 Chạy lệnh sau để tự động kiểm tra toàn bộ Pod, Endpoints, NetworkPolicy và Host LoadBalancer ports trên cả 3 cluster mà không bị treo terminal:
 
 ```bash
-make verify
-# Hoặc chỉ chạy kiểm tra Pod & Network:
-make verify-pods
+python tests/scripts/verify_pods_network.py
+# Or inspect cluster nodes, pods, services, and WAN parameters via Makefile:
+make status
 ```

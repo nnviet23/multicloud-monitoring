@@ -1,0 +1,76 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: jvm-rules
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: multicloud-monitoring
+spec:
+  groups:
+    - name: jvm-rules
+      rules:
+        - alert: JvmMemoryFillingUp
+          expr: >
+            (sum by (k8s_cluster_name, service_name) (jvm_memory_used_bytes{jvm_memory_type="heap"})
+            / sum by (k8s_cluster_name, service_name) (jvm_memory_limit_bytes{jvm_memory_type="heap"})) > 0.85
+            and sum by (k8s_cluster_name, service_name) (jvm_memory_limit_bytes{jvm_memory_type="heap"}) > 0
+          for: 5m
+          labels:
+            severity: warning
+            category: jvm
+          annotations:
+            summary: "JVM heap filling up > 85% ({{ $labels.k8s_cluster_name }}/{{ $labels.service_name }})"
+            description: "JVM heap memory usage > 85% for {{ $labels.service_name }} on {{ $labels.k8s_cluster_name }}."
+
+        - alert: JvmGarbageCollectionDurationHigh
+          expr: sum by (k8s_cluster_name, service_name) (rate(jvm_gc_duration_seconds_sum[5m])) > 0.15
+          for: 5m
+          labels:
+            severity: warning
+            category: jvm
+          annotations:
+            summary: "JVM GC duration high ({{ $labels.k8s_cluster_name }}/{{ $labels.service_name }})"
+            description: "JVM spending > 15% time in GC for {{ $labels.service_name }} on {{ $labels.k8s_cluster_name }}."
+
+        - alert: JvmOldGenGcFrequency
+          expr: sum by (k8s_cluster_name, service_name) (rate(jvm_gc_duration_seconds_count{jvm_gc_name=~".*Old.*|.*MarkSweep.*"}[5m])) > 0.05
+          for: 5m
+          labels:
+            severity: warning
+            category: jvm
+          annotations:
+            summary: "JVM Old Gen GC frequency high ({{ $labels.k8s_cluster_name }}/{{ $labels.service_name }})"
+            description: "Frequent Old Gen GC for {{ $labels.service_name }} on {{ $labels.k8s_cluster_name }}."
+
+        - alert: JvmCpuUtilizationHigh
+          expr: avg by (k8s_cluster_name, service_name) (jvm_cpu_recent_utilization_ratio) > 0.85
+          for: 5m
+          labels:
+            severity: warning
+            category: jvm
+          annotations:
+            summary: "JVM CPU utilization > 85% ({{ $labels.k8s_cluster_name }}/{{ $labels.service_name }})"
+            description: "JVM CPU recent utilization > 85% for {{ $labels.service_name }} on {{ $labels.k8s_cluster_name }}."
+
+        - alert: JvmThreadCountHigh
+          expr: sum by (k8s_cluster_name, service_name) (jvm_thread_count) > 500
+          for: 5m
+          labels:
+            severity: warning
+            category: jvm
+          annotations:
+            summary: "JVM thread count > 500 ({{ $labels.k8s_cluster_name }}/{{ $labels.service_name }})"
+            description: "JVM thread count exceeded 500 for {{ $labels.service_name }} on {{ $labels.k8s_cluster_name }}."
+
+        - alert: JvmThreadsBlocked
+          expr: >
+            (sum by (k8s_cluster_name, service_name) (jvm_thread_count{jvm_thread_state="blocked"})
+            / sum by (k8s_cluster_name, service_name) (jvm_thread_count)) > 0.10
+            and sum by (k8s_cluster_name, service_name) (jvm_thread_count) > 0
+          for: 5m
+          labels:
+            severity: warning
+            category: jvm
+          annotations:
+            summary: "JVM blocked threads > 10% ({{ $labels.k8s_cluster_name }}/{{ $labels.service_name }})"
+            description: "More than 10% of JVM threads are blocked for {{ $labels.service_name }} on {{ $labels.k8s_cluster_name }}."

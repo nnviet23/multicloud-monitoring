@@ -20,20 +20,22 @@ TEASTORE_IMAGES=(
 
 # 2. OpenTelemetry & Telemetry Instrumentation
 OTEL_IMAGES=(
-  "ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.10.0"
-  "otel/opentelemetry-collector-contrib:0.114.0"
+  "ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.34.0"
+  "otel/opentelemetry-collector-contrib:0.166.0"
 )
 
 # 3. Observability Backends & Governance Stack (Hub)
 OBSERVABILITY_IMAGES=(
-  "cgr.dev/chainguard/minio:latest"
-  "prom/prometheus:v2.50.0"
-  "quay.io/thanos/thanos:v0.36.1"
-  "grafana/loki:2.9.4"
-  "grafana/tempo:2.4.0"
-  "grafana/grafana:11.5.0"
-  "ghcr.io/pyrra-dev/pyrra:v0.7.3"
+  "cgr.dev/chainguard/minio@sha256:37919418497f2f8ac6ef5c18760fcd01d1c8f2d17d36723fae0cb2fae67d8093"
+  "cgr.dev/chainguard/minio-client@sha256:7ef91570af4952075a0443f8f936a6e4360066a78f022ab12b4d27a2004bb44b"
+  "prom/prometheus:v3.16.0"
+  "quay.io/thanos/thanos:v0.42.0"
+  "grafana/loki:3.7.11"
+  "grafana/tempo:2.7.2"
+  "grafana/grafana:13.3.2"
+  "ghcr.io/pyrra-dev/pyrra:v0.10.2"
   "robustadev/robusta-runner:0.53.0"
+  "robustadev/kubewatch:v2.16.1"
 )
 
 ALL_PROJECT_IMAGES=(
@@ -52,9 +54,9 @@ for img in "${ALL_PROJECT_IMAGES[@]}"; do
 done
 
 echo "--> Removing k3d internal helper images..."
-K3D_IMAGES=$(docker images "rancher/k3*" -q)
-if [ -n "$K3D_IMAGES" ]; then
-  docker rmi -f $K3D_IMAGES 2>/dev/null || true
+mapfile -t K3D_IMAGES < <(docker images "rancher/k3*" -q)
+if [ "${#K3D_IMAGES[@]}" -gt 0 ]; then
+  docker rmi -f "${K3D_IMAGES[@]}" 2>/dev/null || true
 fi
 
 echo "--> Pruning dangling Docker images..."

@@ -1,0 +1,91 @@
+# Helm values for Grafana
+# Chart: grafana/grafana | Image: grafana/grafana:13.3.2
+image:
+  repository: grafana/grafana
+  tag: "13.3.2"
+  pullPolicy: IfNotPresent
+
+replicas: 1
+
+service:
+  type: LoadBalancer
+  port: 3000
+  targetPort: 3000
+
+admin:
+  existingSecret: grafana-admin-creds
+  userKey: GRAFANA_ADMIN_USER
+  passwordKey: GRAFANA_ADMIN_PASSWORD
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+
+readinessProbe:
+  httpGet:
+    path: /api/health
+    port: grafana
+  timeoutSeconds: 5
+  periodSeconds: 10
+
+persistence:
+  enabled: true
+  size: 1Gi
+
+initChownData:
+  enabled: false
+
+# Kyverno Pod Security Standards compliance (03-disallow-root-user, 04-disallow-privilege-escalation)
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 472
+  runAsGroup: 472
+  fsGroup: 472
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  privileged: false
+  capabilities:
+    drop:
+      - ALL
+  seccompProfile:
+    type: RuntimeDefault
+
+sidecar:
+  image:
+    registry: docker.io
+    repository: kiwigrid/k8s-sidecar
+    tag: "2.14.3"
+  securityContext:
+    allowPrivilegeEscalation: false
+    runAsNonRoot: true
+    capabilities:
+      drop:
+        - ALL
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  dashboards:
+    enabled: true
+    label: grafana_dashboard
+    labelValue: "1"
+    folderAnnotation: grafana_folder
+    searchNamespace: ALL
+    provider:
+      foldersFromFilesStructure: true
+  datasources:
+    enabled: true
+    label: grafana_datasource
+    labelValue: "1"
+    searchNamespace: ALL
+
+testFramework:
+  enabled: false

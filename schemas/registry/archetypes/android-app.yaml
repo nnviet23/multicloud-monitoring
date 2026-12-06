@@ -1,0 +1,16 @@
+groups:
+  - id: archetype.android_app.client
+    type: span
+    span_kind: client
+    stability: development
+    brief: Android mobile client span attributes extending multi-cloud identity.
+    extends: base.multicloud_identity
+    attributes:
+      - ref: os.type
+        requirement_level: required
+      - ref: os.version
+        requirement_level: recommended
+      - ref: device.id
+        requirement_level: recommended
+      - ref: user_agent.original
+        requirement_level: recommended

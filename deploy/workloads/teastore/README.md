@@ -21,4 +21,4 @@
 ---
 
 ## 2. Tiêm Tự Động Viễn Trắc (Zero-Code OTel Instrumentation)
-Mọi dịch vụ Java đều được tiêm `opentelemetry-javaagent:2.10.0` qua initContainer và biến môi trường `CATALINA_OPTS`, tự động đẩy Spans và RED Metrics về `otel-collector-spoke:4317`.
+Mọi dịch vụ Java đều được tiêm `opentelemetry-javaagent:2.34.0` qua initContainer và biến môi trường `CATALINA_OPTS`, tự động đẩy Spans và RED Metrics về `otel-collector-spoke:4317`.

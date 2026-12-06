@@ -1,0 +1,158 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kubernetes-rules
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: multicloud-monitoring
+spec:
+  groups:
+    - name: kubernetes-rules
+      rules:
+        - alert: KubernetesNodeNotReady
+          expr: >
+            (k8s_node_condition_ready == 0)
+            or (kube_node_status_condition{condition="Ready",status="true"} == 0)
+          for: 5m
+          labels:
+            severity: critical
+            category: kubernetes
+          annotations:
+            summary: "Node not ready ({{ $labels.k8s_cluster_name }})"
+            description: "Node on cluster {{ $labels.k8s_cluster_name }} has been NotReady for > 5m. VALUE = {{ $value }}"
+
+        - alert: KubernetesNodeMemoryPressure
+          expr: >
+            (k8s_node_condition_memory_pressure == 1)
+            or (kube_node_status_condition{condition="MemoryPressure",status="true"} == 1)
+          for: 2m
+          labels:
+            severity: critical
+            category: kubernetes
+          annotations:
+            summary: "Node memory pressure ({{ $labels.k8s_cluster_name }})"
+            description: "Node on cluster {{ $labels.k8s_cluster_name }} reports MemoryPressure=True."
+
+        - alert: KubernetesNodeDiskPressure
+          expr: >
+            (k8s_node_condition_disk_pressure == 1)
+            or (kube_node_status_condition{condition="DiskPressure",status="true"} == 1)
+          for: 2m
+          labels:
+            severity: critical
+            category: kubernetes
+          annotations:
+            summary: "Node disk pressure ({{ $labels.k8s_cluster_name }})"
+            description: "Node on cluster {{ $labels.k8s_cluster_name }} reports DiskPressure=True."
+
+        - alert: KubernetesPodCrashLooping
+          expr: >
+            (max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}[5m]) >= 1)
+            or (
+              increase(k8s_container_restarts[5m]) >= 2
+              and on (k8s_cluster_name, k8s_namespace_name, k8s_pod_name, k8s_container_name)
+              k8s_container_ready == 0
+            )
+          for: 2m
+          labels:
+            severity: warning
+            category: kubernetes
+            strategy: robusta-pod-crashloop
+          annotations:
+            summary: "Pod CrashLoopBackOff ({{ $labels.k8s_cluster_name }}/{{ $labels.namespace }}{{ $labels.k8s_namespace_name }}/{{ $labels.pod }}{{ $labels.k8s_pod_name }})"
+            description: "Container is crash-looping on cluster {{ $labels.k8s_cluster_name }}."
+
+        - alert: KubernetesPodNotHealthy
+          expr: >
+            (sum by (k8s_cluster_name, namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown|Failed"}) > 0)
+            or (sum by (k8s_cluster_name, k8s_namespace_name, k8s_pod_name) (k8s_pod_phase == 1 or k8s_pod_phase == 4 or k8s_pod_phase == 5) > 0)
+          for: 10m
+          labels:
+            severity: warning
+            category: kubernetes
+          annotations:
+            summary: "Pod stuck in non-running phase ({{ $labels.k8s_cluster_name }})"
+            description: "Pod on cluster {{ $labels.k8s_cluster_name }} has been Pending/Failed/Unknown for > 10m."
+
+        # Fixes first-10m blind spot via increase(...[10m]) ([3.2])
+        - alert: KubernetesContainerOomKiller
+          expr: >
+            (increase(kube_pod_container_status_restarts_total[10m]) >= 1)
+            and ignoring (reason)
+            min_over_time(kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}[10m]) == 1
+          for: 0m
+          labels:
+            severity: critical
+            category: kubernetes
+          annotations:
+            summary: "Container OOMKilled ({{ $labels.k8s_cluster_name }}/{{ $labels.namespace }}/{{ $labels.pod }})"
+            description: "Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.k8s_cluster_name }}) was OOMKilled."
+
+        - alert: KubernetesContainerWaiting
+          expr: sum by (k8s_cluster_name, namespace, pod, container) (kube_pod_container_status_waiting{reason!~"ContainerCreating|PodInitializing"}) > 0
+          for: 1h
+          labels:
+            severity: warning
+            category: kubernetes
+          annotations:
+            summary: "Container waiting > 1h ({{ $labels.k8s_cluster_name }}/{{ $labels.namespace }}/{{ $labels.pod }})"
+            description: "Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.k8s_cluster_name }}) is waiting."
+
+        - alert: KubernetesDeploymentReplicasMismatch
+          expr: >
+            (kube_deployment_spec_replicas != kube_deployment_status_replicas_available)
+            or (k8s_deployment_desired != k8s_deployment_available)
+          for: 10m
+          labels:
+            severity: warning
+            category: kubernetes
+          annotations:
+            summary: "Deployment replicas mismatch ({{ $labels.k8s_cluster_name }})"
+            description: "Deployment on cluster {{ $labels.k8s_cluster_name }} has replica mismatch for > 10m."
+
+        - alert: KubernetesStatefulSetDown
+          expr: >
+            (
+              kube_statefulset_replicas > 0
+              and kube_statefulset_replicas != kube_statefulset_status_replicas_ready
+              and changes(kube_statefulset_status_replicas_updated[10m]) == 0
+            )
+            or (
+              k8s_statefulset_desired_pods > 0
+              and k8s_statefulset_desired_pods != k8s_statefulset_ready_pods
+            )
+          for: 3m
+          labels:
+            severity: critical
+            category: kubernetes
+          annotations:
+            summary: "StatefulSet down ({{ $labels.k8s_cluster_name }})"
+            description: "StatefulSet on cluster {{ $labels.k8s_cluster_name }} has unready pods."
+
+        - alert: KubernetesVolumeOutOfDiskSpace
+          expr: >
+            (
+              (kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes * 100 < 10)
+              and kubelet_volume_stats_capacity_bytes > 0
+            )
+            or (
+              (k8s_volume_available_bytes / k8s_volume_capacity_bytes * 100 < 10)
+              and k8s_volume_capacity_bytes > 0
+            )
+          for: 2m
+          labels:
+            severity: critical
+            category: storage
+          annotations:
+            summary: "Volume out of disk space < 10% ({{ $labels.k8s_cluster_name }})"
+            description: "Persistent volume on cluster {{ $labels.k8s_cluster_name }} has < 10% space remaining."
+
+        - alert: KubernetesPersistentVolumeClaimPending
+          expr: kube_persistentvolumeclaim_status_phase{phase="Pending"} == 1
+          for: 2m
+          labels:
+            severity: warning
+            category: storage
+          annotations:
+            summary: "PVC Pending ({{ $labels.k8s_cluster_name }}/{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }})"
+            description: "PVC {{ $labels.persistentvolumeclaim }} in {{ $labels.namespace }} ({{ $labels.k8s_cluster_name }}) has been Pending for > 2m."

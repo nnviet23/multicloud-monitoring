@@ -1,0 +1,18 @@
+groups:
+  - id: archetype.vpn_gateway.tunnel
+    type: span
+    span_kind: server
+    stability: development
+    brief: VPN gateway tunnel span attributes extending multi-cloud identity.
+    extends: base.multicloud_identity
+    attributes:
+      - ref: network.transport
+        requirement_level: required
+      - ref: network.peer.address
+        requirement_level: required
+      - ref: network.peer.port
+        requirement_level: recommended
+      - ref: network.local.address
+        requirement_level: recommended
+      - ref: network.local.port
+        requirement_level: recommended
