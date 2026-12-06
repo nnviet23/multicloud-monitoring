@@ -12,7 +12,7 @@
     {
       "id": 1,
       "type": "timeseries",
-      "title": "MySQL Commands Rate",
+      "title": "MySQL Handlers Rate",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -57,8 +57,8 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (command) (rate(mysql_commands_total{k8s_cluster_name=~\"$cluster\"}[$__rate_interval]))",
-          "legendFormat": "{{command}}"
+          "expr": "sum by (kind) (rate(mysql_handlers_total{k8s_cluster_name=~\"$cluster\"}[$__rate_interval]))",
+          "legendFormat": "{{kind}}"
         }
       ]
     },
@@ -110,7 +110,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (kind) (mysql_threads_count{k8s_cluster_name=~\"$cluster\"})",
+          "expr": "sum by (kind) (mysql_threads{k8s_cluster_name=~\"$cluster\"})",
           "legendFormat": "{{kind}}"
         }
       ]
@@ -269,8 +269,8 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (state) (mysql_buffer_pool_pages{k8s_cluster_name=~\"$cluster\"})",
-          "legendFormat": "{{state}}"
+          "expr": "sum by (kind) (mysql_buffer_pool_pages{k8s_cluster_name=~\"$cluster\"})",
+          "legendFormat": "{{kind}}"
         }
       ]
     },

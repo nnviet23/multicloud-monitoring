@@ -329,11 +329,51 @@ groups:
         stability: development
         examples: ["teastore-persistence"]
         requirement_level: required
+      - id: client_k8s_cluster_name
+        type: string
+        brief: Source Kubernetes cluster name for the client span.
+        stability: development
+        examples: ["aws-k3d"]
+        requirement_level: recommended
+      - id: server_k8s_cluster_name
+        type: string
+        brief: Destination Kubernetes cluster name for the server span.
+        stability: development
+        examples: ["azure-k3d"]
+        requirement_level: recommended
       - id: connection_type
         type: string
         brief: Type of connection between client and server.
         stability: development
         examples: ["messaging_system", "database"]
+        requirement_level: recommended
+
+  - id: metric.traces_service_graph_request_server_seconds
+    type: metric
+    metric_name: traces_service_graph_request_server_seconds
+    instrument: histogram
+    unit: "s"
+    stability: development
+    brief: Server-side request duration histogram derived by servicegraphconnector.
+    extends: base.multicloud_identity
+    attributes:
+      - id: client
+        type: string
+        brief: Client service name.
+        stability: development
+        examples: ["teastore-webui"]
+        requirement_level: required
+      - id: server
+        type: string
+        brief: Server service name.
+        stability: development
+        examples: ["teastore-persistence"]
+        requirement_level: required
+      - id: failed
+        type: boolean
+        brief: Whether the edge request failed.
+        stability: development
+        examples: [false, true]
         requirement_level: recommended
 
   - id: event.exception

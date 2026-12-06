@@ -429,7 +429,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(traces_service_graph_unpaired_spans_total[$__rate_interval]))",
+          "expr": "sum(rate(traces_service_graph_unpaired_spans_total[$__rate_interval])) or vector(0)",
           "legendFormat": "Unpaired/s"
         },
         {
@@ -439,7 +439,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(traces_service_graph_dropped_spans_total[$__rate_interval]))",
+          "expr": "sum(rate(traces_service_graph_dropped_spans_total[$__rate_interval])) or vector(0)",
           "legendFormat": "Dropped/s"
         }
       ]

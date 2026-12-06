@@ -20,13 +20,10 @@ admin:
 resources:
   requests:
     cpu: 100m
-    memory: 256Mi
+    memory: 384Mi
   limits:
     cpu: 1000m
-    memory: 768Mi
-
-env:
-  GOMEMLIMIT: "640MiB"
+    memory: 1Gi
 
 readinessProbe:
   httpGet:

@@ -10,7 +10,7 @@ spec:
     - name: mysql-rules
       rules:
         - alert: MysqlDown
-          expr: absent(mysql_threads_count{k8s_cluster_name="azure-k3d"}) == 1
+          expr: absent(mysql_threads{k8s_cluster_name="azure-k3d"}) == 1
           for: 1m
           labels:
             severity: critical
@@ -19,10 +19,10 @@ spec:
             service_name: teastore-db
           annotations:
             summary: "MySQL down (azure-k3d/teastore-db)"
-            description: "OTel mysql receiver stopped reporting mysql_threads_count on azure-k3d for > 1m."
+            description: "OTel mysql receiver stopped reporting mysql_threads on azure-k3d for > 1m."
 
         - alert: MysqlTooManyConnections
-          expr: sum by (k8s_cluster_name) (max_over_time(mysql_threads_count{kind="connected"}[2m])) > 120
+          expr: sum by (k8s_cluster_name) (max_over_time(mysql_threads{kind="connected"}[2m])) > 120
           for: 2m
           labels:
             severity: warning
@@ -33,7 +33,7 @@ spec:
             description: "MySQL connected threads > 120 on {{ $labels.k8s_cluster_name }}. VALUE = {{ $value }}"
 
         - alert: MysqlHighThreadsRunning
-          expr: sum by (k8s_cluster_name) (max_over_time(mysql_threads_count{kind="running"}[2m])) > 50
+          expr: sum by (k8s_cluster_name) (max_over_time(mysql_threads{kind="running"}[2m])) > 50
           for: 2m
           labels:
             severity: warning
@@ -44,15 +44,15 @@ spec:
             description: "More than 50 MySQL threads running concurrently on {{ $labels.k8s_cluster_name }}. VALUE = {{ $value }}"
 
         - alert: MysqlSlowQueries
-          expr: sum by (k8s_cluster_name) (increase(mysql_operations_total{operation="slow_queries"}[2m])) > 0
+          expr: sum by (k8s_cluster_name) (rate(mysql_sorts_total{kind="scan"}[5m])) > 10
           for: 2m
           labels:
             severity: warning
             category: database
             service_name: teastore-db
           annotations:
-            summary: "MySQL slow queries detected ({{ $labels.k8s_cluster_name }})"
-            description: "MySQL slow queries detected on {{ $labels.k8s_cluster_name }}. VALUE = {{ $value }}"
+            summary: "MySQL full-scan sorts elevated ({{ $labels.k8s_cluster_name }})"
+            description: "MySQL table-scan sorts > 10/s on {{ $labels.k8s_cluster_name }}. VALUE = {{ $value }}"
 
         - alert: MysqlHighLockWaits
           expr: sum by (k8s_cluster_name) (rate(mysql_locks_total{kind="waited"}[5m])) > 5
@@ -67,9 +67,9 @@ spec:
 
         - alert: MysqlInnodbBufferPoolFull
           expr: >
-            (sum by (k8s_cluster_name) (mysql_buffer_pool_pages{state="dirty"})
-            / sum by (k8s_cluster_name) (mysql_buffer_pool_pages)) > 0.75
-            and sum by (k8s_cluster_name) (mysql_buffer_pool_pages) > 0
+            (sum by (k8s_cluster_name) (mysql_buffer_pool_data_pages{status="dirty"})
+            / sum by (k8s_cluster_name) (mysql_buffer_pool_data_pages)) > 0.75
+            and sum by (k8s_cluster_name) (mysql_buffer_pool_data_pages) > 0
           for: 5m
           labels:
             severity: warning

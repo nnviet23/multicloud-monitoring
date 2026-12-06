@@ -59,7 +59,7 @@ done
 
 for chart in \
   cert-manager-v1.21.3.tgz \
-  sealed-secrets-2.14.1.tgz \
+  sealed-secrets-2.22.0.tgz \
   kube-prometheus-stack-94.4.1.tgz \
   thanos-17.3.1.tgz \
   loki-7.7.0.tgz \
@@ -84,7 +84,7 @@ helm upgrade --install cert-manager "${CHARTS_DIR}/cert-manager-v1.21.3.tgz" \
   --timeout 300s
 
 echo "--> Installing sealed-secrets on Hub..."
-helm upgrade --install sealed-secrets "${CHARTS_DIR}/sealed-secrets-2.14.1.tgz" \
+helm upgrade --install sealed-secrets "${CHARTS_DIR}/sealed-secrets-2.22.0.tgz" \
   --kube-context "${HUB_CTX}" \
   --namespace kube-system \
   -f "${REPO_ROOT}/deploy/platform/security/sealed-secrets/values.yaml" \
@@ -108,7 +108,7 @@ if ! wait_for_secret "${HUB_CTX}" "monitoring" "grafana-admin-creds" 12 || \
    ! wait_for_secret "${HUB_CTX}" "storage" "minio-creds" 4; then
   if [ -f "${REPO_ROOT}/.env.enc" ] && command -v sops >/dev/null 2>&1 && command -v kubeseal >/dev/null 2>&1; then
     echo "--> SealedSecrets did not decrypt with existing ciphertext; ensuring sealed-secrets on ${AZURE_CTX} and re-sealing..."
-    helm upgrade --install sealed-secrets "${CHARTS_DIR}/sealed-secrets-2.14.1.tgz" \
+    helm upgrade --install sealed-secrets "${CHARTS_DIR}/sealed-secrets-2.22.0.tgz" \
       --kube-context "${AZURE_CTX}" \
       --namespace kube-system \
       -f "${REPO_ROOT}/deploy/platform/security/sealed-secrets/values.yaml" \
@@ -230,7 +230,7 @@ kubectl --context "${AWS_CTX}" apply -k "${REPO_ROOT}/deploy/workloads/teastore/
 kubectl --context "${AZURE_CTX}" apply -k "${REPO_ROOT}/deploy/workloads/teastore/namespace"
 
 echo "--> Installing sealed-secrets on ${AZURE_CTX}..."
-helm upgrade --install sealed-secrets "${CHARTS_DIR}/sealed-secrets-2.14.1.tgz" \
+helm upgrade --install sealed-secrets "${CHARTS_DIR}/sealed-secrets-2.22.0.tgz" \
   --kube-context "${AZURE_CTX}" \
   --namespace kube-system \
   -f "${REPO_ROOT}/deploy/platform/security/sealed-secrets/values.yaml" \

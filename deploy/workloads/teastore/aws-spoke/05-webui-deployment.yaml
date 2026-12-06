@@ -85,7 +85,7 @@ spec:
               memory: 192Mi
             limits:
               cpu: 500m
-              memory: 512Mi
+              memory: 768Mi
           volumeMounts:
             - name: otel-auto-instrumentation
               mountPath: /otel-auto-instrumentation
@@ -100,7 +100,7 @@ spec:
               path: /tools.descartes.teastore.webui/
               port: 8080
             periodSeconds: 10
-            timeoutSeconds: 3
+            timeoutSeconds: 10
           livenessProbe:
             tcpSocket:
               port: 8080

@@ -110,7 +110,7 @@
             "uid": "${loki_datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (k8s_cluster_name, service_name) (rate({k8s_cluster_name=~\"$cluster\", service_name=~\"$service\"} | severity_text=~\"(?i)(warn|warning|error|fatal|critical)\" [$__rate_interval]))",
+          "expr": "sum by (k8s_cluster_name, service_name) (rate({k8s_cluster_name=~\"$cluster\", service_name=~\"$service\"} | detected_level=~\"(?i)(warn|warning|error|fatal|critical)\" or severity_text=~\"(?i)(warn|warning|error|fatal|critical)\" [$__rate_interval]))",
           "legendFormat": "{{k8s_cluster_name}}/{{service_name}}"
         }
       ]
