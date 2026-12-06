@@ -81,7 +81,7 @@ cache-charts: ## Pull all 11 version-pinned Helm charts (.tgz) into .cache/chart
 	$(HELM_RUN) pull robusta --repo https://robusta-charts.storage.googleapis.com --version 0.53.0 -d .cache/charts
 
 .PHONY: setup
-setup: env-setup pull-images cache-charts ## Pre-pull images, cache all 13 Helm charts, and cache OTel SemConv v1.45.0
+setup: env-setup pull-images cache-charts ## Pre-pull images, cache all 11 Helm charts, and cache OTel SemConv v1.45.0
 	@echo "--> Caching OpenTelemetry Semantic Conventions v1.45.0 in .cache/semconv/..."
 	@mkdir -p .cache/semconv
 	@if [ ! -f .cache/semconv/v1.45.0.tar.gz ]; then \
@@ -92,11 +92,11 @@ setup: env-setup pull-images cache-charts ## Pre-pull images, cache all 13 Helm 
 .PHONY: infra
 infra: ## Provision 3 k3d clusters, WAN tc/netem, CoreDNS, and preload images
 	@echo "--> Provisioning infrastructure via Python Platform CLI..."
-	$(PYTHON) -m infra.cli up && $(PYTHON) -m infra.cli sync-hosts
+	$(PYTHON) -m infra.cli up && $(PYTHON) -m infra.cli sync-hosts && $(PYTHON) -m infra.cli wan
 	@echo "Importing container images into freshly provisioned clusters..."
 	@$(MAKE) preload-images
 
-##@ Deploy & GitOps
+##@ Deploy & Secrets
 
 .PHONY: seal-secrets
 seal-secrets: env-setup ## Seal runtime secrets using SealedSecrets
@@ -296,8 +296,7 @@ validate-security: ## Run Trivy vuln/secret/misconfig scan and Zizmor GitHub Act
 		--scanners vuln,secret,misconfig \
 		--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
 	@echo "--> Running Zizmor on workflows..."
-	docker run --rm -v "$(CURDIR):/work" -w /work $(ZIZMOR_IMAGE) \
-		.github/workflows/ci.yml .github/workflows/scorecard.yml .github/workflows/auto-remediate.yml
+	docker run --rm -v "$(CURDIR):/work" -w /work $(ZIZMOR_IMAGE) .github/workflows
 
 .PHONY: validate
 validate: test-scripts test-chaos lint-yaml validate-secrets validate-kustomize validate-helm validate-rules validate-security ## Run full offline validation & security gates (CI parity)

@@ -7,10 +7,10 @@ Accepted
 Thanos, Grafana Loki, and Grafana Tempo all require an S3-compatible object storage backend to offload historical metrics blocks, log chunks, and trace blocks, as well as to store immutable raw telemetry for reproducible benchmark experiments. Relying on local Persistent Volumes (SSD/NVMe) costs 5–10x more than object storage and cannot be shared cleanly across tiered storage components in a local `k3d` lab.
 
 ## Decision
-We deploy **MinIO** (`cgr.dev/chainguard/minio` pinned by SHA-256 digest under `deploy/platform/storage/minio/`) in the dedicated `storage` namespace on `hub-k3d` (namespace pre-created in Argo CD Sync Wave `-1` via `hub-storage-namespace` to eliminate Secret/Deployment ordering races), initialized by PostSync Job `07-job-init-buckets.yaml` (`minio-client` pinned by SHA-256 digest) with 7 dedicated buckets:
+We deploy **MinIO** (`cgr.dev/chainguard/minio` pinned by SHA-256 digest under `deploy/platform/storage/minio/`) in the dedicated `storage` namespace on `hub-k3d` (namespace pre-created in Step 1 of `infra/scripts/deploy.sh` to eliminate Secret/Deployment ordering races), initialized by Job `07-job-init-buckets.yaml` (`minio-client` pinned by SHA-256 digest) with 7 dedicated buckets:
 - `thanos`: Historical Prometheus/Thanos TSDB blocks.
 - `loki`, `loki-chunks`, `loki-ruler`, `loki-admin`: Grafana Loki log chunks, rules, and ruler state.
-- `tempo`: Grafana Tempo `vParquet5` trace blocks.
+- `tempo`: Grafana Tempo `vParquet4` trace blocks.
 - `raw`: Immutable raw telemetry datasets for benchmark reproducibility.
 
 ## Alternatives Considered

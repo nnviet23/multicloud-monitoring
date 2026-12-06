@@ -22,7 +22,6 @@ config:
           operator: NotIn
           values:
             - kube-system
-            - argocd
             - cert-manager
 
 admissionController:

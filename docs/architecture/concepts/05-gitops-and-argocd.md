@@ -1,6 +1,6 @@
 # 05 · GitOps and Argo CD
 
-> **Project Applicability:** Active in Project — This project uses **Kustomize + Argo CD** under `deploy/argocd/` and `deploy/clusters/` for multi-cluster GitOps delivery across `hub-k3d`, `aws-k3d`, and `azure-k3d` (instead of Helm-only workflows).
+> **Project Applicability:** Conceptual Reference (Superseded in Runtime) — This project previously used Argo CD (`ADR-0004`, now `Superseded`) and currently deploys declaratively via `Makefile` + `infra/scripts/deploy.sh` and `.github/workflows/deploy-local.yml` across `hub-k3d`, `aws-k3d`, and `azure-k3d`.
 
 > You have containers, a cluster, infrastructure as code, CI pipelines, and a way
 > to package Kubernetes manifests. The missing piece is **how declared state

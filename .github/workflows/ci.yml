@@ -172,7 +172,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/charts
-          key: helm-charts-${{ hashFiles('deploy/bootstrap/apps/applications-hub-helm.yaml', 'infra/scripts/bootstrap-argocd.sh', 'Makefile') }}
+          key: helm-charts-${{ hashFiles('Makefile', 'infra/scripts/deploy.sh') }}
 
       - name: Pull missing pinned Helm charts (.tgz)
         run: |

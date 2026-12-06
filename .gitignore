@@ -74,5 +74,6 @@ docs/production-*-checklist.md
 production-*-checklist.md
 .codegraphy/
 .worktrees/
+actions-runner/
 .DS_Store
 Thumbs.db

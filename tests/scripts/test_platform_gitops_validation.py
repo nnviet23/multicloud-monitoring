@@ -1,4 +1,4 @@
-"""Validation tests for Phase 1-3 Platform Core (SealedSecrets, Kyverno v1.20.0, Argo CD v3.6.2)."""
+"""Validation tests for Phase 1-3 Platform Core (SealedSecrets, Kyverno v1.20.0, Direct Deployment)."""
 
 from __future__ import annotations
 
@@ -33,7 +33,8 @@ def test_kyverno_values_and_cel_policies_v1() -> None:
     assert kyv_values["features"]["policyExceptions"]["enabled"] is True
     assert kyv_values["features"]["policyExceptions"]["namespace"] == "*"
     excluded_ns = kyv_values["config"]["webhooks"]["namespaceSelector"]["matchExpressions"][0]["values"]
-    assert {"kube-system", "argocd", "cert-manager"}.issubset(set(excluded_ns))
+    assert {"kube-system", "cert-manager"}.issubset(set(excluded_ns))
+    assert "argocd" not in excluded_ns
 
     kyv_dir = REPO_ROOT / "deploy/policies/kyverno"
     for p in kyv_dir.glob("0*.yaml"):
@@ -70,89 +71,54 @@ def test_kyverno_values_and_cel_policies_v1() -> None:
     assert any(d.get("metadata", {}).get("namespace") == "monitoring" for d in hub_docs)
 
 
-def test_argocd_values_bootstrap_sync_waves_and_spoke_rbac() -> None:
-    argocd_values = yaml.safe_load(
-        (REPO_ROOT / "deploy/platform/gitops/argo-cd/values.yaml").read_text(encoding="utf-8")
-    )
-    assert argocd_values["global"]["image"]["tag"] == "v3.6.2"
-    assert argocd_values["redis"]["image"]["tag"] == "7.2.7-alpine"
-    cm = argocd_values["configs"]["cm"]
-    assert cm["application.resourceTrackingMethod"] == "annotation"
-    assert argocd_values["configs"]["params"]["server.insecure"] is False
-    assert "resource.customizations.health.argoproj.io_Application" in cm
-    assert "reports.kyverno.io" in cm["resource.exclusions"]
+def test_direct_deploy_script_and_argocd_cleanup() -> None:
+    """Verify Argo CD artifacts are removed and infra/scripts/deploy.sh covers Hub + Spoke deployment."""
+    obsolete_paths = [
+        REPO_ROOT / "deploy/bootstrap",
+        REPO_ROOT / "deploy/platform/gitops",
+        REPO_ROOT / "infra/scripts/bootstrap-argocd.sh",
+        REPO_ROOT / "infra/scripts/register_argocd_spokes.py",
+    ]
+    for path in obsolete_paths:
+        assert not path.exists(), f"Obsolete Argo CD artifact still present: {path.relative_to(REPO_ROOT)}"
 
-    root_app = yaml.safe_load((REPO_ROOT / "deploy/bootstrap/root-app.yaml").read_text(encoding="utf-8"))
-    assert root_app["spec"]["source"]["path"] == "deploy/bootstrap/apps"
+    for mf in (REPO_ROOT / "deploy").rglob("*.yaml"):
+        text = mf.read_text(encoding="utf-8")
+        assert "argocd.argoproj.io/" not in text, f"Leftover Argo CD annotation in {mf.relative_to(REPO_ROOT)}"
 
-    apps_dir = REPO_ROOT / "deploy/bootstrap/apps"
-    hub_apps = [d for d in yaml.safe_load_all((apps_dir / "applications-hub-helm.yaml").read_text(encoding="utf-8")) if d]
-    hub_names = {d["metadata"]["name"]: d for d in hub_apps}
-    assert {
-        "hub-sealed-secrets",
-        "cert-manager",
-        "hub-kyverno",
-        "hub-pki",
-        "hub-storage-namespace",
-        "minio",
-        "hub-policies",
-        "argo-workflows",
-    }.issubset(hub_names)
-    assert hub_names["cert-manager"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-2"
-    assert hub_names["hub-sealed-secrets"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-1"
-    assert hub_names["hub-kyverno"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-1"
-    assert hub_names["hub-pki"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-1"
-    assert hub_names["hub-pki"]["spec"]["source"]["path"] == "deploy/platform/security/pki"
-    assert hub_names["hub-storage-namespace"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-1"
-    assert hub_names["hub-policies"]["spec"]["source"]["path"] == "deploy/policies/hub"
-    assert hub_names["hub-k3d-secrets"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "0"
-    assert hub_names["minio"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "0"
-    assert hub_names["minio"]["spec"]["destination"]["namespace"] == "storage"
-    assert hub_names["minio"]["spec"]["source"]["path"] == "deploy/platform/storage/minio"
-    assert hub_names["thanos"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "1"
+    deploy_sh = (REPO_ROOT / "infra/scripts/deploy.sh").read_text(encoding="utf-8")
+    assert "set -euo pipefail" in deploy_sh
+    assert "kyverno" not in deploy_sh.lower().split("note:")[0]
+    for expected_chart in (
+        "cert-manager-v1.21.3.tgz",
+        "sealed-secrets-2.14.1.tgz",
+        "kube-prometheus-stack-94.4.1.tgz",
+        "thanos-17.3.1.tgz",
+        "loki-7.7.0.tgz",
+        "tempo-1.24.4.tgz",
+        "grafana-10.5.15.tgz",
+        "pyrra-1.16.1.tgz",
+        "alertmanager-2.5.3.tgz",
+        "robusta-0.53.0.tgz",
+    ):
+        assert expected_chart in deploy_sh, f"deploy.sh missing {expected_chart}"
 
-    # ApplicationSets must only be used for peer Wave 2 groups (no sync-wave on child template)
-    for appset_name in ("applicationset-hub.yaml", "applicationset-spokes.yaml"):
-        appset = yaml.safe_load((apps_dir / appset_name).read_text(encoding="utf-8"))
-        assert appset["spec"].get("goTemplate") is True
-        assert appset["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "2"
-        template_ann = appset["spec"]["template"]["metadata"].get("annotations", {})
-        assert "argocd.argoproj.io/sync-wave" not in template_ann
-        assert appset["spec"]["template"]["spec"]["destination"].get("namespace")
-
-    spokes_script = (REPO_ROOT / "infra/scripts/register_argocd_spokes.py").read_text(encoding="utf-8")
-    assert "policies.kyverno.io" in spokes_script
-    assert "bitnami.com" in spokes_script
-    assert "cluster-role: spoke" in spokes_script
-
-
-def test_spoke_server_url_consistency_across_registration_and_bootstrap() -> None:
-    """Lock 100% serverlb:6443 URL parity between DEFAULT_SPOKES and deploy/bootstrap/apps/."""
-    from infra.scripts.register_argocd_spokes import DEFAULT_SPOKES
-
-    expected_urls = {s.name: s.server_url for s in DEFAULT_SPOKES}
-    assert expected_urls == {
-        "aws-k3d": "https://k3d-aws-k3d-serverlb:6443",
-        "azure-k3d": "https://k3d-azure-k3d-serverlb:6443",
-    }
-
-    apps_dir = REPO_ROOT / "deploy/bootstrap/apps"
-    seq_apps = [d for d in yaml.safe_load_all((apps_dir / "applications-spokes-sequential.yaml").read_text(encoding="utf-8")) if d]
-    assert seq_apps
-    seq_names = {d["metadata"]["name"]: d for d in seq_apps}
-    assert seq_names["aws-k3d-teastore-namespace"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-1"
-    assert seq_names["azure-k3d-teastore-namespace"]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "-1"
-    for app in seq_apps:
-        name = app["metadata"]["name"]
-        server = app["spec"]["destination"]["server"]
-        assert "server-0" not in server, f"{name} must use serverlb:6443, not server-0"
-        if name.startswith("aws-k3d-"):
-            assert server == expected_urls["aws-k3d"]
-        elif name.startswith("azure-k3d-"):
-            assert server == expected_urls["azure-k3d"]
-
-    appset_spokes = yaml.safe_load((apps_dir / "applicationset-spokes.yaml").read_text(encoding="utf-8"))
-    for elem in appset_spokes["spec"]["generators"][0]["list"]["elements"]:
-        cluster = elem["cluster"]
-        assert "server-0" not in elem["url"]
-        assert elem["url"] == expected_urls[cluster]
+    for expected_kustomize in (
+        "deploy/platform/storage/namespace",
+        "deploy/platform/security/pki",
+        "deploy/clusters/hub",
+        "deploy/platform/storage/minio",
+        "deploy/platform/telemetry/otel-collector/gateway",
+        "deploy/platform/observability/grafana/datasources",
+        "deploy/platform/observability/grafana/dashboards",
+        "deploy/platform/observability/prometheus/rules",
+        "deploy/platform/slo/pyrra/slos",
+        "deploy/policies/network/hub",
+        "deploy/workloads/teastore/namespace",
+        "deploy/clusters/aws",
+        "deploy/clusters/azure",
+        "deploy/policies/network/common",
+        "deploy/workloads/teastore/azure-spoke",
+        "deploy/workloads/teastore/aws-spoke",
+    ):
+        assert expected_kustomize in deploy_sh, f"deploy.sh missing kustomize target {expected_kustomize}"

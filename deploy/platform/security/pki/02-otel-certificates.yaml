@@ -4,8 +4,6 @@ kind: Certificate
 metadata:
   name: hub-otel-gateway-tls
   namespace: monitoring
-  annotations:
-    argocd.argoproj.io/sync-wave: "-1"
 spec:
   secretName: hub-otel-gateway-tls
   duration: 2160h
@@ -34,8 +32,6 @@ kind: Certificate
 metadata:
   name: aws-spoke-collector-tls
   namespace: monitoring
-  annotations:
-    argocd.argoproj.io/sync-wave: "-1"
 spec:
   secretName: aws-spoke-collector-tls
   duration: 2160h
@@ -60,8 +56,6 @@ kind: Certificate
 metadata:
   name: azure-spoke-collector-tls
   namespace: monitoring
-  annotations:
-    argocd.argoproj.io/sync-wave: "-1"
 spec:
   secretName: azure-spoke-collector-tls
   duration: 2160h

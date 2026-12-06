@@ -11,7 +11,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_minio_manifests_kyverno_compliant_and_buckets_configured() -> None:
-    """Verify deploy/platform/storage/minio/ complies with Kyverno PSS, probes, resources, and PostSync bucket Job."""
+    """Verify deploy/platform/storage/minio/ complies with Kyverno PSS, probes, resources, and bucket init Job."""
     minio_dir = REPO_ROOT / "deploy" / "platform" / "storage" / "minio"
     assert minio_dir.is_dir(), "Missing deploy/platform/storage/minio/"
 
@@ -34,8 +34,7 @@ def test_minio_manifests_kyverno_compliant_and_buckets_configured() -> None:
 
     job = yaml.safe_load((minio_dir / "07-job-init-buckets.yaml").read_text(encoding="utf-8"))
     anns = job["metadata"].get("annotations", {})
-    assert anns.get("argocd.argoproj.io/hook") == "PostSync"
-    assert anns.get("argocd.argoproj.io/hook-delete-policy") == "BeforeHookCreation"
+    assert not any(k.startswith("argocd.argoproj.io/") for k in anns)
     job_spec = job["spec"]["template"]["spec"]
     assert job_spec["securityContext"]["runAsNonRoot"] is True
     jc = job_spec["containers"][0]
@@ -72,7 +71,7 @@ def test_network_policies_zero_trust_and_srp() -> None:
     allow_core = yaml.safe_load((common_dir / "11-allow-core-traffic-networkpolicy.yaml").read_text(encoding="utf-8"))
     egress_ports = {(p.get("protocol"), p.get("port")) for r in allow_core["spec"]["egress"] for p in r.get("ports", [])}
     assert ("UDP", 53) in egress_ports or ("TCP", 53) in egress_ports
-    for port in (8080, 3306, 4317, 31111, 31112):
+    for port in (8080, 3306, 4317, 30080, 31111):
         assert ("TCP", port) in egress_ports
 
     mysql_rule = next(r for r in allow_core["spec"]["ingress"] if any(p.get("port") == 3306 for p in r.get("ports", [])))
