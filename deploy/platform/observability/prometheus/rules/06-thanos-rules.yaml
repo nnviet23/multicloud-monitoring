@@ -16,6 +16,7 @@ spec:
             severity: warning
             category: thanos
           annotations:
+            runbook_url: "docs/runbooks/runbook-03-thanos-compact-halted.md"
             summary: "Thanos Compact halted ({{ $labels.k8s_cluster_name }}/{{ $labels.instance }})"
             description: "Thanos Compact {{ $labels.job }} on {{ $labels.k8s_cluster_name }} has halted. VALUE = {{ $value }}"
 
@@ -60,6 +61,7 @@ spec:
             category: thanos
             k8s_cluster_name: hub-k3d
           annotations:
+            runbook_url: "docs/runbooks/runbook-03-thanos-compact-halted.md"
             summary: "Thanos Compact is down (hub-k3d)"
             description: "Thanos Compact has disappeared from Prometheus targets on hub-k3d."
 

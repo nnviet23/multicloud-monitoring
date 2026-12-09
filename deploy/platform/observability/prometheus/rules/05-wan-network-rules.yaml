@@ -16,6 +16,7 @@ spec:
             severity: critical
             category: network
           annotations:
+            runbook_url: "docs/runbooks/runbook-01-spoke-wan-latency-high.md"
             summary: "WAN inter-cluster latency > 1500ms ({{ $labels.client }} -> {{ $labels.server }})"
             description: "Inter-cluster P99 latency between {{ $labels.client }} and {{ $labels.server }} exceeds 1500ms. VALUE = {{ $value }}"
 
@@ -27,6 +28,7 @@ spec:
             category: performance
             strategy: signoz-latency-spike
           annotations:
+            runbook_url: "docs/runbooks/runbook-01-spoke-wan-latency-high.md"
             summary: "Cross-cloud WAN latency > 1000ms ({{ $labels.client }} -> {{ $labels.server }})"
             description: "Service edge {{ $labels.client }} -> {{ $labels.server }} has P99 latency > 1000ms for 2m."
 
@@ -62,6 +64,7 @@ spec:
             category: availability
             strategy: signoz-heartbeat
           annotations:
+            runbook_url: "docs/runbooks/runbook-04-prometheus-scrape-failed.md"
             summary: "Absent Spoke Cluster Heartbeat Telemetry"
             description: "No telemetry received from aws-k3d or azure-k3d at Hub for > 2m."
 

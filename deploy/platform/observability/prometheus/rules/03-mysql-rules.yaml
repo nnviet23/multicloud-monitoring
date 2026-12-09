@@ -51,6 +51,7 @@ spec:
             category: database
             service_name: teastore-db
           annotations:
+            runbook_url: "docs/runbooks/runbook-07-teastore-database-latency.md"
             summary: "MySQL full-scan sorts elevated ({{ $labels.k8s_cluster_name }})"
             description: "MySQL table-scan sorts > 10/s on {{ $labels.k8s_cluster_name }}. VALUE = {{ $value }}"
 
@@ -62,6 +63,7 @@ spec:
             category: database
             service_name: teastore-db
           annotations:
+            runbook_url: "docs/runbooks/runbook-07-teastore-database-latency.md"
             summary: "MySQL table lock waits high ({{ $labels.k8s_cluster_name }})"
             description: "MySQL waited locks > 5/s on {{ $labels.k8s_cluster_name }}. VALUE = {{ $value }}"
 

@@ -79,6 +79,7 @@ spec:
             severity: warning
             category: telemetry
           annotations:
+            runbook_url: "docs/runbooks/runbook-05-otel-collector-memory-pressure.md"
             summary: "OTel Collector Go heap > 90% ({{ $labels.k8s_cluster_name }}/{{ $labels.instance }})"
             description: "OpenTelemetry Collector heap usage > 90% on {{ $labels.k8s_cluster_name }}."
 
@@ -93,5 +94,6 @@ spec:
             category: infrastructure
             strategy: signoz-cardinality-buffer
           annotations:
+            runbook_url: "docs/runbooks/runbook-05-otel-collector-memory-pressure.md"
             summary: "OTel Collector working set > 400MB ({{ $labels.k8s_cluster_name }}/{{ $labels.pod }})"
             description: "Pod {{ $labels.pod }} on {{ $labels.k8s_cluster_name }} using > 400MB working set."
