@@ -84,7 +84,7 @@ PINNED_IMAGES = {
         "prom/alertmanager:v0.35.1",
         "quay.io/thanos/thanos:v0.42.0",
         "grafana/loki:3.7.11",
-        "grafana/tempo:3.1.1",
+        "grafana/tempo:2.9.0",
         "grafana/grafana:13.3.2",
         "kiwigrid/k8s-sidecar:2.14.3",
         "ghcr.io/pyrra-dev/pyrra:v0.10.2",

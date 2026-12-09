@@ -1,5 +1,5 @@
 # Helm values for Grafana Tempo (SingleBinary)
-# Chart: grafana/tempo (1.24.4, v2 schema) | Image: grafana/tempo:3.1.1
+# Chart: grafana/tempo (1.24.4, v2 schema) | Image: grafana/tempo:2.9.0
 
 # Pod-level SecurityContext (Kyverno 03-disallow-root-user)
 securityContext:

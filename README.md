@@ -26,7 +26,7 @@
 [![Prometheus](https://img.shields.io/badge/Prometheus-v3.16.0-E6522C?logo=prometheus&logoColor=white)](https://github.com/prometheus/prometheus)
 [![Thanos](https://img.shields.io/badge/Thanos-v0.42.0-7B42BC)](https://github.com/thanos-io/thanos)
 [![Grafana Loki](https://img.shields.io/badge/Loki-3.7.11-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/loki)
-[![Grafana Tempo](https://img.shields.io/badge/Tempo-3.1.1-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/tempo)
+[![Grafana Tempo](https://img.shields.io/badge/Tempo-2.9.0-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/tempo)
 [![Grafana](https://img.shields.io/badge/Grafana-13.3.2-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/grafana)
 [![Pyrra](https://img.shields.io/badge/Pyrra_SLO-v0.10.2-0EA5E9)](https://github.com/prometheus-community/pyrra)
 [![Alertmanager](https://img.shields.io/badge/Alertmanager-v0.35.1-E6522C?logo=prometheus&logoColor=white)](https://github.com/prometheus/alertmanager)
@@ -234,7 +234,7 @@ All tags, Helm chart revisions, and SHA-256 digests below are synchronized with 
 | **Observability** | Prometheus (`kube-prometheus-stack`) | `prom/prometheus:v3.16.0` (chart `94.4.1`) | `hub-k3d` / `monitoring` |
 | **Observability** | Thanos | `quay.io/thanos/thanos:v0.42.0` (chart `17.3.1`) | `hub-k3d` / `monitoring` |
 | **Observability** | Grafana Loki | `grafana/loki:3.7.11` (chart `7.7.0`) | `hub-k3d` / `monitoring` |
-| **Observability** | Grafana Tempo | `grafana/tempo:3.1.1` (chart `1.24.4`) | `hub-k3d` / `monitoring` |
+| **Observability** | Grafana Tempo | `grafana/tempo:2.9.0` (chart `1.24.4`) | `hub-k3d` / `monitoring` |
 | **Observability** | Grafana + K8s Sidecar | `grafana/grafana:13.3.2` + `kiwigrid/k8s-sidecar:2.14.3` (chart `10.5.15`) | `hub-k3d` / `monitoring` |
 | **SLO & Alerting** | Pyrra SLO Operator | `ghcr.io/pyrra-dev/pyrra:v0.10.2` (chart `1.16.1`) | `hub-k3d` / `monitoring` |
 | **SLO & Alerting** | Alertmanager | `prom/alertmanager:v0.35.1` (chart `2.5.3`) | `hub-k3d` / `monitoring` |
