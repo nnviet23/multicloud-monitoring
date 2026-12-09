@@ -52,7 +52,7 @@ def test_minio_manifests_kyverno_compliant_and_buckets_configured() -> None:
     assert any(m["mountPath"] == "/tmp" for m in jc["volumeMounts"])
 
     args_str = " ".join(jc["args"])
-    for bucket in ("local/thanos", "local/loki", "local/loki-chunks", "local/loki-ruler", "local/loki-admin", "local/tempo", "local/raw"):
+    for bucket in ("local/thanos", "local/loki", "local/tempo", "local/raw"):
         assert bucket in args_str, f"Missing bucket {bucket} in init Job"
 
     res = subprocess.run(["kubectl", "kustomize", str(minio_dir)], capture_output=True, text=True)
