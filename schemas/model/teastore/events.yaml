@@ -5,6 +5,7 @@ events:
     brief: >
       Recorded when MySQL (teastore-db on azure-k3d) experiences table lock contention
       or slow query stalls affecting persistence latency.
+      Status: planned; not yet emitted by the pipeline.
     stability: development
     attributes:
       - ref_group: multicloud.identity.attributes
