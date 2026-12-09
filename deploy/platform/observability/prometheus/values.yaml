@@ -114,6 +114,7 @@ prometheus:
         action: replace
 
   prometheusSpec:
+    externalUrl: "http://localhost:9090"
     image:
       registry: docker.io
       repository: prom/prometheus
