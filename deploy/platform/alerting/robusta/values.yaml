@@ -177,6 +177,14 @@ customPlaybooks:
           template: |
             *Auto-Remediation:* Trigger `.github/workflows/auto-remediate.yml` (`repository_dispatch: k8s-incident`) to raise `limits.memory` up to `2048Mi`.
 
+  # Playbook 7 (Default Catch-All): Attach Thanos PromQL graph PNG to all firing alerts
+  - name: "DefaultPrometheusGraphEnrichment"
+    triggers:
+      - on_prometheus_alert: {}
+    actions:
+      - graph_enricher:
+          graph_duration_minutes: 30
+
 # 4. Robusta Runner (Alertmanager Webhook Receiver + Playbook Engine)
 runner:
   enabled: true
