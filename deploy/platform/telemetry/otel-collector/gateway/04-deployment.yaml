@@ -26,6 +26,16 @@ spec:
             - "--config=/etc/otelcol/config.yaml"
             - "--feature-gates=-exporter.prometheus.DisableResourceToTelemetryConversion"
           env:
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: loki-s3-creds
+                  key: MINIO_ROOT_USER
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: loki-s3-creds
+                  key: MINIO_ROOT_PASSWORD
             - name: GOMEMLIMIT
               value: "1228MiB"
           securityContext:
