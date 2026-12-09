@@ -190,6 +190,14 @@ data:
           endpoint: "http://minio.storage.svc.cluster.local:9000"
           s3_force_path_style: true
         marshaler: otlp_json
+      awss3/normalized:
+        s3uploader:
+          region: "us-east-1"
+          s3_bucket: "raw"
+          s3_prefix: "otlp-normalized"
+          endpoint: "http://minio.storage.svc.cluster.local:9000"
+          s3_force_path_style: true
+        marshaler: otlp_json
       otlphttp/loki:
         endpoint: http://loki.monitoring.svc.cluster.local:3100/otlp
         tls:
@@ -212,11 +220,11 @@ data:
         traces/storage:
           receivers: [forward]
           processors: [memory_limiter, batch]
-          exporters: [otlp/tempo]
+          exporters: [otlp/tempo, awss3/normalized]
         metrics:
           receivers: [otlp, hostmetrics]
           processors: [memory_limiter, transform/normalize_cloud, batch]
-          exporters: [prometheus]
+          exporters: [prometheus, awss3/normalized]
         metrics/servicegraph:
           receivers: [servicegraph]
           processors: [memory_limiter, batch]
@@ -228,7 +236,7 @@ data:
         logs:
           receivers: [otlp]
           processors: [memory_limiter, transform/normalize_cloud, batch]
-          exporters: [otlphttp/loki]
+          exporters: [otlphttp/loki, awss3/normalized]
         traces/raw:
           receivers: [otlp]
           processors: [memory_limiter, batch]
