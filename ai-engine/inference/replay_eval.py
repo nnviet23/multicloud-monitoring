@@ -78,7 +78,7 @@ class ModelBundle:
             path = os.path.join(self.models_dir, name)
             if not os.path.isfile(path):
                 continue
-            ckpt = torch.load(path, map_location="cpu", weights_only=False)
+            ckpt = torch.load(path, map_location="cpu", weights_only=True)
             hp = {k: ckpt[k] for k in ("hidden_dim", "latent_dim") if k in ckpt}
             model = cls(**{**common, **hp, **extra})
             model.load_state_dict(ckpt["model_state_dict"])
@@ -270,7 +270,7 @@ def evaluate(bundle, normal_csvs, chaos_dirs, settle=30, interval=10, threshold=
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--config", default="ai-engine/configs/model_config.yaml")
+    parser.add_argument("--config", default="ai-engine/configs/model_config_v3.yaml")
     parser.add_argument("--models-dir", default=None)
     parser.add_argument("--normal", nargs="*", default=[], help="Collector CSVs of fault-free runs")
     parser.add_argument("--chaos", nargs="*", default=[], help="Chaos runner output directories")

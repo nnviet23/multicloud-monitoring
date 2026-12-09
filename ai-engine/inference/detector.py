@@ -427,6 +427,7 @@ class TempoTraceAnalyzer:
             "traces_inspected": 0,
             "wan_links": {},
             "rtt_links": {},
+            "call_edges": {},
             "entity_wan_ms": {},
             "self_times": {},
             "server_times": {},
@@ -508,7 +509,7 @@ class TempoTraceAnalyzer:
                     # One unreadable trace must not discard evidence from the others.
                     summary["tempo_errors"].append(f"trace {tid}: {type(err).__name__}")
                     continue
-                local = {"wan_links": {}, "rtt_links": {}, "entity_wan_ms": {}, "self_times": {},
+                local = {"wan_links": {}, "rtt_links": {}, "call_edges": {}, "entity_wan_ms": {}, "self_times": {},
                          "server_times": {}, "db_time_ms": 0.0, "db_entity": "", "db_target": "MariaDB"}
                 self._decompose_single_trace(t_data, local)
                 start = int(tr_meta.get("startTimeUnixNano", 0) or 0) / 1e9
@@ -519,6 +520,8 @@ class TempoTraceAnalyzer:
                     for name in ("wan_links", "rtt_links", "entity_wan_ms", "self_times", "server_times"):
                         for key, value in local[name].items():
                             summary[name][key] = max(summary[name].get(key, 0.0), value)
+                    for edge_k, edge_cnt in local.get("call_edges", {}).items():
+                        summary["call_edges"][edge_k] = summary["call_edges"].get(edge_k, 0.0) + float(edge_cnt)
                     db_ent = local.get("db_entity") or "azure:teastore-persistence"
                     if observed_at > self.evidence.cleared_at.get(db_ent, -math.inf):
                         if local["db_time_ms"] >= summary["db_time_ms"]:
@@ -611,6 +614,10 @@ class TempoTraceAnalyzer:
                     # Client span minus its server span is a full round trip (both legs).
                     rtt = summary.setdefault("rtt_links", {})
                     rtt[link_key] = max(rtt.get(link_key, 0.0), wan_lag)
+                    if parent_sp["entity_id"] != sp["entity_id"]:
+                        ce = summary.setdefault("call_edges", {})
+                        ek = f"{parent_sp['entity_id']}->{sp['entity_id']}"
+                        ce[ek] = ce.get(ek, 0.0) + 1.0
 
             # Exclusive self-execution time
             child_client_sum = 0.0
@@ -654,6 +661,10 @@ class TempoTraceAnalyzer:
                     summary["wan_links"][link_key] = max(
                         summary["wan_links"].get(link_key, 0.0), isolated_wan_ms
                     )
+                    if root_sp["entity_id"] != csp["entity_id"]:
+                        ce = summary.setdefault("call_edges", {})
+                        ek = f"{root_sp['entity_id']}->{csp['entity_id']}"
+                        ce[ek] = ce.get(ek, 0.0) + 1.0
                 root_self_ms = max(0.0, root_sp["dur_ms"] - total_children_dur - total_remote_wan_wait)
                 summary["self_times"][root_sp["entity_id"]] = min(
                     summary["self_times"].get(root_sp["entity_id"], root_sp["dur_ms"]),
@@ -920,7 +931,11 @@ class PrometheusMetricsServer:
         self.port = port
         self.server = None
         self.thread = None
-        self.payload = ""
+        self.payload = (
+            "# HELP ai_engine_up 1 when the AI anomaly inference engine process is running\n"
+            "# TYPE ai_engine_up gauge\n"
+            "ai_engine_up 1\n"
+        )
         self._lock = threading.Lock()
         if port and port > 0:
             self._start()
@@ -1000,24 +1015,35 @@ def _entity_labels(cp, sn):
             f'cloud_provider="{_label(cp)}",service_name="{_label(sn)}"')
 
 
-def format_prometheus_metrics(sample_record, entity_results, trace_summary, probe_ms, probe_ok):
+def format_prometheus_metrics(sample_record, entity_results, trace_summary, probe_ms, probe_ok, last_inference_ts=None):
     lines = []
+    lines.append("# HELP ai_engine_up 1 when the AI anomaly inference engine process is running")
+    lines.append("# TYPE ai_engine_up gauge")
+    lines.append("ai_engine_up 1")
+
+    ts_val = time.time() if last_inference_ts is None else float(last_inference_ts)
+    lines.append("# HELP ai_engine_last_inference_timestamp_seconds Unix timestamp of the most recent completed inference cycle")
+    lines.append("# TYPE ai_engine_last_inference_timestamp_seconds gauge")
+    lines.append(f"ai_engine_last_inference_timestamp_seconds {ts_val:.3f}")
+
     lines.append("# HELP ai_anomaly_likelihood_percent Calibrated anomaly probability (0-100) from each entity's own scorer")
     lines.append("# TYPE ai_anomaly_likelihood_percent gauge")
     for eid, res in sorted(entity_results.items()):
         if res.get("likelihood_pct") is None:
             continue
         cp, _, sn = eid.partition(":")
+        model_label = "mc_stgat_v4" if res.get("stgat_score") is not None else "gru_tcn_ensemble"
         lines.append(f'ai_anomaly_likelihood_percent{{{_entity_labels(cp, sn)},'
-                     f'model="gru_tcn_ensemble"}} {res["likelihood_pct"]:.2f}')
+                     f'model="{model_label}"}} {res["likelihood_pct"]:.2f}')
 
-    lines.append("# HELP ai_reconstruction_error Directional reconstruction MSE, mean of GRU and TCN autoencoders")
+    lines.append("# HELP ai_reconstruction_error Directional reconstruction MSE or V4 STGAT nonconformity score")
     lines.append("# TYPE ai_reconstruction_error gauge")
     for eid, res in sorted(entity_results.items()):
         cp, _, sn = eid.partition(":")
         mse = res.get("mse", 0.0)
+        model_label = "mc_stgat_v4" if res.get("stgat_score") is not None else "gru_tcn_ensemble"
         lines.append(f'ai_reconstruction_error{{{_entity_labels(cp, sn)},'
-                     f'model="gru_tcn_ensemble"}} {mse:.6f}')
+                     f'model="{model_label}"}} {mse:.6f}')
 
     lines.append("# HELP ai_entity_sustained_anomaly 1 when the entity's own scorer reports a sustained anomaly")
     lines.append("# TYPE ai_entity_sustained_anomaly gauge")
@@ -1064,6 +1090,77 @@ def format_prometheus_metrics(sample_record, entity_results, trace_summary, prob
     status_label = "ok" if probe_ok else "failed"
     lines.append(f'ai_probe_latency_ms{{status="{status_label}"}} {probe_ms:.2f}')
 
+    # V4 Multimodal Graph-Causal, Conformal-EVT, Log Intelligence & Proactive Forecasting Metrics
+    has_v4 = any("conformal" in res or "predictive" in res for res in entity_results.values())
+    if has_v4:
+        lines.append("# HELP ai_conformal_p_value Distribution-free Split Conformal + EVT-GPD p-value (lower = rarer anomaly)")
+        lines.append("# TYPE ai_conformal_p_value gauge")
+        for eid, res in sorted(entity_results.items()):
+            conf = res.get("conformal")
+            if conf:
+                cp, _, sn = eid.partition(":")
+                lines.append(f'ai_conformal_p_value{{{_entity_labels(cp, sn)}}} {float(conf["conformal_p_value"]):.8f}')
+
+        lines.append("# HELP ai_early_warning_risk_percent Proactive pre-failure OOM/SLO breach risk (0-100)")
+        lines.append("# TYPE ai_early_warning_risk_percent gauge")
+        for eid, res in sorted(entity_results.items()):
+            pred = res.get("predictive")
+            if pred:
+                cp, _, sn = eid.partition(":")
+                lines.append(f'ai_early_warning_risk_percent{{{_entity_labels(cp, sn)},warning_type="{_label(pred.get("warning_type", "NONE"))}"}} {float(pred.get("early_warning_risk_pct", 0.0)):.2f}')
+
+        lines.append("# HELP ai_predicted_time_to_breach_seconds Forecasted seconds until OOM or latency SLO breach (-1 when none)")
+        lines.append("# TYPE ai_predicted_time_to_breach_seconds gauge")
+        for eid, res in sorted(entity_results.items()):
+            pred = res.get("predictive")
+            if pred:
+                cp, _, sn = eid.partition(":")
+                ttf = pred.get("time_to_breach_seconds")
+                ttf_val = float(ttf) if ttf is not None else -1.0
+                lines.append(f'ai_predicted_time_to_breach_seconds{{{_entity_labels(cp, sn)}}} {ttf_val:.1f}')
+
+        lines.append("# HELP ai_log_anomaly_score Online Drain template & Loki error-burst log anomaly score")
+        lines.append("# TYPE ai_log_anomaly_score gauge")
+        for eid, res in sorted(entity_results.items()):
+            la = res.get("log_analysis")
+            if la:
+                cp, _, sn = eid.partition(":")
+                lines.append(f'ai_log_anomaly_score{{{_entity_labels(cp, sn)}}} {float(la.get("log_anomaly_score", 0.0)):.4f}')
+
+        lines.append("# HELP ai_causal_rca_score Multimodal Graph-Causal PageRank root-cause responsibility score (0-1)")
+        lines.append("# TYPE ai_causal_rca_score gauge")
+        for eid, res in sorted(entity_results.items()):
+            cp, _, sn = eid.partition(":")
+            lines.append(f'ai_causal_rca_score{{{_entity_labels(cp, sn)}}} {float(res.get("causal_score", 0.0)):.4f}')
+
+        lines.append("# HELP ai_drift_detected 1 when Page-Hinkley + ACI detects sustained healthy telemetry distribution shift")
+        lines.append("# TYPE ai_drift_detected gauge")
+        for eid, res in sorted(entity_results.items()):
+            dr = res.get("drift")
+            if dr:
+                cp, _, sn = eid.partition(":")
+                lines.append(f'ai_drift_detected{{{_entity_labels(cp, sn)}}} {1 if dr.get("drift_detected") else 0}')
+
+        lines.append("# HELP ai_loki_query_ok 1 when Grafana Loki log intelligence query succeeded this cycle")
+        lines.append("# TYPE ai_loki_query_ok gauge")
+        lines.append(f'ai_loki_query_ok {1 if sample_record.get("loki_ok", True) else 0}')
+
+        lines.append("# HELP ai_conformal_martingale_log_wealth Sequential Vovk-Fedorova Conformal Test Martingale log-wealth for subtle below-SLO shifts")
+        lines.append("# TYPE ai_conformal_martingale_log_wealth gauge")
+        for eid, res in sorted(entity_results.items()):
+            mg = res.get("martingale")
+            if mg:
+                cp, _, sn = eid.partition(":")
+                lines.append(f'ai_conformal_martingale_log_wealth{{{_entity_labels(cp, sn)}}} {float(mg.get("log_wealth", 0.0)):.4f}')
+
+        lines.append("# HELP ai_traffic_conservation_z Signed multi-peer call-graph traffic conservation residual z-score")
+        lines.append("# TYPE ai_traffic_conservation_z gauge")
+        for eid, res in sorted(entity_results.items()):
+            tc = res.get("traffic_conservation")
+            if tc:
+                cp, _, sn = eid.partition(":")
+                lines.append(f'ai_traffic_conservation_z{{{_entity_labels(cp, sn)}}} {float(tc.get("signed_z", 0.0)):.4f}')
+
     return "\n".join(lines) + "\n"
 
 
@@ -1072,10 +1169,14 @@ RCA_RECOMMENDATIONS = (
     ("DATABASE_BOTTLENECK", "Inspect slow queries and connection pool saturation on the database."),
     ("MEMORY_LEAK_GC_STALL", "Inspect heap usage and GC logs; consider a heap dump of the reported service."),
     ("SERVICE_CPU_BOTTLENECK", "Check CPU limits/throttling and scale-out of the reported service."),
+    ("TRAFFIC_AMPLIFICATION_STORM", "Inspect caller fan-out, cache bypass, retry storms, or rogue internal traffic hitting the reported service."),
+    ("SILENT_TRAFFIC_BLACKHOLE", "Verify service discovery (teastore-registry), Kubernetes Endpoints, NetworkPolicy, and upstream circuit breakers."),
+    ("SILENT_LOG_EXCEPTION_STORM", "Review the top distilled Loki error templates and stack traces immediately before user-facing SLOs degrade."),
+    ("SUBTLE_CORRELATION_DEGRADATION", "Inspect subtle cross-metric drift (latency/CPU/DB lock jitter) flagged by the Conformal Martingale monitor."),
 )
 
 
-def format_telegram_alert(entity_id, likelihood_pct, mse, verdict, causes, trace_summary, guard_reasons=None):
+def format_telegram_alert(entity_id, likelihood_pct, mse, verdict, causes, trace_summary, guard_reasons=None, incident_brief=None):
     """Builds an HTML-mode Telegram message. All dynamic text is escaped, so RCA strings
     containing `_`, `[`, `<` or `*` cannot break Telegram's entity parser."""
     esc = html.escape
@@ -1091,14 +1192,26 @@ def format_telegram_alert(entity_id, likelihood_pct, mse, verdict, causes, trace
         "🚨 <b>[AI-OPS ALERT] Multi-Cloud Anomaly Detected</b>",
         "━━━━━━━━━━━━━━━━━━━━━━━━━━",
         f"📍 <b>Target Entity</b>: <code>{esc(entity_id)}</code>",
-        f"📊 <b>Likelihood</b>: <code>{likelihood_pct:.1f}%</code> (MSE: <code>{mse:.4f}</code>)",
+        f"📊 <b>Likelihood</b>: <code>{likelihood_pct:.1f}%</code> (Score: <code>{mse:.4f}</code>)",
         f"⚡ <b>Verdict</b>: <code>{esc(verdict)}</code>",
     ]
+    if incident_brief:
+        lines.append(f"🧠 <b>AI Diagnosis</b>: <code>{esc(incident_brief.get('headline', ''))}</code>")
+        if incident_brief.get("causal_chain_text"):
+            lines.append(f"🔗 <b>Causal Chain</b>: <code>{esc(incident_brief['causal_chain_text'])}</code>")
     if guard_reasons:
         lines.append(f"🛡️ <b>SLO Guard</b>: {esc(', '.join(guard_reasons))}")
     lines += [
         "",
         f"🔍 <b>Root Cause Evidence (RCA)</b>:\n{causes_text}",
+    ]
+    if incident_brief and incident_brief.get("why_counterfactual"):
+        why_lines = "\n".join(f"  • {esc(w)}" for w in incident_brief["why_counterfactual"][:2])
+        lines += ["", f"🎯 <b>Counterfactual Attribution</b>:\n{why_lines}"]
+    if incident_brief and incident_brief.get("distilled_log_evidence"):
+        log_lines = "\n".join(f"  • {esc(lg)}" for lg in incident_brief["distilled_log_evidence"][:2])
+        lines += ["", f"📜 <b>Distilled Loki Log Evidence</b>:\n{log_lines}"]
+    lines += [
         "",
         "⏱️ <b>Tempo Trace Decomposition</b>:",
         f"  • Cross-Cloud WAN Lag: <code>{top_wan:.1f}ms</code>",
@@ -1107,7 +1220,11 @@ def format_telegram_alert(entity_id, likelihood_pct, mse, verdict, causes, trace
     ]
     if not trace_summary.get("tempo_ok", True):
         lines.append("  • ⚠️ Tempo unavailable this cycle: trace evidence missing")
-    if recommendations:
+    if incident_brief and incident_brief.get("remediation", {}).get("mitigations"):
+        rem = incident_brief["remediation"]
+        lines += ["━━━━━━━━━━━━━━━━━━━━━━━━━━", f"💡 <b>Runbook ({esc(rem.get('runbook_file', ''))})</b>:"]
+        lines += [f"  • {esc(m)}" for m in rem["mitigations"][:3]]
+    elif recommendations:
         lines += ["━━━━━━━━━━━━━━━━━━━━━━━━━━", "💡 <b>Recommendation</b>:"]
         lines += [f"  • {esc(text)}" for text in recommendations]
     return "\n".join(lines)
@@ -1152,7 +1269,7 @@ class TelegramAlertSink:
         except Exception:
             pass
 
-    def send_alert(self, entity_id, likelihood_pct, mse, verdict, causes, trace_summary, guard_reasons=None):
+    def send_alert(self, entity_id, likelihood_pct, mse, verdict, causes, trace_summary, guard_reasons=None, incident_brief=None):
         if not self.configured:
             return
         now = time.time()
@@ -1160,7 +1277,7 @@ class TelegramAlertSink:
         if now - last < self.cooldown_seconds:
             return
 
-        msg = format_telegram_alert(entity_id, likelihood_pct, mse, verdict, causes, trace_summary, guard_reasons)
+        msg = format_telegram_alert(entity_id, likelihood_pct, mse, verdict, causes, trace_summary, guard_reasons, incident_brief=incident_brief)
 
         try:
             url = f"https://api.telegram.org/bot{self.token}/sendMessage"
@@ -1192,7 +1309,7 @@ class TelegramAlertSink:
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Multi-Cloud Real-Time Anomaly Detector & Trace RCA Engine (V3)")
-    parser.add_argument("--config", default="ai-engine/configs/model_config.yaml", help="Path to config YAML")
+    parser.add_argument("--config", default="ai-engine/configs/model_config_v3.yaml", help="Path to config YAML (default: model v3)")
     parser.add_argument("--interval", type=int, default=10, help="Inference polling interval in seconds (10s = training sampling interval)")
     parser.add_argument("--max-samples", type=int, default=0, help="Stop automatically after N cycles (0 = infinite)")
     parser.add_argument("--summary-out", default="", help="Optional path to save JSON test summary")
@@ -1203,6 +1320,8 @@ def parse_args():
                         help="Cooldown in seconds between alerts for same entity (default: $TELEGRAM_COOLDOWN_SECONDS or 60)")
     parser.add_argument("--disable-telegram", action="store_true",
                         help="Never send Telegram alerts (experiments/chaos runs); ignores env and .env credentials")
+    parser.add_argument("--disable-loki", action="store_true",
+                        help="Disable live Grafana Loki log intelligence queries (V4 only)")
     return parser.parse_args()
 
 
@@ -1216,6 +1335,7 @@ def main():
         cfg = yaml.safe_load(f)
 
     models_dir = cfg["training"]["save_dir"]
+    is_v4 = cfg.get("model", {}).get("type") == "MultiCloudSTGAT"
     gru_ckpt_path = os.path.join(models_dir, cfg["training"].get("checkpoint_name", "gru_autoencoder.pt"))
     tcn_ckpt_path = os.path.join(models_dir, "tcn_autoencoder.pt")
     baselines_path = os.path.join(models_dir, "entity_baselines.json")
@@ -1223,7 +1343,8 @@ def main():
 
     for p in [gru_ckpt_path, baselines_path, threshold_path]:
         if not os.path.isfile(p):
-            print(f"[ERROR] Required V3 model artifact not found: {p}. Please run preprocess.py & train.py first!")
+            hint = "train_v4.py" if is_v4 else "preprocess.py & train.py"
+            print(f"[ERROR] Required model artifact not found: {p}. Please run {hint} first!")
             sys.exit(1)
 
     with open(threshold_path, "r", encoding="utf-8") as f:
@@ -1251,26 +1372,38 @@ def main():
         clip_z=10.0,
     )
 
-    gru_model = GRUAutoencoder(
-        input_dim=len(features),
-        hidden_dim=cfg["model"].get("hidden_dim", 64),
-        latent_dim=cfg["model"].get("latent_dim", 16),
-        num_layers=cfg["model"].get("num_layers", 2),
-    ).to(device)
-    gru_ckpt = _safe_torch_load(gru_ckpt_path, device)
-    gru_model.load_state_dict(gru_ckpt["model_state_dict"])
-    gru_model.eval()
-
+    v4_engine = None
+    gru_model = None
     tcn_model = None
-    if os.path.isfile(tcn_ckpt_path):
-        tcn_model = TCNAutoencoder(
+    if is_v4:
+        from inference.v4_engine import MultiCloudAIOpsV4Engine
+        v4_engine = MultiCloudAIOpsV4Engine(
+            config_path=args.config,
+            models_dir=models_dir,
+            enable_loki=not args.disable_loki,
+            device=device,
+        )
+        threshold_p99 = float(v4_engine.conformal.threshold())
+    else:
+        gru_model = GRUAutoencoder(
             input_dim=len(features),
             hidden_dim=cfg["model"].get("hidden_dim", 64),
             latent_dim=cfg["model"].get("latent_dim", 16),
+            num_layers=cfg["model"].get("num_layers", 2),
         ).to(device)
-        tcn_ckpt = _safe_torch_load(tcn_ckpt_path, device)
-        tcn_model.load_state_dict(tcn_ckpt["model_state_dict"])
-        tcn_model.eval()
+        gru_ckpt = _safe_torch_load(gru_ckpt_path, device)
+        gru_model.load_state_dict(gru_ckpt["model_state_dict"])
+        gru_model.eval()
+
+        if os.path.isfile(tcn_ckpt_path):
+            tcn_model = TCNAutoencoder(
+                input_dim=len(features),
+                hidden_dim=cfg["model"].get("hidden_dim", 64),
+                latent_dim=cfg["model"].get("latent_dim", 16),
+            ).to(device)
+            tcn_ckpt = _safe_torch_load(tcn_ckpt_path, device)
+            tcn_model.load_state_dict(tcn_ckpt["model_state_dict"])
+            tcn_model.eval()
 
     cal_meta = threshold_meta.get("likelihood_calibration", {})
     likelihood_calibrated = bool(cal_meta.get("calibration_verified", False)
@@ -1293,12 +1426,22 @@ def main():
     reference_scorer = make_scorer()
 
     print("=" * 88)
-    print("  MULTI-CLOUD REAL-TIME ANOMALY DETECTOR & TRACE RCA ENGINE (V3 ENTITY-INVARIANT)")
+    if is_v4:
+        print("  MC-CAUSALGRAPH-AIOPS V4: MULTIMODAL GRAPH-CAUSAL ANOMALY & RCA ENGINE")
+    else:
+        print("  MULTI-CLOUD REAL-TIME ANOMALY DETECTOR & TRACE RCA ENGINE (V3 ENTITY-INVARIANT)")
     print("=" * 88)
-    print(f"  * Deep Models      : GRU{' + TCN' if tcn_model else ''} Autoencoder ensemble (per-entity scoring)")
+    print(f"  * Model Config     : {args.config} -> {models_dir}")
+    if is_v4:
+        print(f"  * Deep Model       : MC-STGAT (3-Head Structural Equilibrium + Graph Attention + LOFO)")
+        print(f"  * Calibration      : Hierarchical Split Conformal + EVT-GPD (alpha={v4_engine.conformal.alpha}, tau={v4_engine.conformal.threshold():.4f})")
+        print(f"  * Multimodal Stack : Prometheus Metrics + Tempo Traces + Loki Drain Logs (enabled={v4_engine.log_enabled})")
+        print(f"  * Proactive & RAG  : Pre-OOM/SLO Forecaster + Incident Memory + Runbook RAG Advisor")
+    else:
+        print(f"  * Deep Models      : GRU{' + TCN' if tcn_model else ''} Autoencoder ensemble (per-entity scoring)")
+        print(f"  * Decision Bound   : {threshold_p99:.4f} | Calibrated Likelihood: {'VERIFIED' if likelihood_calibrated else 'UNVERIFIED'}")
     print(f"  * Entity Vector    : {len(features)} universal features per (cloud_provider, service_name)")
     print(f"  * Window Buffer    : {window_size} steps | Dual-Window (Short={reference_scorer.short_w}, Long={reference_scorer.long_w})")
-    print(f"  * Decision Bound   : {threshold_p99:.4f} | Calibrated Likelihood: {'VERIFIED' if likelihood_calibrated else 'UNVERIFIED'}")
     print("=" * 88)
 
     endpoints = cfg.get("observability_endpoints", {})
@@ -1390,6 +1533,11 @@ def main():
             refreshed_entities = []
             cpu_refreshed_entities = []
             db_caller_entity = trace_summary.get("db_entity") or "azure:teastore-persistence"
+            v4_buffers_cycle = {}
+            v4_raw_cycle = {}
+            v4_cal_cycle = {}
+            v4_healthy_cycle = {}
+            v4_tokens_cycle = {}
             for (cp, sn) in entities if telemetry_ok else []:
                 eid = f"{cp}:{sn}"
                 if eid not in stats_summary["discovered_entities"]:
@@ -1438,9 +1586,6 @@ def main():
                                                  confirmed and bool(fresh.get("server", {}).get("fresh") if fresh.get("server") else False)):
                     cpu_refreshed_entities.append(eid)
 
-                win_np = np.array(buf, dtype=np.float32)
-                tensor_in = torch.from_numpy(win_np).unsqueeze(0).to(device)
-
                 entity_healthy = (
                     is_cluster_response_healthy
                     and raw_dict["server_latency_p95"] < limits.entity(eid, "server_healthy_s")
@@ -1448,67 +1593,117 @@ def main():
                     and raw_dict["error_rate_5xx"] <= 0.05
                 )
 
-                with torch.no_grad():
-                    rec_gru = gru_model(tensor_in)
-                    g_mse, g_feat = compute_directional_errors(
-                        tensor_in, rec_gru, features, is_response_healthy=entity_healthy
+                if is_v4:
+                    v4_buffers_cycle[eid] = buf
+                    v4_raw_cycle[eid] = raw_dict
+                    v4_cal_cycle[eid] = is_cal
+                    v4_healthy_cycle[eid] = entity_healthy
+                    v4_tokens_cycle[eid] = (
+                        *(fresh[side].get("observed_at") if fresh.get(side) else None for side in ("server", "client")),
+                        *(raw_dict.get(name) for name in ("qps", "max_pod_cpu_pct", "max_pod_ram_pct", "ram_floor_2m_pct", "gc_pause_rate")),
                     )
-                    if tcn_model is not None:
-                        rec_tcn = tcn_model(tensor_in)
-                        t_mse, t_feat = compute_directional_errors(
-                            tensor_in, rec_tcn, features, is_response_healthy=entity_healthy
+                else:
+                    win_np = np.array(buf, dtype=np.float32)
+                    tensor_in = torch.from_numpy(win_np).unsqueeze(0).to(device)
+                    with torch.no_grad():
+                        rec_gru = gru_model(tensor_in)
+                        g_mse, g_feat = compute_directional_errors(
+                            tensor_in, rec_gru, features, is_response_healthy=entity_healthy
                         )
-                        e_mse = 0.5 * (g_mse + t_mse)
-                        e_feat = 0.5 * (g_feat + t_feat)
-                    else:
-                        e_mse = g_mse
-                        e_feat = g_feat
+                        if tcn_model is not None:
+                            rec_tcn = tcn_model(tensor_in)
+                            t_mse, t_feat = compute_directional_errors(
+                                tensor_in, rec_tcn, features, is_response_healthy=entity_healthy
+                            )
+                            e_mse = 0.5 * (g_mse + t_mse)
+                            e_feat = 0.5 * (g_feat + t_feat)
+                        else:
+                            e_mse = g_mse
+                            e_feat = g_feat
 
-                entity_results[eid] = {
-                    "mse": float(e_mse),
-                    "feat_losses": e_feat,
-                    "z_vec": z_vec,
-                    "raw": raw_dict,
-                    "calibrated": is_cal,
-                    "response_healthy": bool(entity_healthy),
-                }
+                    entity_results[eid] = {
+                        "mse": float(e_mse),
+                        "feat_losses": e_feat,
+                        "z_vec": z_vec,
+                        "raw": raw_dict,
+                        "calibrated": is_cal,
+                        "response_healthy": bool(entity_healthy),
+                    }
 
-            # Each entity is scored by its own dual-window scorer. A repeated export
-            # (same histogram timestamps and resource readings) is not new evidence.
-            if entity_results:
-                worst_entity_id, worst_entity = max(entity_results.items(), key=lambda kv: kv[1]["mse"])
-                max_entity_mse = worst_entity["mse"]
-            else:
-                worst_entity_id = "none"
-                max_entity_mse = 0.0
-
-            observations = {}
-            for eid, res in entity_results.items():
-                fast = prom_client.fast_metrics.get(eid, {})
-                token = (*(fast[side].get("observed_at") if fast.get(side) else None for side in ("server", "client")),
-                         *(res["raw"].get(name) for name in ("max_pod_cpu_pct", "max_pod_ram_pct",
-                                                              "ram_floor_2m_pct", "gc_pause_rate")))
-                observations[eid] = (res["mse"], token)
-            per_entity_scores = entity_scorers.update(observations) if telemetry_ok else {}
-            for eid, score in per_entity_scores.items():
-                entity_results[eid]["likelihood_pct"] = score["likelihood_pct"]
-                entity_results[eid]["sustained"] = score["is_sustained_anomaly"]
-            dw_res = MultiEntityScorer.aggregate(per_entity_scores)
-            alert_entity_id = dw_res["entity"] or worst_entity_id
-
+            v4_out = None
             rca_trace_summary = dict(trace_summary)
-            evidence = tempo_analyzer.evidence.active(entity_results, time.time())
-            db_evidence = tempo_analyzer.evidence.active_db(entity_results, time.time())
-            rca_trace_summary["wan_evidence"] = evidence
-            rca_trace_summary["wan_localization"] = tempo_analyzer.evidence.localize(entity_results, time.time())
-            rca_trace_summary["db_evidence"] = db_evidence
-            rca_trace_summary["wan_links"] = {**trace_summary["wan_links"],
-                                             **{key: value["delay_ms"] for key, value in evidence.items()}}
-            if db_evidence:
-                rca_trace_summary["db_time_ms"] = max(
-                    rca_trace_summary.get("db_time_ms", 0.0),
-                    db_evidence["db_time_ms"],
+            if is_v4 and telemetry_ok and v4_buffers_cycle:
+                # Attach active trace evidence BEFORE V4 causal RCA so Graph-Causal RCA sees full WAN+DB context
+                provisional_results = {eid: {"raw": v4_raw_cycle[eid], "mse": 0.0} for eid in v4_raw_cycle}
+                evidence = tempo_analyzer.evidence.active(provisional_results, time.time())
+                db_evidence = tempo_analyzer.evidence.active_db(provisional_results, time.time())
+                rca_trace_summary["wan_evidence"] = evidence
+                rca_trace_summary["wan_localization"] = tempo_analyzer.evidence.localize(provisional_results, time.time())
+                rca_trace_summary["db_evidence"] = db_evidence
+                rca_trace_summary["wan_links"] = {**trace_summary["wan_links"],
+                                                  **{key: value["delay_ms"] for key, value in evidence.items()}}
+                if db_evidence:
+                    rca_trace_summary["db_time_ms"] = max(
+                        rca_trace_summary.get("db_time_ms", 0.0),
+                        db_evidence["db_time_ms"],
+                    )
+                v4_out = v4_engine.score_graph_cycle(
+                    entity_buffers=v4_buffers_cycle,
+                    entity_raw=v4_raw_cycle,
+                    entity_calibrated=v4_cal_cycle,
+                    entity_healthy=v4_healthy_cycle,
+                    observation_tokens=v4_tokens_cycle,
+                    trace_summary=rca_trace_summary,
+                    now=loop_start,
                 )
+                entity_results = v4_out["entity_results"]
+                dw_res = v4_out["dw_res"]
+                if entity_results:
+                    worst_entity_id, worst_entity = max(entity_results.items(), key=lambda kv: kv[1]["mse"])
+                    max_entity_mse = worst_entity["mse"]
+                else:
+                    worst_entity_id = "none"
+                    max_entity_mse = 0.0
+                alert_entity_id = (
+                    v4_out["rca_result"]["root_cause_entity"]
+                    if v4_out.get("rca_result") and v4_out["rca_result"].get("root_cause_entity")
+                    else (dw_res["entity"] or worst_entity_id)
+                )
+            else:
+                # V2/V3 per-entity scoring path
+                if entity_results:
+                    worst_entity_id, worst_entity = max(entity_results.items(), key=lambda kv: kv[1]["mse"])
+                    max_entity_mse = worst_entity["mse"]
+                else:
+                    worst_entity_id = "none"
+                    max_entity_mse = 0.0
+
+                observations = {}
+                for eid, res in entity_results.items():
+                    fast = prom_client.fast_metrics.get(eid, {})
+                    token = (*(fast[side].get("observed_at") if fast.get(side) else None for side in ("server", "client")),
+                             *(res["raw"].get(name) for name in ("max_pod_cpu_pct", "max_pod_ram_pct",
+                                                                  "ram_floor_2m_pct", "gc_pause_rate")))
+                    observations[eid] = (res["mse"], token)
+                per_entity_scores = entity_scorers.update(observations) if telemetry_ok else {}
+                for eid, score in per_entity_scores.items():
+                    entity_results[eid]["likelihood_pct"] = score["likelihood_pct"]
+                    entity_results[eid]["sustained"] = score["is_sustained_anomaly"]
+                dw_res = MultiEntityScorer.aggregate(per_entity_scores)
+                alert_entity_id = dw_res["entity"] or worst_entity_id
+
+                evidence = tempo_analyzer.evidence.active(entity_results, time.time())
+                db_evidence = tempo_analyzer.evidence.active_db(entity_results, time.time())
+                rca_trace_summary["wan_evidence"] = evidence
+                rca_trace_summary["wan_localization"] = tempo_analyzer.evidence.localize(entity_results, time.time())
+                rca_trace_summary["db_evidence"] = db_evidence
+                rca_trace_summary["wan_links"] = {**trace_summary["wan_links"],
+                                                  **{key: value["delay_ms"] for key, value in evidence.items()}}
+                if db_evidence:
+                    rca_trace_summary["db_time_ms"] = max(
+                        rca_trace_summary.get("db_time_ms", 0.0),
+                        db_evidence["db_time_ms"],
+                    )
 
             # Guard rules for deterministic multi-cloud SLO violations (e.g. sustained WAN delay or 5xx)
             guard_triggered = False
@@ -1542,6 +1737,8 @@ def main():
 
             verdict = "HEALTHY"
             top_causes = []
+            incident_brief = v4_out.get("incident_brief") if v4_out else None
+            predictive_warnings = v4_out.get("predictive_warnings", []) if v4_out else []
             if not telemetry_ok and not guard_triggered:
                 verdict = "UNKNOWN"
                 print("   └── Telemetry unavailable/incomplete; AI health is UNKNOWN", flush=True)
@@ -1556,19 +1753,21 @@ def main():
                     status_text = "\033[92m[✓ HEALTHY - ĐA ĐÁM MÂY HOẠT ĐỘNG BÌNH THƯỜNG]\033[0m"
                 print(f"   ├── AI Health Status : {status_text}", flush=True)
                 print(
-                    f"   └── Max Entity MSE: {max_entity_mse:.4f} ({worst_entity_id}) | "
-                    f"Short-Window MSE: {dw_res['short_mean_mse']:.4f} (Ngưỡng < {threshold_p99:.4f}) | "
+                    f"   └── Max Entity Score: {max_entity_mse:.4f} ({worst_entity_id}) | "
+                    f"Short-Window: {dw_res['short_mean_mse']:.4f} (Ngưỡng < {threshold_p99:.4f}) | "
                     f"Likelihood: {dw_res['likelihood']*100:.1f}%",
                     flush=True,
                 )
+                for pw in predictive_warnings[:2]:
+                    print(f"   ├── \033[95m[PROACTIVE EARLY WARNING]\033[0m {pw['message']}", flush=True)
             else:
                 verdict = "ALERT"
                 stats_summary["alert_count"] += 1
                 status_text = "\033[91m[⚠ ALERT - PHÁT HIỆN BẤT THƯỜNG XUYÊN ĐÁM MÂY!]\033[0m"
                 print(f"   ├── AI Health Status : {status_text}", flush=True)
                 print(
-                    f"   ├── Max Entity MSE: \033[91m{max_entity_mse:.4f}\033[0m ({worst_entity_id}) | "
-                    f"Short-Window MSE: {dw_res['short_mean_mse']:.4f} (Ngưỡng {threshold_p99:.4f}) | "
+                    f"   ├── Max Entity Score: \033[91m{max_entity_mse:.4f}\033[0m ({worst_entity_id}) | "
+                    f"Short-Window: {dw_res['short_mean_mse']:.4f} (Ngưỡng {threshold_p99:.4f}) | "
                     f"Likelihood: {dw_res['likelihood']*100:.1f}%",
                     flush=True,
                 )
@@ -1579,14 +1778,41 @@ def main():
                 if not trace_summary.get("tempo_ok", True):
                     print("   ├── Tempo unavailable: RCA has no trace evidence this cycle", flush=True)
 
-                top_causes = synthesize_multicloud_rca(
-                    entity_results=entity_results,
-                    rca_baselines=rca_baselines,
-                    features=features,
-                    trace_summary=rca_trace_summary,
-                    probe_ok=probe_ok,
-                    probe_ms=probe_ms,
-                )
+                if is_v4 and v4_out is not None:
+                    rca_res = v4_out.get("rca_result")
+                    if rca_res is None and entity_results:
+                        # Guard-only alert in V4: still synthesize Graph-Causal RCA + Runbook Brief!
+                        rca_res = v4_engine.causal_rca.localize(
+                            entity_results=entity_results,
+                            features=features,
+                            trace_summary=rca_trace_summary,
+                            log_results=v4_out["log_summary"]["per_entity"],
+                            now=loop_start,
+                            probe_ok=probe_ok,
+                            model_alert=bool(dw_res["is_sustained_anomaly"]),
+                            silent_log_entities=v4_out.get("silent_log_alert_entities"),
+                            traffic_conservation_map={k: v.get("traffic_conservation", {}) for k, v in entity_results.items()},
+                            martingale_map={k: v.get("martingale", {}) for k, v in entity_results.items()},
+                        )
+                        from models.remediation import synthesize_incident_brief
+                        sim_inc = v4_engine.memory_bank.retrieve_similar(rca_res.get("fault_embedding", []), top_k=2)
+                        rem = v4_engine.runbook_advisor.advise(
+                            rca_res["fault_type"], rca_res["root_cause_entity"], rca_res.get("causes"), rca_res.get("distilled_logs")
+                        )
+                        incident_brief = synthesize_incident_brief(
+                            rca_res, entity_results.get(rca_res["root_cause_entity"], {}).get("conformal"),
+                            predictive_warnings, sim_inc, rem, rca_trace_summary,
+                        )
+                    top_causes = list(rca_res.get("causes", [])) if rca_res else []
+                else:
+                    top_causes = synthesize_multicloud_rca(
+                        entity_results=entity_results,
+                        rca_baselines=rca_baselines,
+                        features=features,
+                        trace_summary=rca_trace_summary,
+                        probe_ok=probe_ok,
+                        probe_ms=probe_ms,
+                    )
                 if not top_causes and guard_reasons:
                     top_causes = list(guard_reasons)
 
@@ -1602,6 +1828,17 @@ def main():
                         for k, v in sorted(trace_summary["self_times"].items(), key=lambda x: x[1], reverse=True)[:3]
                     )
                     print(f"   ├── Tempo Self-Exec  : {self_str}", flush=True)
+
+                if incident_brief:
+                    print(f"   ├── \033[96m[AI V4 DIAGNOSIS]\033[0m {incident_brief['headline']}", flush=True)
+                    print(f"   ├── \033[96m[CAUSAL CHAIN]\033[0m    {incident_brief['causal_chain_text']}", flush=True)
+                    for why in incident_brief.get("why_counterfactual", [])[:2]:
+                        print(f"   ├── [COUNTERFACTUAL]  {why}", flush=True)
+                    for lg in incident_brief.get("distilled_log_evidence", [])[:2]:
+                        print(f"   ├── [LOKI LOG TPL]    {lg}", flush=True)
+                    rem = incident_brief.get("remediation", {})
+                    if rem.get("mitigations"):
+                        print(f"   ├── [RUNBOOK RAG]     {rem.get('runbook_file', '')} -> {rem['mitigations'][0]}", flush=True)
 
                 print("   └── \033[93m[RCA - KHOANH VÙNG NGUYÊN NHÂN GỐC RỄ XUYÊN CLOUD]:\033[0m", flush=True)
                 if top_causes:
@@ -1655,11 +1892,40 @@ def main():
                 "entity_likelihood_pct": {k: v["likelihood_pct"] for k, v in entity_results.items()
                                           if v.get("likelihood_pct") is not None},
             }
+            if is_v4 and v4_out is not None:
+                rec["model_version"] = "v4.5_mc_stgat"
+                rec["loki_ok"] = v4_out["log_summary"]["loki_ok"]
+                rec["log_lines_inspected"] = v4_out["log_summary"]["total_lines"]
+                rec["predictive_warnings"] = predictive_warnings
+                rec["drift_alerts"] = v4_out.get("drift_alerts", [])
+                rec["silent_log_alert_entities"] = v4_out.get("silent_log_alert_entities", [])
+                rec["subtle_martingale_entities"] = v4_out.get("subtle_martingale_entities", [])
+                rec["traffic_conservation_alert_entities"] = v4_out.get("traffic_conservation_alert_entities", [])
+                rec["conformal_p_values"] = {
+                    k: v["conformal"]["conformal_p_value"]
+                    for k, v in entity_results.items() if "conformal" in v
+                }
+                rec["martingale_log_wealth"] = {
+                    k: v["martingale"]["log_wealth"]
+                    for k, v in entity_results.items() if "martingale" in v
+                }
+                rec["traffic_conservation_z"] = {
+                    k: v["traffic_conservation"]["signed_z"]
+                    for k, v in entity_results.items() if "traffic_conservation" in v
+                }
+                rec["log_error_lines"] = {
+                    k: v["log_analysis"]["error_lines"]
+                    for k, v in entity_results.items() if "log_analysis" in v
+                }
+                if incident_brief:
+                    rec["incident_brief"] = incident_brief
             if keep_records:
                 stats_summary["records"].append(rec)
 
             if metrics_server:
-                prom_text = format_prometheus_metrics(rec, entity_results, trace_summary, probe_ms, probe_ok)
+                prom_text = format_prometheus_metrics(
+                    rec, entity_results, trace_summary, probe_ms, probe_ok, last_inference_ts=time.time()
+                )
                 metrics_server.update_metrics(prom_text)
 
             if verdict == "ALERT" and alert_sink.configured:
@@ -1672,6 +1938,7 @@ def main():
                     causes=top_causes,
                     trace_summary=rca_trace_summary,
                     guard_reasons=guard_reasons,
+                    incident_brief=incident_brief,
                 )
             elif verdict == "HEALTHY" and alert_sink.configured:
                 alert_sink.reset_all()
@@ -1694,6 +1961,8 @@ def main():
             print(f"[Detector] Saved V3 test summary JSON to {args.summary_out}", flush=True)
         if metrics_server:
             metrics_server.close()
+        if v4_engine is not None:
+            v4_engine.close()
         prom_client.close()
         tempo_analyzer.close()
         print("[Detector] Shutdown complete.", flush=True)

@@ -189,7 +189,7 @@ def score_detectors(records, actual_labels):
     }
 
 
-def run_fault_injection_benchmark(config_path="ai-engine/configs/model_config.yaml",
+def run_fault_injection_benchmark(config_path="ai-engine/configs/model_config_v3.yaml",
                                   scenarios_path="tests/chaos/scenarios.json", output_path=""):
     """Replay synthetic feature windows through the trained ensemble, scorer and RCA.
 
@@ -286,7 +286,7 @@ if __name__ == "__main__":
     parser.add_argument("--traffic-log", default="")
     parser.add_argument("--traffic-start", default="")
     parser.add_argument("--benchmark", action="store_true", help="Run multi-scenario V3 fault injection benchmark")
-    parser.add_argument("--config", default="ai-engine/configs/model_config.yaml")
+    parser.add_argument("--config", default="ai-engine/configs/model_config_v3.yaml")
     parser.add_argument("--scenarios", default="tests/chaos/scenarios.json")
     parser.add_argument("--output", default="", help="Write benchmark results as JSON")
     args = parser.parse_args()

@@ -97,3 +97,6 @@ ai-engine/models/saved_v3a_prelim/
 ai-engine/data/processed_v3a_prelim/
 ai-engine/models/saved_v3_nolog/
 ai-engine/data/processed_v3_nolog/
+
+# External downloaded benchmark datasets (reproducible via ai-engine/evaluation/rcaeval_benchmark.py)
+ai-engine/data/external/

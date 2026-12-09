@@ -359,7 +359,17 @@ class MultiEntityScorer:
     """
 
     def __init__(self, scorer_factory):
+        import inspect
         self.scorer_factory = scorer_factory
+        try:
+            sig = inspect.signature(scorer_factory)
+            params = [
+                p for p in sig.parameters.values()
+                if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+            ]
+            self._factory_takes_entity = len(params) >= 1
+        except (TypeError, ValueError):
+            self._factory_takes_entity = False
         self.scorers = {}
         self.last_observation = {}
 
@@ -374,7 +384,9 @@ class MultiEntityScorer:
         for eid, (mse, token) in entity_observations.items():
             scorer = self.scorers.get(eid)
             if scorer is None:
-                scorer = self.scorers[eid] = self.scorer_factory()
+                scorer = self.scorers[eid] = (
+                    self.scorer_factory(eid) if self._factory_takes_entity else self.scorer_factory()
+                )
             is_new = token is None or token != self.last_observation.get(eid)
             results[eid] = scorer.update_and_score(mse, new_observation=is_new)
             self.last_observation[eid] = token

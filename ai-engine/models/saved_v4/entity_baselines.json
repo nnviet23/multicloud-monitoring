@@ -1,0 +1,637 @@
+{
+  "aws:teastore-auth": {
+    "cloud_provider": "aws",
+    "service_name": "teastore-auth",
+    "sample_count": 456,
+    "fit_scope": "train_only",
+    "features": {
+      "qps": {
+        "median": 3.130739,
+        "iqr": 0.604755,
+        "floor": 0.25,
+        "scale": 0.604755,
+        "p95": 4.245239,
+        "p99": 4.36965
+      },
+      "server_latency_p95": {
+        "median": 0.016,
+        "iqr": 0.019178,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.044015,
+        "p99": 0.069342
+      },
+      "client_latency_p95": {
+        "median": 0.00475,
+        "iqr": 0.0,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.00475,
+        "p99": 0.00475
+      },
+      "error_rate_5xx": {
+        "median": 0.0,
+        "iqr": 0.0,
+        "floor": 0.1,
+        "scale": 0.1,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "max_pod_cpu_pct": {
+        "median": 2.891,
+        "iqr": 2.136,
+        "floor": 12.0,
+        "scale": 12.0,
+        "p95": 5.82725,
+        "p99": 8.45265
+      },
+      "max_pod_ram_pct": {
+        "median": 62.577,
+        "iqr": 14.276,
+        "floor": 12.0,
+        "scale": 14.276,
+        "p95": 79.98775,
+        "p99": 85.00455
+      },
+      "ram_floor_2m_pct": {
+        "median": 51.816,
+        "iqr": 11.3565,
+        "floor": 10.0,
+        "scale": 11.3565,
+        "p95": 64.516,
+        "p99": 65.863
+      },
+      "gc_pause_rate": {
+        "median": 0.00118,
+        "iqr": 0.00029,
+        "floor": 0.015,
+        "scale": 0.015,
+        "p95": 0.004242,
+        "p99": 0.005
+      }
+    }
+  },
+  "aws:teastore-image": {
+    "cloud_provider": "aws",
+    "service_name": "teastore-image",
+    "sample_count": 1560,
+    "fit_scope": "train_only",
+    "features": {
+      "qps": {
+        "median": 3.281603,
+        "iqr": 0.959306,
+        "floor": 0.25,
+        "scale": 0.959306,
+        "p95": 4.67864,
+        "p99": 5.176529
+      },
+      "server_latency_p95": {
+        "median": 0.00477,
+        "iqr": 3e-05,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.00492,
+        "p99": 0.005411
+      },
+      "client_latency_p95": {
+        "median": 0.00475,
+        "iqr": 0.0,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.00475,
+        "p99": 0.00475
+      },
+      "error_rate_5xx": {
+        "median": 0.0,
+        "iqr": 0.0,
+        "floor": 0.1,
+        "scale": 0.1,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "max_pod_cpu_pct": {
+        "median": 2.527,
+        "iqr": 1.709,
+        "floor": 12.0,
+        "scale": 12.0,
+        "p95": 9.2766,
+        "p99": 13.91445
+      },
+      "max_pod_ram_pct": {
+        "median": 49.8795,
+        "iqr": 14.40125,
+        "floor": 12.0,
+        "scale": 14.40125,
+        "p95": 72.1846,
+        "p99": 81.31674
+      },
+      "ram_floor_2m_pct": {
+        "median": 41.233,
+        "iqr": 10.929,
+        "floor": 10.0,
+        "scale": 10.929,
+        "p95": 57.3613,
+        "p99": 63.623
+      },
+      "gc_pause_rate": {
+        "median": 0.00085,
+        "iqr": 0.00032,
+        "floor": 0.015,
+        "scale": 0.015,
+        "p95": 0.00367,
+        "p99": 0.004828
+      }
+    }
+  },
+  "aws:teastore-recommender": {
+    "cloud_provider": "aws",
+    "service_name": "teastore-recommender",
+    "sample_count": 456,
+    "fit_scope": "train_only",
+    "features": {
+      "qps": {
+        "median": 2.34964,
+        "iqr": 1.155322,
+        "floor": 0.25,
+        "scale": 1.155322,
+        "p95": 4.00989,
+        "p99": 4.274252
+      },
+      "server_latency_p95": {
+        "median": 0.00475,
+        "iqr": 1e-05,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.00481,
+        "p99": 0.00485
+      },
+      "client_latency_p95": {
+        "median": 0.00475,
+        "iqr": 0.0,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.00475,
+        "p99": 0.016
+      },
+      "error_rate_5xx": {
+        "median": 0.0,
+        "iqr": 0.0,
+        "floor": 0.1,
+        "scale": 0.1,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "max_pod_cpu_pct": {
+        "median": 2.073,
+        "iqr": 1.3,
+        "floor": 12.0,
+        "scale": 12.0,
+        "p95": 4.6,
+        "p99": 5.94005
+      },
+      "max_pod_ram_pct": {
+        "median": 59.7265,
+        "iqr": 15.96,
+        "floor": 12.0,
+        "scale": 15.96,
+        "p95": 77.303,
+        "p99": 81.83345
+      },
+      "ram_floor_2m_pct": {
+        "median": 43.033,
+        "iqr": 5.839,
+        "floor": 10.0,
+        "scale": 10.0,
+        "p95": 54.272,
+        "p99": 58.285
+      },
+      "gc_pause_rate": {
+        "median": 0.00194,
+        "iqr": 0.002588,
+        "floor": 0.015,
+        "scale": 0.015,
+        "p95": 0.005,
+        "p99": 0.005
+      }
+    }
+  },
+  "aws:teastore-registry": {
+    "cloud_provider": "aws",
+    "service_name": "teastore-registry",
+    "sample_count": 1560,
+    "fit_scope": "train_only",
+    "features": {
+      "qps": {
+        "median": 2.180926,
+        "iqr": 0.370139,
+        "floor": 0.25,
+        "scale": 0.370139,
+        "p95": 2.567815,
+        "p99": 2.916382
+      },
+      "server_latency_p95": {
+        "median": 0.00475,
+        "iqr": 0.0,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.00475,
+        "p99": 0.00475
+      },
+      "client_latency_p95": {
+        "median": 0.0,
+        "iqr": 0.0,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "error_rate_5xx": {
+        "median": 0.0,
+        "iqr": 0.0,
+        "floor": 0.1,
+        "scale": 0.1,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "max_pod_cpu_pct": {
+        "median": 0.418,
+        "iqr": 0.127,
+        "floor": 12.0,
+        "scale": 12.0,
+        "p95": 0.891,
+        "p99": 1.37138
+      },
+      "max_pod_ram_pct": {
+        "median": 16.6615,
+        "iqr": 5.1805,
+        "floor": 12.0,
+        "scale": 12.0,
+        "p95": 21.36635,
+        "p99": 21.98446
+      },
+      "ram_floor_2m_pct": {
+        "median": 12.067,
+        "iqr": 0.758,
+        "floor": 10.0,
+        "scale": 10.0,
+        "p95": 12.947,
+        "p99": 13.493
+      },
+      "gc_pause_rate": {
+        "median": 2e-05,
+        "iqr": 4e-05,
+        "floor": 0.015,
+        "scale": 0.015,
+        "p95": 5e-05,
+        "p99": 7e-05
+      }
+    }
+  },
+  "aws:teastore-webui": {
+    "cloud_provider": "aws",
+    "service_name": "teastore-webui",
+    "sample_count": 1560,
+    "fit_scope": "train_only",
+    "features": {
+      "qps": {
+        "median": 2.750752,
+        "iqr": 0.920489,
+        "floor": 0.25,
+        "scale": 0.920489,
+        "p95": 3.864449,
+        "p99": 4.397029
+      },
+      "server_latency_p95": {
+        "median": 0.45511,
+        "iqr": 0.02024,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.479551,
+        "p99": 0.48393
+      },
+      "client_latency_p95": {
+        "median": 0.00475,
+        "iqr": 0.0,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.00481,
+        "p99": 0.00489
+      },
+      "error_rate_5xx": {
+        "median": 0.0,
+        "iqr": 0.0,
+        "floor": 0.1,
+        "scale": 0.1,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "max_pod_cpu_pct": {
+        "median": 7.618,
+        "iqr": 5.473,
+        "floor": 12.0,
+        "scale": 12.0,
+        "p95": 28.42345,
+        "p99": 46.273
+      },
+      "max_pod_ram_pct": {
+        "median": 64.958,
+        "iqr": 16.92525,
+        "floor": 12.0,
+        "scale": 16.92525,
+        "p95": 84.6144,
+        "p99": 89.8202
+      },
+      "ram_floor_2m_pct": {
+        "median": 47.537,
+        "iqr": 12.553,
+        "floor": 10.0,
+        "scale": 12.553,
+        "p95": 61.93135,
+        "p99": 67.669
+      },
+      "gc_pause_rate": {
+        "median": 0.005,
+        "iqr": 0.00043,
+        "floor": 0.015,
+        "scale": 0.015,
+        "p95": 0.014311,
+        "p99": 0.032667
+      }
+    }
+  },
+  "azure:teastore-auth": {
+    "cloud_provider": "azure",
+    "service_name": "teastore-auth",
+    "sample_count": 1104,
+    "fit_scope": "train_only",
+    "features": {
+      "qps": {
+        "median": 2.481112,
+        "iqr": 0.942802,
+        "floor": 0.25,
+        "scale": 0.942802,
+        "p95": 3.248432,
+        "p99": 3.268509
+      },
+      "server_latency_p95": {
+        "median": 0.00475,
+        "iqr": 0.0,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.0048,
+        "p99": 0.0049
+      },
+      "client_latency_p95": {
+        "median": 0.02425,
+        "iqr": 0.0,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.04,
+        "p99": 0.19
+      },
+      "error_rate_5xx": {
+        "median": 0.0,
+        "iqr": 0.0,
+        "floor": 0.1,
+        "scale": 0.1,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "max_pod_cpu_pct": {
+        "median": 1.4,
+        "iqr": 0.564,
+        "floor": 12.0,
+        "scale": 12.0,
+        "p95": 2.036,
+        "p99": 2.527
+      },
+      "max_pod_ram_pct": {
+        "median": 42.717,
+        "iqr": 10.7465,
+        "floor": 12.0,
+        "scale": 12.0,
+        "p95": 54.29795,
+        "p99": 57.28725
+      },
+      "ram_floor_2m_pct": {
+        "median": 31.543,
+        "iqr": 8.20375,
+        "floor": 10.0,
+        "scale": 10.0,
+        "p95": 42.5323,
+        "p99": 44.09
+      },
+      "gc_pause_rate": {
+        "median": 0.00082,
+        "iqr": 0.00022,
+        "floor": 0.015,
+        "scale": 0.015,
+        "p95": 0.00365,
+        "p99": 0.00398
+      }
+    }
+  },
+  "azure:teastore-persistence": {
+    "cloud_provider": "azure",
+    "service_name": "teastore-persistence",
+    "sample_count": 1560,
+    "fit_scope": "train_only",
+    "features": {
+      "qps": {
+        "median": 4.251219,
+        "iqr": 1.080111,
+        "floor": 0.25,
+        "scale": 1.080111,
+        "p95": 6.085966,
+        "p99": 6.613518
+      },
+      "server_latency_p95": {
+        "median": 0.00476,
+        "iqr": 1e-05,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.00485,
+        "p99": 0.00495
+      },
+      "client_latency_p95": {
+        "median": 0.02425,
+        "iqr": 0.0,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.02425,
+        "p99": 0.045
+      },
+      "error_rate_5xx": {
+        "median": 0.0,
+        "iqr": 0.0,
+        "floor": 0.1,
+        "scale": 0.1,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "max_pod_cpu_pct": {
+        "median": 3.936,
+        "iqr": 3.091,
+        "floor": 12.0,
+        "scale": 12.0,
+        "p95": 16.5623,
+        "p99": 26.173
+      },
+      "max_pod_ram_pct": {
+        "median": 47.1835,
+        "iqr": 14.33825,
+        "floor": 12.0,
+        "scale": 14.33825,
+        "p95": 70.3934,
+        "p99": 77.72031
+      },
+      "ram_floor_2m_pct": {
+        "median": 37.245,
+        "iqr": 11.622,
+        "floor": 10.0,
+        "scale": 11.622,
+        "p95": 51.2912,
+        "p99": 59.921
+      },
+      "gc_pause_rate": {
+        "median": 0.00067,
+        "iqr": 0.00058,
+        "floor": 0.015,
+        "scale": 0.015,
+        "p95": 0.004221,
+        "p99": 0.005
+      }
+    }
+  },
+  "gcp:teastore-recommender": {
+    "cloud_provider": "gcp",
+    "service_name": "teastore-recommender",
+    "sample_count": 1104,
+    "fit_scope": "train_only",
+    "features": {
+      "qps": {
+        "median": 1.941995,
+        "iqr": 0.821146,
+        "floor": 0.25,
+        "scale": 0.821146,
+        "p95": 2.637577,
+        "p99": 2.675972
+      },
+      "server_latency_p95": {
+        "median": 0.00475,
+        "iqr": 0.0,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.004838,
+        "p99": 0.004949
+      },
+      "client_latency_p95": {
+        "median": 0.02425,
+        "iqr": 0.0,
+        "floor": 0.035,
+        "scale": 0.035,
+        "p95": 0.035,
+        "p99": 0.320275
+      },
+      "error_rate_5xx": {
+        "median": 0.0,
+        "iqr": 0.0,
+        "floor": 0.1,
+        "scale": 0.1,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "max_pod_cpu_pct": {
+        "median": 1.5,
+        "iqr": 0.4,
+        "floor": 12.0,
+        "scale": 12.0,
+        "p95": 2.1811,
+        "p99": 2.582
+      },
+      "max_pod_ram_pct": {
+        "median": 43.287,
+        "iqr": 10.688,
+        "floor": 12.0,
+        "scale": 12.0,
+        "p95": 55.64995,
+        "p99": 58.69847
+      },
+      "ram_floor_2m_pct": {
+        "median": 30.498,
+        "iqr": 4.012,
+        "floor": 10.0,
+        "scale": 10.0,
+        "p95": 34.767,
+        "p99": 37.202
+      },
+      "gc_pause_rate": {
+        "median": 0.00165,
+        "iqr": 0.00275,
+        "floor": 0.015,
+        "scale": 0.015,
+        "p95": 0.004507,
+        "p99": 0.004639
+      }
+    }
+  },
+  "__default__": {
+    "cloud_provider": "any",
+    "service_name": "default",
+    "sample_count": 9360,
+    "fit_scope": "train_only",
+    "features": {
+      "qps": {
+        "median": 2.615932,
+        "iqr": 0.931646,
+        "floor": 0.25,
+        "scale": 0.931646
+      },
+      "server_latency_p95": {
+        "median": 0.004755,
+        "iqr": 0.035,
+        "floor": 0.035,
+        "scale": 0.035
+      },
+      "client_latency_p95": {
+        "median": 0.00475,
+        "iqr": 0.035,
+        "floor": 0.035,
+        "scale": 0.035
+      },
+      "error_rate_5xx": {
+        "median": 0.0,
+        "iqr": 0.1,
+        "floor": 0.1,
+        "scale": 0.1
+      },
+      "max_pod_cpu_pct": {
+        "median": 2.3,
+        "iqr": 12.0,
+        "floor": 12.0,
+        "scale": 12.0
+      },
+      "max_pod_ram_pct": {
+        "median": 48.5315,
+        "iqr": 14.307125,
+        "floor": 12.0,
+        "scale": 14.307125
+      },
+      "ram_floor_2m_pct": {
+        "median": 39.239,
+        "iqr": 10.4645,
+        "floor": 10.0,
+        "scale": 10.4645
+      },
+      "gc_pause_rate": {
+        "median": 0.001015,
+        "iqr": 0.015,
+        "floor": 0.015,
+        "scale": 0.015
+      }
+    }
+  },
+  "__feature_transforms__": {
+    "qps": "log1p"
+  }
+}

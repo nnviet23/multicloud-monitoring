@@ -420,7 +420,7 @@ def augment_training_windows(train_windows, features, rng):
 
 def main():
     parser = argparse.ArgumentParser(description="Preprocess Multi-Cloud Per-Entity Telemetry (V3 Leak-Free)")
-    parser.add_argument("--config", default="ai-engine/configs/model_config.yaml", help="Path to model_config.yaml")
+    parser.add_argument("--config", default="ai-engine/configs/model_config_v3.yaml", help="Path to model config YAML (default: model v3)")
     args = parser.parse_args()
 
     cfg = load_config(args.config)

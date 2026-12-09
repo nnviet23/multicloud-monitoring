@@ -79,8 +79,17 @@ groups:
       strategy: deep-learning-ensemble
     annotations:
       summary: AIOps anomaly detected for service {{ $labels.service_name }}
-      description: Ensemble detected anomaly likelihood {{ $value }}% (score {{ $labels.anomaly_score
-        }}).
+      description: "Ensemble ({{ $labels.model }}) detected anomaly likelihood {{ $value }}% on {{ $labels.k8s_cluster_name }} ({{ $labels.cloud_provider }}:{{ $labels.service_name }}). See docs/runbooks/runbook-06-ai-anomaly-inference-down.md."
+  - alert: AIAnomalyInferenceDown
+    expr: (max(up{job="ai-engine"}) == 0) or (time() - max(ai_engine_last_inference_timestamp_seconds) > 60)
+    for: 1m
+    labels:
+      severity: warning
+      category: aiops
+      strategy: deep-learning-ensemble
+    annotations:
+      summary: AI anomaly inference engine is down or stalled
+      description: "No ai-engine Prometheus scrape target is up or no inference cycle has completed for > 60s. See docs/runbooks/runbook-06-ai-anomaly-inference-down.md."
   - alert: HostNetworkReceiveErrors
     expr: rate(node_network_receive_errs_total[2m]) / rate(node_network_receive_packets_total[2m])
       > 0.01

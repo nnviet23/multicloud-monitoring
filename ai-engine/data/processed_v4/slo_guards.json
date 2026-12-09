@@ -1,0 +1,126 @@
+{
+  "method": "max(old_constant, p99.5 x 1.3); recovery max(old_constant, p99 x 1.1)",
+  "global": {
+    "probe_healthy_ms": 702.0,
+    "probe_slow_ms": 722.0,
+    "probe_recovered_ms": 603.4,
+    "entry_healthy_ms": 651.7,
+    "entry_slo_ms": 681.7,
+    "server_healthy_s": 0.5,
+    "server_recovered_s": 0.25,
+    "client_healthy_s": 0.05
+  },
+  "entities": {
+    "aws:teastore-auth": {
+      "server_healthy_s": 0.5,
+      "server_recovered_s": 0.25,
+      "client_healthy_s": 0.05
+    },
+    "aws:teastore-image": {
+      "server_healthy_s": 0.5,
+      "server_recovered_s": 0.25,
+      "client_healthy_s": 0.05
+    },
+    "aws:teastore-recommender": {
+      "server_healthy_s": 0.5,
+      "server_recovered_s": 0.25,
+      "client_healthy_s": 0.05
+    },
+    "aws:teastore-registry": {
+      "server_healthy_s": 0.5,
+      "server_recovered_s": 0.25,
+      "client_healthy_s": 0.05
+    },
+    "aws:teastore-webui": {
+      "server_healthy_s": 0.6317,
+      "server_recovered_s": 0.5323,
+      "client_healthy_s": 0.05
+    },
+    "azure:teastore-auth": {
+      "server_healthy_s": 0.5,
+      "server_recovered_s": 0.25,
+      "client_healthy_s": 0.247
+    },
+    "azure:teastore-persistence": {
+      "server_healthy_s": 0.5,
+      "server_recovered_s": 0.25,
+      "client_healthy_s": 0.286
+    },
+    "gcp:teastore-recommender": {
+      "server_healthy_s": 0.5,
+      "server_recovered_s": 0.25,
+      "client_healthy_s": 0.455
+    }
+  },
+  "evidence": {
+    "aws:teastore-auth": {
+      "rows": 456,
+      "server_p99_s": 0.0693,
+      "server_p99_5_s": 0.0846,
+      "client_p99_s": 0.0047,
+      "client_p99_5_s": 0.008
+    },
+    "aws:teastore-image": {
+      "rows": 1560,
+      "server_p99_s": 0.0054,
+      "server_p99_5_s": 0.0061,
+      "client_p99_s": 0.0047,
+      "client_p99_5_s": 0.008
+    },
+    "aws:teastore-recommender": {
+      "rows": 456,
+      "server_p99_s": 0.0049,
+      "server_p99_5_s": 0.0049,
+      "client_p99_s": 0.016,
+      "client_p99_5_s": 0.016
+    },
+    "aws:teastore-registry": {
+      "rows": 1560,
+      "server_p99_s": 0.0047,
+      "server_p99_5_s": 0.0048,
+      "client_p99_s": 0.0,
+      "client_p99_5_s": 0.0
+    },
+    "aws:teastore-webui": {
+      "rows": 1560,
+      "server_p99_s": 0.4839,
+      "server_p99_5_s": 0.486,
+      "client_p99_s": 0.0049,
+      "client_p99_5_s": 0.005
+    },
+    "azure:teastore-auth": {
+      "rows": 1104,
+      "server_p99_s": 0.0049,
+      "server_p99_5_s": 0.0049,
+      "client_p99_s": 0.19,
+      "client_p99_5_s": 0.19
+    },
+    "azure:teastore-persistence": {
+      "rows": 1560,
+      "server_p99_s": 0.005,
+      "server_p99_5_s": 0.005,
+      "client_p99_s": 0.045,
+      "client_p99_5_s": 0.22
+    },
+    "gcp:teastore-recommender": {
+      "rows": 1104,
+      "server_p99_s": 0.0049,
+      "server_p99_5_s": 0.005,
+      "client_p99_s": 0.3203,
+      "client_p99_5_s": 0.35
+    },
+    "probe": {
+      "samples": 1088,
+      "p99_ms": 548.5,
+      "p99_5_ms": 555.4
+    }
+  },
+  "fit_scope": "train_only",
+  "probe_sources": [
+    {
+      "file": "experiments/raw/20261112_teastore_normal-baseline_run02/workload/probe.csv",
+      "probes_ok": 1424,
+      "probes_in_train": 1088
+    }
+  ]
+}

@@ -1,0 +1,263 @@
+{
+  "schema": "mc_aiops_incident_memory_v4",
+  "updated_at": "2026-12-05T18:37:49Z",
+  "count": 8,
+  "incidents": [
+    {
+      "incident_id": "seed_cross_cloud_wan_delay",
+      "timestamp": "2026-12-05T18:37:49Z",
+      "root_cause_entity": "azure:teastore-persistence",
+      "fault_type": "CROSS_CLOUD_WAN_DELAY",
+      "summary": "Cross-cloud WAN transit lag (aws<->azure > 180ms) inflating client/server P95 latency with low CPU",
+      "causal_chain": [
+        "wan:aws->azure",
+        "azure:teastore-persistence [ROOT_CAUSE]",
+        "aws:teastore-webui [CASCADING_SYMPTOM]"
+      ],
+      "distilled_logs": [],
+      "resolution": "Reset tc netem / verify inter-cluster WAN link (Runbook 01)",
+      "source": "canonical_archetype",
+      "embedding": [
+        0.30924,
+        0.48105,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.68721,
+        0.0,
+        0.03436,
+        0.0,
+        0.0,
+        0.44669,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "incident_id": "seed_mariadb_lock_contention",
+      "timestamp": "2026-12-05T18:37:49Z",
+      "root_cause_entity": "azure:teastore-persistence",
+      "fault_type": "DATABASE_BOTTLENECK",
+      "summary": "MariaDB table/row lock contention on azure-k3d causing SQL span latency > 300ms and upstream WebUI slowdown",
+      "causal_chain": [
+        "db:MariaDB",
+        "azure:teastore-persistence [ROOT_CAUSE]",
+        "aws:teastore-webui [CASCADING_SYMPTOM]"
+      ],
+      "distilled_logs": [],
+      "resolution": "Inspect mysql processlist, kill hung lock session, verify connection pool (Runbook 07)",
+      "source": "canonical_archetype",
+      "embedding": [
+        0.42977,
+        0.09918,
+        0.03306,
+        0.03306,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.66118,
+        0.09918,
+        0.0,
+        0.59506,
+        0.03306,
+        0.03306,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "incident_id": "seed_jvm_memory_leak_gc_stall",
+      "timestamp": "2026-12-05T18:37:49Z",
+      "root_cause_entity": "azure:teastore-persistence",
+      "fault_type": "MEMORY_LEAK_GC_STALL",
+      "summary": "Progressive JVM heap leak raising 2m RAM floor > 80% with stop-the-world GC pause storm",
+      "causal_chain": [
+        "azure:teastore-persistence [ROOT_CAUSE]",
+        "aws:teastore-webui [CASCADING_SYMPTOM]"
+      ],
+      "distilled_logs": [],
+      "resolution": "Capture heap dump, inspect GC logs, raise memory limit or rollout restart affected deployment",
+      "source": "canonical_archetype",
+      "embedding": [
+        0.18735,
+        0.02676,
+        0.02676,
+        0.08029,
+        0.40147,
+        0.50852,
+        0.48176,
+        0.0,
+        0.0,
+        0.13382,
+        0.53529,
+        0.0,
+        0.0,
+        0.02676,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "incident_id": "seed_service_cpu_saturation",
+      "timestamp": "2026-12-05T18:37:49Z",
+      "root_cause_entity": "aws:teastore-recommender",
+      "fault_type": "SERVICE_CPU_BOTTLENECK",
+      "summary": "Sustained JVM CPU saturation (>=90% core) inflating exclusive self-execution latency",
+      "causal_chain": [
+        "aws:teastore-recommender [ROOT_CAUSE]",
+        "aws:teastore-webui [CASCADING_SYMPTOM]"
+      ],
+      "distilled_logs": [],
+      "resolution": "Inspect thread dump / CPU throttling and scale horizontal replicas (`kubectl scale`)",
+      "source": "canonical_archetype",
+      "embedding": [
+        0.38461,
+        0.03496,
+        0.06993,
+        0.69928,
+        0.03496,
+        0.0,
+        0.03496,
+        0.0,
+        0.0,
+        0.59439,
+        0.0,
+        0.0,
+        0.0,
+        0.03496,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "incident_id": "seed_webui_http_5xx_errors",
+      "timestamp": "2026-12-05T18:37:49Z",
+      "root_cause_entity": "aws:teastore-webui",
+      "fault_type": "HTTP_5XX_APPLICATION_ERROR",
+      "summary": "Sustained HTTP 5xx server error burst on entrypoint service",
+      "causal_chain": [
+        "aws:teastore-webui [ROOT_CAUSE]"
+      ],
+      "distilled_logs": [],
+      "resolution": "Inspect distilled error templates in Loki, check recent rollout/config change, verify downstream health",
+      "source": "canonical_archetype",
+      "embedding": [
+        0.14151,
+        0.03538,
+        0.70755,
+        0.03538,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.14151,
+        0.0,
+        0.0,
+        0.07075,
+        0.67217,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "incident_id": "seed_silent_log_exception_storm",
+      "timestamp": "2026-12-05T18:37:49Z",
+      "root_cause_entity": "aws:teastore-auth",
+      "fault_type": "SILENT_LOG_EXCEPTION_STORM",
+      "summary": "Novel runtime exception burst in container logs before HTTP latency/5xx SLO breach",
+      "causal_chain": [
+        "aws:teastore-auth [ROOT_CAUSE]"
+      ],
+      "distilled_logs": [],
+      "resolution": "Review top distilled log template & stack trace immediately before user-visible outage occurs",
+      "source": "canonical_archetype",
+      "embedding": [
+        0.04369,
+        0.0,
+        0.21843,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.04369,
+        0.26211,
+        0.26211,
+        0.21843,
+        0.8737,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "incident_id": "seed_traffic_amplification_storm",
+      "timestamp": "2026-12-05T18:37:49Z",
+      "root_cause_entity": "azure:teastore-persistence",
+      "fault_type": "TRAFFIC_AMPLIFICATION_STORM",
+      "summary": "Cross-cloud call-graph traffic conservation break: entity QPS surged >2.5x peer expectation without 5xx logs",
+      "causal_chain": [
+        "graph_conservation:amplification",
+        "azure:teastore-persistence [ROOT_CAUSE]"
+      ],
+      "distilled_logs": [],
+      "resolution": "Inspect retry loops, cache bypass / N+1 queries, or rogue direct internal traffic hitting the service",
+      "source": "canonical_archetype",
+      "embedding": [
+        0.1863,
+        0.04657,
+        0.0,
+        0.23287,
+        0.09315,
+        0.04657,
+        0.04657,
+        0.0,
+        0.09315,
+        0.13972,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.93149,
+        0.0
+      ]
+    },
+    {
+      "incident_id": "seed_silent_traffic_blackhole",
+      "timestamp": "2026-12-05T18:37:49Z",
+      "root_cause_entity": "aws:teastore-recommender",
+      "fault_type": "SILENT_TRAFFIC_BLACKHOLE",
+      "summary": "Cross-cloud call-graph blackhole: downstream QPS collapsed near 0 while upstream callers returned 200 OK",
+      "causal_chain": [
+        "graph_conservation:blackhole",
+        "aws:teastore-recommender [ROOT_CAUSE]"
+      ],
+      "distilled_logs": [],
+      "resolution": "Inspect service discovery (teastore-registry), Kubernetes Endpoints, NetworkPolicy, and circuit-breaker state",
+      "source": "canonical_archetype",
+      "embedding": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0995,
+        0.0,
+        0.0,
+        0.99504
+      ]
+    }
+  ]
+}

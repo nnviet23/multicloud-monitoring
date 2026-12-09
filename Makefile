@@ -16,7 +16,9 @@ endif
 HUB_CTX    := k3d-hub-k3d
 AWS_CTX    := k3d-aws-k3d
 AZURE_CTX  := k3d-azure-k3d
-PYTHON     ?= python
+PYTHON          ?= python
+AI_CONFIG       ?= ai-engine/configs/model_config_v3.yaml
+AI_METRICS_HOST ?= 127.0.0.1
 
 .PHONY: help
 help: ## Display this help message
@@ -172,9 +174,39 @@ test-scripts: ## Run all platform verification and hardening test scripts
 	$(PYTHON) -m pytest tests/scripts/ -v
 
 .PHONY: test-ai
-test-ai: ## Run AI Anomaly Detection Engine V3 live evaluation tests
-	@echo "--> Running AI Anomaly Detection Engine test suite..."
-	@$(PYTHON) -m unittest tests/chaos/test_live_evaluation.py
+test-ai: ## Run full offline AI Anomaly Detection Engine unit test suite
+	@echo "--> Running AI Anomaly Detection Engine unit test suite..."
+	@$(PYTHON) -m pytest tests/chaos/ -v
+
+.PHONY: ai-benchmark
+ai-benchmark: ## Run 11-scenario synthetic benchmark on configured AI model (default: model v3)
+	@echo "--> Running AI Anomaly Detection Engine benchmark ($(AI_CONFIG))..."
+	@$(PYTHON) ai-engine/inference/evaluate_test.py --benchmark --config $(AI_CONFIG)
+
+.PHONY: ai-run
+ai-run: ## Start real-time AI Anomaly Detector & Trace RCA Engine (default: model v3)
+	@echo "--> Starting AI Anomaly Detector ($(AI_CONFIG), metrics=$(AI_METRICS_HOST):9108)..."
+	@$(PYTHON) ai-engine/inference/detector.py --config $(AI_CONFIG) --interval 10 --metrics-host $(AI_METRICS_HOST)
+
+.PHONY: ai-train-v4
+ai-train-v4: ## Train AI Engine V4 (MC-STGAT + Conformal-EVT) on zero-leakage multi-cloud graph windows
+	@echo "--> Training MC-CausalGraph-AIOps V4..."
+	@OMP_NUM_THREADS=8 $(PYTHON) ai-engine/training/train_v4.py --config ai-engine/configs/model_config_v4.yaml
+
+.PHONY: ai-benchmark-v4
+ai-benchmark-v4: ## Run full head-to-head benchmark (Rules/Z-Score/Mahalanobis/IForest/V3 vs V4) + Ablations + Stress Tests
+	@echo "--> Running Multi-Cloud AIOps V4 Scientific Benchmark & Ablation Suite..."
+	@OMP_NUM_THREADS=8 $(PYTHON) ai-engine/evaluation/benchmark_suite.py
+
+.PHONY: ai-benchmark-rcaeval
+ai-benchmark-rcaeval: ## Run external public peer-reviewed RCAEval multimodal benchmark (RE2-OB, RE2-SS, RE2-TT, RE3-OB)
+	@echo "--> Running External RCAEval Multimodal Benchmark..."
+	@$(PYTHON) ai-engine/evaluation/rcaeval_benchmark.py --datasets RE2-OB RE2-SS RE2-TT RE3-OB --max-per-fault 3
+
+.PHONY: ai-run-v4
+ai-run-v4: ## Start real-time MC-CausalGraph-AIOps V4 Engine (Metrics + Tempo Traces + Loki Logs)
+	@echo "--> Starting MC-CausalGraph-AIOps V4 (metrics=$(AI_METRICS_HOST):9108)..."
+	@$(PYTHON) ai-engine/inference/detector.py --config ai-engine/configs/model_config_v4.yaml --interval 10 --metrics-host $(AI_METRICS_HOST)
 
 .PHONY: validate-dashboards
 validate-dashboards: ## Validate JSON syntax of all Grafana Dashboards
@@ -209,7 +241,7 @@ deploy-policies: ## Deploy Kyverno ClusterPolicies across all clusters
 .PHONY: fmt
 fmt: ## Format Python code with ruff if installed
 	@if $(PYTHON) -m ruff --version >/dev/null 2>&1; then \
-		$(PYTHON) -m ruff format infra/ aiops/ tests/; \
+		$(PYTHON) -m ruff format infra/ ai-engine/ tests/; \
 	else \
 		echo "ruff not installed; skipping Python formatting."; \
 	fi
@@ -244,7 +276,7 @@ validate-otel: ## Validate OTel Collector architectural rules and export OTelBin
 	@$(PYTHON) tests/scripts/validate_otel_rules.py
 
 .PHONY: test
-test: test-scripts validate-dashboards validate-kustomize validate-policies validate-otel ## Run all offline automated tests (Scripts, Dashboards, Manifests, Policies, OTel)
+test: test-scripts test-ai validate-dashboards validate-kustomize validate-policies validate-otel ## Run all offline automated tests (Scripts, AI, Dashboards, Manifests, Policies, OTel)
 	@echo "All offline automated system verification tests PASSED!"
 
 .PHONY: e2e

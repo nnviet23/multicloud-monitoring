@@ -147,7 +147,7 @@ def compute_reference_fault_mse(gru_model, tcn_model, features, window_size, dev
 
 def main():
     parser = argparse.ArgumentParser(description="Train Universal Per-Entity Autoencoders (V3)")
-    parser.add_argument("--config", default="ai-engine/configs/model_config.yaml", help="Path to config YAML")
+    parser.add_argument("--config", default="ai-engine/configs/model_config_v3.yaml", help="Path to config YAML (default: model v3)")
     args = parser.parse_args()
 
     with open(args.config, "r", encoding="utf-8") as f:

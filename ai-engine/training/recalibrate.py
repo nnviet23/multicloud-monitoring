@@ -82,7 +82,7 @@ def recalibrate(config_path, output=None, threshold=None, evidence=None, reason=
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", default="ai-engine/configs/model_config.yaml")
+    parser.add_argument("--config", default="ai-engine/configs/model_config_v3.yaml")
     parser.add_argument("--output", default=None, help="Alternate metadata path (default: existing threshold file)")
     parser.add_argument("--threshold", type=float, default=None, help="New decision threshold (operating point)")
     parser.add_argument("--evidence", default=None, help="Sweep result file justifying --threshold")

@@ -18,18 +18,18 @@ import matplotlib.pyplot as plt
 
 def main():
     parser = argparse.ArgumentParser(description="Multi-Cloud Per-Entity Telemetry EDA (V3)")
-    parser.add_argument("--config", default="ai-engine/configs/model_config.yaml", help="Path to config YAML")
+    parser.add_argument("--config", default="ai-engine/configs/model_config_v3.yaml", help="Path to config YAML (default: model v3)")
     args = parser.parse_args()
 
     with open(args.config, "r", encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
 
-    raw_csv = cfg["data"]["raw_csv_path"]
+    raw_paths = cfg["data"].get("raw_csv_paths") or [cfg["data"]["raw_csv_path"]]
     processed_dir = cfg["data"]["processed_dir"]
     features = cfg["data"]["features"]
     os.makedirs(processed_dir, exist_ok=True)
 
-    df = pd.read_csv(raw_csv)
+    df = pd.concat([pd.read_csv(p) for p in raw_paths], ignore_index=True)
     df["entity"] = df["cloud_provider"] + ":" + df["service_name"]
     entities = sorted(df["entity"].unique())
     cycles = df["cycle_id"].nunique() if "cycle_id" in df.columns else len(df) // max(1, len(entities))

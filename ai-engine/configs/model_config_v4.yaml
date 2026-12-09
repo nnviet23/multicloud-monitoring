@@ -1,0 +1,141 @@
+# Model v4 (MC-CausalGraph-AIOps V4):
+# Multi-Cloud Multimodal Spatio-Temporal Graph Attention + Conformal-EVT + Loki Log Intelligence
+# + Graph-Causal RCA + Counterfactual Attribution + Proactive Pre-Failure Forecasting + Runbook RAG.
+#
+# Preserves model v2 (models/saved/) and model v3 (models/saved_v3/) untouched for head-to-head
+# empirical comparison and ablation studies.
+
+data:
+  raw_csv_path: "ai-engine/data/raw/multicloud_entity_baseline.csv"
+  raw_csv_paths:
+    - "experiments/raw/20261112_teastore_normal-baseline_run02/metrics/entity_features.csv"
+    - "experiments/processed/20261127_teastore_random-users_run01_clean/metrics/entity_features.csv"
+    - "experiments/processed/20261127_teastore_random-users_run02_clean/metrics/entity_features.csv"
+  processed_dir: "ai-engine/data/processed_v4"
+  entity_baselines_path: "ai-engine/models/saved_v4/entity_baselines.json"
+  feature_transforms:
+    qps: log1p
+
+  features:
+    - qps
+    - server_latency_p95
+    - client_latency_p95
+    - error_rate_5xx
+    - max_pod_cpu_pct
+    - max_pod_ram_pct
+    - ram_floor_2m_pct
+    - gc_pause_rate
+
+  physical_scale_floors:
+    qps: 0.25
+    server_latency_p95: 0.035
+    client_latency_p95: 0.035
+    error_rate_5xx: 0.10
+    max_pod_cpu_pct: 12.0
+    max_pod_ram_pct: 12.0
+    ram_floor_2m_pct: 10.0
+    gc_pause_rate: 0.015
+
+  guard_features:
+    - wan_network_io_kbs
+    - wan_network_errors
+
+  window_size: 12
+  stride: 1
+  forecast_horizon: 3
+  val_split: 0.2
+  random_seed: 42
+  split_strategy: "blocked"
+  sampling_interval_seconds: 10
+  split_block_rows: 60
+  val_every_n_blocks: 5
+  embargo_rows: 12
+  max_gap_seconds: 25
+  auto_calibration_samples: 30
+
+model:
+  type: "MultiCloudSTGAT"
+  input_dim: 8
+  hidden_dim: 64
+  num_layers: 2
+  num_heads: 4
+  num_gat_layers: 2
+  forecast_horizon: 3
+  dropout: 0.12
+  asinh_scale: 2.5
+  scoring:
+    eq_weight: 0.62
+    forecast_weight: 0.08
+    cond_weight: 0.30
+    exogenous_weight: 0.10
+    topk_pool: 2
+
+training:
+  batch_size: 32
+  learning_rate: 0.0018
+  weight_decay: 0.0001
+  epochs: 45
+  early_stopping_patience: 9
+  save_dir: "ai-engine/models/saved_v4"
+  checkpoint_name: "stgat_predictor.pt"
+
+conformal_evt:
+  alpha: 0.003
+  tail_quantile: 0.88
+  safety_margin: 1.05
+  drift_gamma: 0.02
+  ph_delta: 0.15
+  ph_lambda: 12.0
+
+conformal_martingale:
+  enabled: true
+  epsilon: 0.65
+  drift_delta: 0.42
+  base_log_threshold: 5.2
+  p_gate: 0.045
+  p_clear: 0.14
+  min_consecutive: 4
+  min_score_floor: 2.25
+
+traffic_conservation:
+  enabled: true
+  ridge_lambda: 1.0
+  min_scale: 0.22
+  min_r2: 0.80
+  z_threshold: 4.6
+  min_consecutive: 2
+
+log_intelligence:
+  enabled: true
+  lookback_seconds: 30
+  max_lines_per_cycle: 400
+  silent_fault_threshold: 3.5
+  sim_threshold: 0.50
+
+predictive_health:
+  enabled: true
+  history_seconds: 240.0
+  oom_ram_floor_cliff_pct: 88.0
+  max_horizon_seconds: 600.0
+
+thresholding:
+  threshold_percentile: 99.5
+  dual_window:
+    short_window: 3
+    long_window: 18
+    min_consecutive_breaches: 2
+
+observability_endpoints:
+  prometheus_url: "http://localhost:9090"
+  tempo_url: "http://localhost:3200"
+  loki_url: "http://localhost:3100"
+  webui_probe_url: "http://localhost:8080/tools.descartes.teastore.webui/product?id=7"
+
+inference:
+  required_entities:
+    - "aws:teastore-webui"
+    - "aws:teastore-auth"
+    - "aws:teastore-image"
+    - "aws:teastore-recommender"
+    - "aws:teastore-registry"
+    - "azure:teastore-persistence"
