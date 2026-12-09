@@ -1,11 +1,11 @@
-# Multi-Cloud Kubernetes Observability & GitOps Platform
+# Multi-Cloud Kubernetes Observability & GitOps-Style Platform
 
 > End-to-end multi-cluster observability, zero-trust policy enforcement, and GitOps-ready declarative manifests with push-based local delivery simulating AWS and Azure spokes connected to a central Hub on local `k3d` clusters within a **20 GB RAM** workstation budget.
 
 **Cluster, Infrastructure & Delivery**  
 [![Kubernetes](https://img.shields.io/badge/k3s-v1.37.2--k3s1-326CE5?logo=kubernetes&logoColor=white)](https://github.com/k3s-io/k3s)
 [![k3d](https://img.shields.io/badge/k3d-v5.6.0-326CE5?logo=kubernetes&logoColor=white)](https://github.com/k3d-io/k3d)
-[![Docker](https://img.shields.io/badge/v4.95.0%2F16-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/desktop/release-notes/)
+[![Docker](https://img.shields.io/badge/Docker_Desktop-v4.95.0%2F16-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/desktop/release-notes/)
 ![Python](https://img.shields.io/badge/Python_CLI-3.12%2B-3776AB?logo=python&logoColor=white)
 ![Netshoot](https://img.shields.io/badge/netshoot_tc%2Fnetem-v0.13-4B5563)
 [![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-Self--Hosted_Deploy-2088FF?logo=githubactions&logoColor=white)](https://docs.github.com/en/actions/concepts/runners/self-hosted-runners)
