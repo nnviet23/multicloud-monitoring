@@ -6,6 +6,7 @@
 
 ## 1. Documentation Map
 
+- **[AI Engine V4.6 Complete Beginner-to-Defense Guide (`docs/ai-engine-v46-complete-guide.md`)](../ai-engine-v46-complete-guide.md)** — Deep-dive Vietnamese handbook explaining AI fundamentals, all 6+2 pillars of `MC-CausalGraph-AIOps` V4.6, code walkthroughs, experiments, and thesis defense Q&A.
 - **[Architecture Decision Records (`decisions/`)](decisions/README.md)** — 13 canonical ADRs (`ADR-0001`–`ADR-0013`) covering topology, policy-as-code, zero-trust mTLS, GitOps, SLOs, OpenTelemetry pipelines, tiered storage, benchmarking, chaos engineering, FinOps, AIOps, and repository layout.
 - **[Platform Concepts (`concepts/`)](concepts/)** — 14 foundational guides (`01`–`14`):
   - [01 — Platform and Kubernetes Fundamentals](concepts/01-platform-and-kubernetes-fundamentals.md)
@@ -47,7 +48,7 @@ The platform follows a **Hub-Spoke** model across three local `k3d` Kubernetes c
 | **Grafana + Sidecar** | `hub-k3d` (Central) | `grafana/grafana:11.5.0` | SRE dashboards (USE/RED, Dual Y-Axis) ([ADR-0008](decisions/ADR-0008-why-thanos-loki-tempo.md)) |
 | **Pyrra (SLO-as-Code)** | `hub-k3d` (Central) | `ghcr.io/pyrra-dev/pyrra:v0.7.3` | Multi-window multi-burn-rate PromQL SLO alerting ([ADR-0006](decisions/ADR-0006-why-pyrra-and-robusta.md)) |
 | **Robusta Runner** | `hub-k3d` (Central) | `robustadev/robusta-runner:0.53.0` | 4W alert enrichment and automated remediation ([ADR-0006](decisions/ADR-0006-why-pyrra-and-robusta.md)) |
-| **AI Anomaly Engine V3** | Host / Container | PyTorch 2.1+, Scikit-Learn | Deep Ensemble (GRU + TCN + Isolation Forest), Tempo Trace RCA, Exporter `:9108` ([ADR-0013](decisions/ADR-0013-why-ai-anomaly-detection-and-rca.md)) |
+| **AI Engine V4.6 / V3** | Host / Container | PyTorch 2.x, Scikit-Learn, SciPy, NetworkX | `MC-CausalGraph-AIOps` V4.6 (MC-STGAT + Conformal/Martingale + Pairwise Conservation + Loki Drain + Causal RCA + Runbook RAG) & V3 reference, Exporter `:9108` ([ADR-0013](decisions/ADR-0013-why-ai-anomaly-detection-and-rca.md)) |
 
 ---
 
@@ -101,12 +102,13 @@ flowchart TD
         ROBUSTA --> TELEGRAM["Telegram Alert Sink"]
     end
 
-    subgraph AIOpsEcosystem["AI Anomaly Detection Engine V3"]
-        AI_ENGINE["AI Anomaly Detection Engine V3<br/>• PromQL Features (15s poller)<br/>• GRU + TCN + Isolation Forest<br/>• Tempo Trace RCA (T_WAN, T_self, T_DB)"]
+    subgraph AIOpsEcosystem["AI Engine V4.6 (MC-CausalGraph-AIOps) & V3 Reference"]
+        AI_ENGINE["AI Engine V4.6 (MC-CausalGraph-AIOps)<br/>• 8 Universal Features (10s poller)<br/>• MC-STGAT + Pairwise Traffic Conservation<br/>• Conformal-EVT + Martingale + Loki Drain<br/>• Causal PageRank RCA + Forecaster + Runbook RAG"]
         AI_ENGINE <-->|PromQL Query| THANOS_QUERY
         AI_ENGINE <-->|Trace RCA| TEMPO
-        AI_ENGINE -->|Metrics Exporter :9108| THANOS_RCV
-        AI_ENGINE -->|Direct Alerts (Cooldown 60s)| TELEGRAM
+        AI_ENGINE <-->|OTLP Log Drain| LOKI
+        AI_ENGINE -->|20 Metrics Exporter :9108| THANOS_RCV
+        AI_ENGINE -->|Incident Brief Alerts (Cooldown 60s)| TELEGRAM
     end
 ```
 
@@ -129,5 +131,5 @@ flowchart TD
 | **`hub-k3d`** | K3s control plane, OTel Gateway, Thanos, Loki, Tempo, MinIO, Grafana, Pyrra, Alertmanager, Robusta | **~4.2 – 5.2 GB** |
 | **`aws-k3d`** | K3s control plane, TeaStore 5 compute services + Java Agent, Spoke OTel Collector | **~2.2 – 2.8 GB** |
 | **`azure-k3d`** | K3s control plane, TeaStore Persistence + Java Agent, TeaStore DB (`teastore-db:1.4.1`), Spoke OTel Collector | **~1.3 – 1.7 GB** |
-| **Host Components** | Locust load generator, AI Anomaly Engine V3 | **~0.8 – 1.2 GB** |
+| **Host Components** | Locust load generator, AI Engine V4.6 (`MC-CausalGraph-AIOps`) / V3 | **~0.8 – 1.2 GB** |
 | **TOTAL** | **Full Multi-Cloud Observability & Closed-Loop AIOps Platform** | **~8.5 – 9.8 GB** |

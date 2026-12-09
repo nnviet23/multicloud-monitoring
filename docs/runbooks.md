@@ -170,8 +170,8 @@
 * **Ý nghĩa:** Bộ học sâu kết hợp (GRU + TCN + Isolation Forest) phát hiện xác suất bất thường vượt mốc **80%** kết hợp Tempo Trace RCA phân tích suy thoái do WAN ($T_{\text{WAN}}$), Ứng dụng ($T_{\text{self}}$) hoặc Database ($T_{\text{DB}}$). Chi tiết xem tại [Runbook 06: AI Anomaly Inference Down](./runbooks/runbook-06-ai-anomaly-inference-down.md).
 
 ### Kiểm tra:
-1. Đọc tin nhắn cảnh báo trên Telegram: Xác định chỉ số đóng góp lớn nhất (Top Contributing Feature) và loại sự cố (ví dụ: `[CROSS_CLOUD_WAN_DELAY]` hoặc `[DATABASE_LATENCY_SPIKE]`).
-2. Mở Grafana Dashboard 03 Panel 7 Dual Y-Axis so sánh giữa Anomaly Score và ngưỡng kích hoạt.
+1. Đọc tin nhắn cảnh báo trên Telegram: Xác định chỉ số đóng góp lớn nhất (Top Contributing Feature) và loại sự cố (ví dụ: `[CROSS_CLOUD_WAN_DELAY]` hoặc `[DATABASE_BOTTLENECK]`).
+2. Mở Grafana Dashboard 01 (`01-platform-overview-golden-signals.json`) Panel 7 Dual Y-Axis so sánh `ai_anomaly_likelihood_percent` và `ai_reconstruction_error`.
 3. Kiểm tra tiến trình AI Detector trên máy chủ:
    ```bash
    ps aux | grep -i "detector.py"
@@ -262,6 +262,6 @@ python -m infra.cli wan --latency 10ms --jitter 2ms --loss 0.1%
 # Bước 3: Kiểm tra sức khỏe toàn bộ Pods trên 3 cụm
 make verify
 
-# Bước 4: Khởi động lại động cơ suy luận AI (nếu chạy dưới dạng host daemon)
-nohup python3 ai-engine/inference/detector.py > /tmp/ai_detector.log 2>&1 &
+# Bước 4: Khởi động lại động cơ suy luận AI (mặc định Model v3, host daemon)
+nohup python3 ai-engine/inference/detector.py --interval 10 --metrics-host 0.0.0.0 > /tmp/ai_detector.log 2>&1 &
 ```

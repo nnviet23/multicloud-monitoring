@@ -42,7 +42,7 @@ All normative PromQL formulas, retention periods, WAN emulation parameters, and 
 | **ADR-0010** (TeaStore & Locust) | TeaStore split: compute (`webui`, `auth`, `recommender`, `image`, `registry`) on `aws-k3d`, persistence (`persistence`, `teastore-db`) on `azure-k3d`, headless Locust (`locustfile.py`). |
 | **ADR-0011** (Chaos Fault Injection) | 4-scenario chaos matrix (CHAOS-01: WAN impairment via `tc netem`, CHAOS-02: pod/service crash, CHAOS-03: DB lock & MySQL latency, CHAOS-04: CPU/Memory saturation), MTTD/MTTR & burn-rate validation. |
 | **ADR-0012** (Telemetry FinOps) | Multi-cloud WAN egress cost model ($0.08–$0.12/GB), edge noise filtering ROI, S3 vs SSD tiered storage savings (~70%), OTLP gRPC compression. |
-| **ADR-0013** (AI Anomaly Detection & Trace RCA) | Deep Ensemble (GRU Autoencoder + TCN + Isolation Forest), PromQL feature extraction, distributed trace RCA ($T_{\text{total}} = T_{\text{WAN}} + T_{\text{self}} + T_{\text{DB}}$), `:9108` exporter, Grafana Panel 7 Dual Y-Axis, Telegram 60s cooldown. |
+| **ADR-0013** (AI Anomaly Detection & Multimodal Causal RCA) | `MC-CausalGraph-AIOps` V4.6 (`MC-STGAT` + Byzantine Pairwise Conservation + Conformal-EVT/Martingale + Loki Drain + Causal PageRank RCA + Forecaster + Runbook RAG) & V3 reference, 20 metrics on `:9108`, Grafana Panels 7–10, Telegram 60s cooldown. |
 
 ---
 

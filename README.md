@@ -42,7 +42,7 @@ The platform implements **Baseline Architecture A** (Edge-Filtered Ingestion wit
   │   └── PKI/Sec: cert-manager v1.16.2 · SealedSecrets · NetworkPolicies   │
   └──────────────────────────────────┬──────────────────────────────────────┘
                                      ▼
-               AI Anomaly Engine (GRU + TCN + Tempo Trace RCA :9108)
+   AI Engine V4.6 (MC-CausalGraph-AIOps: MC-STGAT + Conformal/Martingale + Loki + Tempo RCA :9108)
 ```
 
 ---
@@ -59,7 +59,7 @@ All container images and tools are strictly pinned (no `:latest` tags); full det
 | **Telemetry** | OTel Collector Contrib / Java Agent | `0.114.0` / `2.10.0` | Edge tail-sampling, OTTL SemConv v1.45.0 normalization, Service Graph |
 | **Backends** | Prometheus / Thanos / Loki / Tempo / MinIO | `v2.50.0` / `v0.36.1` / `2.9.4` / `2.4.0` | Tiered metrics, logs, traces, and immutable raw S3 storage |
 | **Visualization & SLO** | Grafana / Pyrra / Alertmanager / Robusta | `11.5.0` / `v0.7.3` / `v0.27.0` / `0.53.0` | Upstream dashboards, Multi-Burn-Rate SLOs, and Telegram alerting |
-| **Benchmark & AI** | Descartes TeaStore / PyTorch (`GRU + TCN`) | `1.4.1` (`teastore-db:1.4.1`) / `2.x` | Microservice workload, chaos injection (`tests/chaos/`), and RCA |
+| **Benchmark & AI** | Descartes TeaStore / PyTorch (`MC-STGAT V4.6` & `V3`) | `1.4.1` (`teastore-db:1.4.1`) / `2.x` | Microservice workload, stealth chaos (`tests/chaos/`), and multimodal causal RCA |
 
 ---
 
@@ -91,7 +91,8 @@ make teardown
 
 - **Daily Operate & Debug:** `make status`, `make verify`, `make ui`, `make reset-wan`, `make test-wan`
 - **GitOps & Policies:** `make deploy-gitops`, `make register-spokes`, `make deploy-policies`
-- **Offline Validation & Tests:** `make test`, `make lint`, `make test-scripts`, `make validate-otel`, `make fmt`
+- **Offline Validation & Tests:** `make test`, `make lint`, `make test-scripts`, `make test-ai`, `make ai-benchmark`, `make validate-otel`, `make fmt`
+- **AI Anomaly Engine:** `make ai-run-v4` (recommended V4.6 MC-CausalGraph-AIOps), `make ai-train-v4`, `make ai-benchmark-v4`, `make ai-benchmark-rcaeval`, `make ai-run` (`V3` backward-compatible default, `AI_METRICS_HOST=0.0.0.0` for in-cluster Prometheus scrape)
 - **Live Cluster Smoke Tests:** `make e2e` (`verify` + `test-wan` + `test-ai`)
 - **Cleanup:** `make clean`, `make teardown`, `make clean-images`, `make purge-all`
 
@@ -119,14 +120,20 @@ make teardown
 | `test-wan` | Verify & Operate | Test simulated WAN latency and packet loss between Spokes |
 | `ui` | Verify & Operate | Port-forward Grafana, Thanos Query, Pyrra SLO, and MinIO UIs |
 | `test-scripts` | Test & Lint | Run all platform verification and hardening test scripts |
-| `test-ai` | Test & Lint | Run AI Anomaly Detection Engine V3 live evaluation tests |
+| `test-ai` | Test & Lint | Run full offline AI Anomaly Detection Engine unit test suite (`tests/chaos/`) |
+| `ai-benchmark` | Test & Lint | Run 11-scenario synthetic benchmark on Model v3 (`evaluate_test.py --benchmark`) |
+| `ai-run` | Verify & Operate | Start real-time AI Anomaly Detector & Trace RCA Engine (default: Model v3) |
+| `ai-train-v4` | AI Engine V4.6 | Train MC-STGAT V4.6 + calibrate Conformal-EVT, Martingale & Pairwise Traffic Conservation |
+| `ai-benchmark-v4` | AI Engine V4.6 | Run 6-method head-to-head benchmark + Ablations + 5 Beyond-Rules stress tests |
+| `ai-benchmark-rcaeval` | AI Engine V4.6 | Run external public peer-reviewed RCAEval multimodal benchmark (69 incidents) |
+| `ai-run-v4` | AI Engine V4.6 | Start real-time MC-CausalGraph-AIOps V4.6 Engine (Prometheus + Tempo + Loki -> `:9108`) |
 | `validate-dashboards` | Test & Lint | Validate JSON syntax of all Grafana Dashboards |
 | `validate-kustomize` | Test & Lint | Dry-run Kustomize build across Hub, Spokes, Argo CD, and SLOs |
 | `validate-policies` | Test & Lint | Validate Kyverno `ClusterPolicies` syntax via Kustomize |
 | `validate-otel` | Test & Lint | Validate OTel Collector architectural rules and export OTelBin YAMLs |
 | `fmt` | Test & Lint | Format Python code with `ruff` if installed |
 | `lint` | Test & Lint | Run complete static code & manifest linting |
-| `test` | Test & Lint | Run all offline automated tests (Scripts, Dashboards, Manifests, Policies, OTel) |
+| `test` | Test & Lint | Run all offline automated tests (Scripts, AI, Dashboards, Manifests, Policies, OTel) |
 | `e2e` | Test & Lint | Run live cluster smoke tests (`verify`, `test-wan`, `test-ai`) |
 | `clean` | Cleanup | Remove local Python caches and temporary build artifacts |
 | `clean-images` | Cleanup | Remove all project container images and prune dangling images |
@@ -149,7 +156,7 @@ make teardown
 
 All dashboards are provisioned as code from [`deploy/platform/visualization-grafana/dashboards/`](deploy/platform/visualization-grafana/dashboards/) using official upstream templates:
 
-1. `01-platform-overview-golden-signals.json` — **Platform Overview** (4 Golden Signals + AI Anomaly Dual Y-Axis Panel 7)
+1. `01-platform-overview-golden-signals.json` — **Platform Overview** (4 Golden Signals + AI Engine V4.6 Panels 7–10)
 2. `02-host-compute-node-exporter.json` — **Node Exporter Full** (Community ID #1860)
 3. `03-kubernetes-cluster-overview.json` — **Kubernetes / Compute Resources / Cluster** (Kubernetes Mixin)
 4. `04-jvm-teastore-runtime.json` — **JVM (Micrometer)** (Community ID #4701)
@@ -167,6 +174,16 @@ All dashboards are provisioned as code from [`deploy/platform/visualization-graf
 Controlled fault-injection experiments validate observability coverage, SLO burn-rate alerts, and AI Anomaly Detection RCA:
 - **WAN Degradation (`CHAOS-01`):** `python -m infra.cli wan` & `tests/chaos/run_live.py` inject `tc/netem` latency/packet loss on `mc-monitoring-net` with automatic watchdog cleanup.
 - **Service & Data Faults (`CHAOS-02..04`):** `tests/chaos/run_service_faults.py` & `tests/chaos/java/FaultAgent.java` trigger HTTP 5xx/pod outages, MySQL `LOCK TABLES`, and JVM CPU/memory leaks.
+- **Stealth & Adversarial Faults (`CHAOS-05`, V4.6):** `tests/chaos/run_stealth_faults.py` injects live sub-SLO faults with 0 error logs & HTTP 200 OK (34% CPU miner, 107ms DB lock jitter, 5× traffic amplification, silent `-96%` traffic blackhole, slow memory creep, 4.4× benign flash crowd, and simultaneous dual-entity cross-cloud faults).
+
+---
+
+## AI Engine V4.6 Documentation & Research Guides
+
+- **📘 Beginner-to-Defense Complete Guide (Tiếng Việt — rất chi tiết cho người mới làm AI):** [`docs/ai-engine-v46-complete-guide.md`](docs/ai-engine-v46-complete-guide.md) — giải thích từ kiến thức AI cơ bản, toán học, kiến trúc 6 trụ cột + mở rộng V4.6, luồng mã nguồn, ví dụ tính tay đến 15 câu hỏi bảo vệ đồ án.
+- **⚙️ AI Engine Reference & Runbook:** [`ai-engine/README.md`](ai-engine/README.md) — tóm tắt chỉ số V4.6, cấu trúc mã nguồn, lệnh chạy & đối chứng với V3.
+- **📊 Full Empirical & Thesis Evaluation Report:** [`experiments/reports/report_ai-engine-v4-thesis-evaluation_20261205.md`](experiments/reports/report_ai-engine-v4-thesis-evaluation_20261205.md) — báo cáo thực nghiệm toàn diện (Held-Out Lab, Ablations, RCAEval 69 sự cố, Live 3-cluster `run01`–`run05` & 6 biểu đồ).
+- **🏛️ Architecture Decision Record:** [`docs/architecture/decisions/ADR-0013-why-ai-anomaly-detection-and-rca.md`](docs/architecture/decisions/ADR-0013-why-ai-anomaly-detection-and-rca.md).
 
 ---
 
@@ -175,7 +192,7 @@ Controlled fault-injection experiments validate observability coverage, SLO burn
 ```text
 multicloud-monitoring/
 ├── .github/workflows/          # CI validation & OpenSSF Scorecard
-├── aiops/                      # Deep Learning anomaly detection & Tempo Trace RCA
+├── ai-engine/                  # AI Engine V4.6 (MC-CausalGraph-AIOps) & V3 Reference + Benchmarks
 ├── deploy/
 │   ├── bootstrap/              # Root Argo CD App & ApplicationSets
 │   ├── clusters/               # Cluster overlays (hub, aws, azure)
