@@ -58,7 +58,7 @@ To minimize configuration drift and operational overhead on a 20 GB RAM workstat
 ### Alerting & Remediation
 | Component | Pinned Version | Artifact / Image Identifier | Deployment | Role & Notes |
 |---|---|---|---|---|
-| **Alertmanager** | `v0.27.0` | `prom/alertmanager:v0.27.0` | Helm | Alert deduplication, grouping, and webhook routing to Robusta |
+| **Alertmanager** | `v0.35.1` | `prom/alertmanager:v0.35.1` | Helm | Alert deduplication, grouping, and webhook routing to Robusta |
 | **Robusta Runner** | `0.53.0` | `robustadev/robusta-runner:0.53.0` | Helm | Automated alert enrichment, Telegram routing & GitHub Actions remediation |
 | **Robusta Forwarder** | `0.53.0` | `robustadev/kubewatch:0.53.0` | Helm | Kubernetes API Server event listener for Robusta playbooks |
 

@@ -81,7 +81,7 @@ PINNED_IMAGES = {
         "cgr.dev/chainguard/minio@sha256:37919418497f2f8ac6ef5c18760fcd01d1c8f2d17d36723fae0cb2fae67d8093",
         "cgr.dev/chainguard/minio-client@sha256:7ef91570af4952075a0443f8f936a6e4360066a78f022ab12b4d27a2004bb44b",
         "prom/prometheus:v3.16.0",
-        "prom/alertmanager:v0.27.0",
+        "prom/alertmanager:v0.35.1",
         "quay.io/thanos/thanos:v0.42.0",
         "grafana/loki:3.7.11",
         "grafana/tempo:3.1.1",

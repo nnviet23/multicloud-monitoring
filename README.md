@@ -29,7 +29,7 @@
 [![Grafana Tempo](https://img.shields.io/badge/Tempo-3.1.1-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/tempo)
 [![Grafana](https://img.shields.io/badge/Grafana-13.3.2-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/grafana)
 [![Pyrra](https://img.shields.io/badge/Pyrra_SLO-v0.10.2-0EA5E9)](https://github.com/prometheus-community/pyrra)
-[![Alertmanager](https://img.shields.io/badge/Alertmanager-v0.27.0-E6522C?logo=prometheus&logoColor=white)](https://github.com/prometheus/alertmanager)
+[![Alertmanager](https://img.shields.io/badge/Alertmanager-v0.35.1-E6522C?logo=prometheus&logoColor=white)](https://github.com/prometheus/alertmanager)
 [![Robusta](https://img.shields.io/badge/Robusta-0.53.0-2563EB)](https://github.com/robusta-dev/robusta)
 ![Telegram](https://img.shields.io/badge/Telegram-ChatOps_Alerts-26A5E4?logo=telegram&logoColor=white)
 
@@ -167,7 +167,7 @@ flowchart LR
 
 ### 2.5. Observability, SLOs & ChatOps Alerting (`deploy/platform/observability/`, `slo/`, `alerting/`)
 
-Thanos Query (`:9090`) federates live `24h` Prometheus TSDB series with compacted MinIO historical blocks (`7d` raw, `30d` 5m after `40h`, `90d` 1h after `10d`), paired in Grafana (`13.3.2`) with Loki (`:3100`) and Tempo (`:3200`) across 8 OTel-native dashboards. Pyrra (`v0.10.2`, [`teastore-slos.yaml`](deploy/platform/slo/pyrra/slos/teastore-slos.yaml)) compiles `ServiceLevelObjective` CRDs into multi-window multi-burn-rate `PrometheusRule` alerts, Alertmanager (`v0.27.0` with `utf8-strict-mode`) groups and inhibits cascading alerts before calling Robusta Runner (`:80 -> :5000`), and Robusta enriches incidents with Thanos graphs, pod logs, and `http://localhost:3000` Grafana deep links for Telegram ChatOps—plus optional PR dispatch to [`auto-remediate.yml`](.github/workflows/auto-remediate.yml) for `OOMKilled` limits up to `2048Mi`.
+Thanos Query (`:9090`) federates live `24h` Prometheus TSDB series with compacted MinIO historical blocks (`7d` raw, `30d` 5m after `40h`, `90d` 1h after `10d`), paired in Grafana (`13.3.2`) with Loki (`:3100`) and Tempo (`:3200`) across 8 OTel-native dashboards. Pyrra (`v0.10.2`, [`teastore-slos.yaml`](deploy/platform/slo/pyrra/slos/teastore-slos.yaml)) compiles `ServiceLevelObjective` CRDs into multi-window multi-burn-rate `PrometheusRule` alerts, Alertmanager (`v0.35.1` with `utf8-strict-mode`) groups and inhibits cascading alerts before calling Robusta Runner (`:80 -> :5000`), and Robusta enriches incidents with Thanos graphs, pod logs, and `http://localhost:3000` Grafana deep links for Telegram ChatOps—plus optional PR dispatch to [`auto-remediate.yml`](.github/workflows/auto-remediate.yml) for `OOMKilled` limits up to `2048Mi`.
 
 ```mermaid
 flowchart LR
@@ -237,7 +237,7 @@ All tags, Helm chart revisions, and SHA-256 digests below are synchronized with 
 | **Observability** | Grafana Tempo | `grafana/tempo:3.1.1` (chart `1.24.4`) | `hub-k3d` / `monitoring` |
 | **Observability** | Grafana + K8s Sidecar | `grafana/grafana:13.3.2` + `kiwigrid/k8s-sidecar:2.14.3` (chart `10.5.15`) | `hub-k3d` / `monitoring` |
 | **SLO & Alerting** | Pyrra SLO Operator | `ghcr.io/pyrra-dev/pyrra:v0.10.2` (chart `1.16.1`) | `hub-k3d` / `monitoring` |
-| **SLO & Alerting** | Alertmanager | `prom/alertmanager:v0.27.0` (chart `2.5.3`) | `hub-k3d` / `monitoring` |
+| **SLO & Alerting** | Alertmanager | `prom/alertmanager:v0.35.1` (chart `2.5.3`) | `hub-k3d` / `monitoring` |
 | **SLO & Alerting** | Robusta Runner & Forwarder | `robustadev/robusta-runner:0.53.0`, `robustadev/kubewatch:0.53.0` (chart `0.53.0`) | `hub-k3d` / `monitoring` |
 | **Benchmark** | SPEC RG TeaStore & MySQL DB | `descartesresearch/teastore-{webui,registry,auth,image,recommender,persistence,db}:1.4.1` | `aws-k3d`, `azure-k3d` / `teastore` |
 | **Load & Validation** | Locust | `locustio/locust:2.24.0` | Host / Loadgen (`teastore`) |
