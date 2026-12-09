@@ -20,4 +20,4 @@ We adopt **Pyrra (`v0.10.2`, chart `1.16.1`)** for declarative Google SRE SLO-as
 
 ## Consequences
 - **Positive:** Alerts focus on error-budget burn; enriched Telegram notifications and deep links cut triage time; `utf8-strict-mode` + inhibition prevent alert storms.
-- **Negative:** Robusta Runner + Forwarder consume ~320Mi RAM requests on `hub-k3d` and require `robusta-secrets` to be sealed before Alertmanager notifications deliver to Telegram.
+- **Negative:** Robusta Runner + Forwarder consume 448Mi RAM requests (`384Mi` runner + `64Mi` kubewatch) on `hub-k3d` and require `robusta-secrets` to be sealed before Alertmanager notifications deliver to Telegram.

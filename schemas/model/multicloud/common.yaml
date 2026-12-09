@@ -1,0 +1,23 @@
+file_format: definition/2
+attribute_groups:
+  - id: multicloud.identity.attributes
+    visibility: internal
+    attributes:
+      - ref: k8s.cluster.name
+        requirement_level: required
+      - ref: cloud.provider
+        requirement_level: required
+      - ref: cloud.region
+        requirement_level: required
+      - ref: deployment.environment.name
+        requirement_level: required
+      - ref: service.name
+        requirement_level: required
+      - ref: service.namespace
+        requirement_level: recommended
+      - ref: k8s.namespace.name
+        requirement_level: recommended
+      - ref: k8s.pod.name
+        requirement_level: recommended
+      - ref: k8s.pod.uid
+        requirement_level: recommended

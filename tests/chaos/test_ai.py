@@ -5,11 +5,9 @@ import sys
 import tempfile
 import unittest
 
-import numpy as np
-import pandas as pd
-import torch
-
 ROOT = Path(__file__).resolve().parents[2]
+if not (ROOT / "ai-engine").exists():
+    raise unittest.SkipTest("ai-engine archived per ADR-0013")
 sys.path.insert(0, str(ROOT / "ai-engine"))
 from data.preprocess import (  # noqa: E402
     split_entities_chronologically,

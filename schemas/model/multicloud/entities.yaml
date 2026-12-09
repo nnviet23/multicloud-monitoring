@@ -1,0 +1,18 @@
+file_format: definition/2
+entities:
+  - type: multicloud.workload
+    stability: development
+    brief: >
+      A Kubernetes workload deployed across the Hub-Spoke multi-cloud topology
+      (hub-k3d, aws-k3d, or azure-k3d).
+    identity:
+      - ref: k8s.cluster.name
+      - ref: k8s.namespace.name
+      - ref: service.name
+    description:
+      - ref: cloud.provider
+      - ref: cloud.region
+      - ref: deployment.environment.name
+      - ref: service.namespace
+      - ref: k8s.pod.name
+      - ref: k8s.pod.uid

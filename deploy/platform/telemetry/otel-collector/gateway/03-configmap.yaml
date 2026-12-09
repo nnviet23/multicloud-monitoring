@@ -14,6 +14,7 @@ data:
               cert_file: /etc/otelcol/certs/tls.crt
               key_file: /etc/otelcol/certs/tls.key
               client_ca_file: /etc/otelcol/certs/ca.crt
+              reload_interval: 1h
               min_version: "1.3"
           http:
             endpoint: 0.0.0.0:4318
@@ -21,6 +22,7 @@ data:
               cert_file: /etc/otelcol/certs/tls.crt
               key_file: /etc/otelcol/certs/tls.key
               client_ca_file: /etc/otelcol/certs/ca.crt
+              reload_interval: 1h
               min_version: "1.3"
 
       hostmetrics:
@@ -35,6 +37,8 @@ data:
           network:
 
     connectors:
+      forward: {}
+
       servicegraph:
         latency_histogram_buckets: [10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s, 5s]
         dimensions:
@@ -42,7 +46,7 @@ data:
           - cloud.region
           - k8s.cluster.name
         store:
-          ttl: 2s
+          ttl: 10s
           max_items: 5000
 
       spanmetrics:
@@ -84,14 +88,12 @@ data:
               - set(attributes["network.security_group.id"], "nsg-aks-teastore-internal") where attributes["cloud.provider"] == "azure"
               - set(attributes["cloud.identity.arn"], Concat(["arn:aws:iam::851725492014:role/", attributes["service.name"], "-irsa-role"], "")) where attributes["cloud.provider"] == "aws" and attributes["service.name"] != nil
               - set(attributes["cloud.identity.arn"], Concat(["/subscriptions/4b8f3a21-9e6c-4f80-b753-2d9a6e1c84f5/resourceGroups/rg-teastore-southasia/providers/Microsoft.ManagedIdentity/userAssignedIdentities/uami-", attributes["service.name"]], "")) where attributes["cloud.provider"] == "azure" and attributes["service.name"] != nil
+              - set(attributes["k8s.namespace.name"], "monitoring") where attributes["k8s.namespace.name"] == nil
+              - set(attributes["service.namespace"], attributes["k8s.namespace.name"]) where attributes["service.namespace"] == nil
+              - set(attributes["service.name"], "otel-collector-hub") where attributes["service.name"] == nil
               - set(attributes["cloud.resource_id"], Concat(["arn:aws:eks:us-east-1:851725492014:pod/teastore-cluster/", attributes["k8s.namespace.name"], "/", attributes["k8s.pod.name"]], "")) where attributes["cloud.provider"] == "aws" and attributes["k8s.pod.name"] != nil
               - set(attributes["cloud.resource_id"], Concat(["/subscriptions/4b8f3a21-9e6c-4f80-b753-2d9a6e1c84f5/resourceGroups/rg-teastore-southasia/providers/Microsoft.ContainerService/managedClusters/teastore-aks/pods/", attributes["k8s.pod.name"]], "")) where attributes["cloud.provider"] == "azure" and attributes["k8s.pod.name"] != nil
               - set(attributes["deployment.environment.name"], "production") where attributes["deployment.environment.name"] == nil
-              - set(attributes["service.namespace"], attributes["k8s.namespace.name"]) where attributes["service.namespace"] == nil and attributes["k8s.namespace.name"] != nil
-              - set(attributes["service.namespace"], "monitoring") where attributes["service.namespace"] == nil
-              - set(attributes["k8s.namespace.name"], "monitoring") where attributes["k8s.namespace.name"] == nil
-              - set(attributes["service.name"], "otel-collector-hub") where attributes["service.name"] == nil
-              - set(attributes["telemetry.hub.received_time"], UnixMilli(Now()))
           - context: log
             statements:
               - set(severity_text, "ERROR") where (severity_text == "" or severity_text == nil) and IsString(body) and IsMatch(body, "(?i).*\\b(error|exception|fatal|severe|caused by|panic)\\b.*")
@@ -121,28 +123,27 @@ data:
               - set(attributes["network.security_group.id"], "nsg-aks-teastore-internal") where attributes["cloud.provider"] == "azure"
               - set(attributes["cloud.identity.arn"], Concat(["arn:aws:iam::851725492014:role/", attributes["service.name"], "-irsa-role"], "")) where attributes["cloud.provider"] == "aws" and attributes["service.name"] != nil
               - set(attributes["cloud.identity.arn"], Concat(["/subscriptions/4b8f3a21-9e6c-4f80-b753-2d9a6e1c84f5/resourceGroups/rg-teastore-southasia/providers/Microsoft.ManagedIdentity/userAssignedIdentities/uami-", attributes["service.name"]], "")) where attributes["cloud.provider"] == "azure" and attributes["service.name"] != nil
+              - set(attributes["k8s.namespace.name"], "teastore") where attributes["k8s.namespace.name"] == nil
+              - set(attributes["service.namespace"], attributes["k8s.namespace.name"]) where attributes["service.namespace"] == nil
               - set(attributes["cloud.resource_id"], Concat(["arn:aws:eks:us-east-1:851725492014:pod/teastore-cluster/", attributes["k8s.namespace.name"], "/", attributes["k8s.pod.name"]], "")) where attributes["cloud.provider"] == "aws" and attributes["k8s.pod.name"] != nil
               - set(attributes["cloud.resource_id"], Concat(["/subscriptions/4b8f3a21-9e6c-4f80-b753-2d9a6e1c84f5/resourceGroups/rg-teastore-southasia/providers/Microsoft.ContainerService/managedClusters/teastore-aks/pods/", attributes["k8s.pod.name"]], "")) where attributes["cloud.provider"] == "azure" and attributes["k8s.pod.name"] != nil
               - set(attributes["deployment.environment.name"], "production") where attributes["deployment.environment.name"] == nil
-              - set(attributes["service.namespace"], attributes["k8s.namespace.name"]) where attributes["service.namespace"] == nil and attributes["k8s.namespace.name"] != nil
-              - set(attributes["service.namespace"], "teastore") where attributes["service.namespace"] == nil
-              - set(attributes["telemetry.hub.received_time"], UnixMilli(Now()))
           - context: span
             statements:
               # 1. Khớp theo server.address hoặc url.full hoặc net.peer.name cho Registry
-              - set(attributes["peer.service"], "teastore-registry") where attributes["peer.service"] == nil and (IsMatch(attributes["server.address"], ".*registry.*") or IsMatch(attributes["url.full"], ".*registry.*") or attributes["net.peer.name"] == "teastore-registry" or attributes["net.peer.port"] == 1099 or attributes["net.peer.port"] == 31112 or attributes["server.port"] == 30080)
+              - set(attributes["peer.service"], "teastore-registry") where attributes["peer.service"] == nil and (IsMatch(attributes["server.address"], ".*registry.*") or IsMatch(attributes["url.full"], "^https?://[^/]*registry.*") or attributes["net.peer.name"] == "teastore-registry" or attributes["net.peer.port"] == 1099 or attributes["net.peer.port"] == 31112 or attributes["server.port"] == 30080)
               # 2. Khớp cho Database (SemConv v1.45.0 db.system.name and legacy db.system)
               - set(attributes["peer.service"], "teastore-db") where attributes["peer.service"] == nil and (attributes["db.system.name"] == "mysql" or attributes["db.system"] == "mysql" or IsMatch(attributes["server.address"], ".*teastore-db.*") or attributes["net.peer.name"] == "teastore-db" or attributes["net.peer.port"] == 3306 or attributes["server.port"] == 3306)
               # 3. Khớp cho Persistence
-              - set(attributes["peer.service"], "teastore-persistence") where attributes["peer.service"] == nil and (IsMatch(attributes["server.address"], ".*persistence.*") or IsMatch(attributes["url.full"], ".*persistence.*") or attributes["net.peer.name"] == "teastore-persistence" or attributes["net.peer.port"] == 31111 or attributes["server.port"] == 31111)
+              - set(attributes["peer.service"], "teastore-persistence") where attributes["peer.service"] == nil and (IsMatch(attributes["server.address"], ".*persistence.*") or IsMatch(attributes["url.full"], "^https?://[^/]*persistence.*") or attributes["net.peer.name"] == "teastore-persistence" or attributes["net.peer.port"] == 31111 or attributes["server.port"] == 31111)
               # 4. Khớp cho Auth
-              - set(attributes["peer.service"], "teastore-auth") where attributes["peer.service"] == nil and (IsMatch(attributes["server.address"], ".*auth.*") or IsMatch(attributes["url.full"], ".*auth.*") or attributes["net.peer.name"] == "teastore-auth")
+              - set(attributes["peer.service"], "teastore-auth") where attributes["peer.service"] == nil and (IsMatch(attributes["server.address"], ".*auth.*") or IsMatch(attributes["url.full"], "^https?://[^/]*auth.*") or attributes["net.peer.name"] == "teastore-auth")
               # 5. Khớp cho Image
-              - set(attributes["peer.service"], "teastore-image") where attributes["peer.service"] == nil and (IsMatch(attributes["server.address"], ".*image.*") or IsMatch(attributes["url.full"], ".*image.*") or attributes["net.peer.name"] == "teastore-image")
+              - set(attributes["peer.service"], "teastore-image") where attributes["peer.service"] == nil and (IsMatch(attributes["server.address"], ".*image.*") or IsMatch(attributes["url.full"], "^https?://[^/]*image.*") or attributes["net.peer.name"] == "teastore-image")
               # 6. Khớp cho Recommender
-              - set(attributes["peer.service"], "teastore-recommender") where attributes["peer.service"] == nil and (IsMatch(attributes["server.address"], ".*recommender.*") or IsMatch(attributes["url.full"], ".*recommender.*") or attributes["net.peer.name"] == "teastore-recommender")
+              - set(attributes["peer.service"], "teastore-recommender") where attributes["peer.service"] == nil and (IsMatch(attributes["server.address"], ".*recommender.*") or IsMatch(attributes["url.full"], "^https?://[^/]*recommender.*") or attributes["net.peer.name"] == "teastore-recommender")
               # 7. Khớp cho WebUI
-              - set(attributes["peer.service"], "teastore-webui") where attributes["peer.service"] == nil and (IsMatch(attributes["server.address"], ".*webui.*") or IsMatch(attributes["url.full"], ".*webui.*") or attributes["net.peer.name"] == "teastore-webui")
+              - set(attributes["peer.service"], "teastore-webui") where attributes["peer.service"] == nil and (IsMatch(attributes["server.address"], ".*webui.*") or IsMatch(attributes["url.full"], "^https?://[^/]*webui.*") or attributes["net.peer.name"] == "teastore-webui")
               # 8. Fallback cho client spans: trích xuất từ server.address hoặc net.peer.name
               - set(attributes["peer.service"], attributes["server.address"]) where attributes["peer.service"] == nil and attributes["server.address"] != nil
               - set(attributes["peer.service"], attributes["net.peer.name"]) where attributes["peer.service"] == nil and attributes["net.peer.name"] != nil
@@ -168,32 +169,11 @@ data:
               - set(attributes["k8s.namespace.name"], "monitoring") where attributes["k8s.namespace.name"] == nil
               - set(attributes["service.name"], "otel-collector-hub") where attributes["service.name"] == nil
 
-      tail_sampling:
-        decision_wait: 10s
-        num_traces: 10000
-        expected_new_traces_per_sec: 200
-        policies:
-          - name: preserve-all-errors
-            type: status_code
-            status_code:
-              status_codes: [ERROR]
-          - name: preserve-high-latency-traces
-            type: latency
-            latency:
-              threshold_ms: 1500
-          - name: sample-routine-traces
-            type: probabilistic
-            probabilistic:
-              # Preserve 100% of traces arriving from Spokes (avoid double-sampling Spoke's 20% baseline)
-              sampling_percentage: 100
-
       batch:
         send_batch_size: 512
         timeout: 1s
 
     exporters:
-      debug:
-        verbosity: basic
       prometheus:
         endpoint: 0.0.0.0:8889
         resource_to_telemetry_conversion:
@@ -220,24 +200,24 @@ data:
         traces:
           receivers: [otlp]
           processors: [memory_limiter, transform/normalize_cloud]
-          exporters: [servicegraph, spanmetrics]
+          exporters: [servicegraph, spanmetrics, forward]
         traces/storage:
-          receivers: [otlp]
-          processors: [memory_limiter, transform/normalize_cloud, tail_sampling, batch]
-          exporters: [otlp/tempo, debug]
+          receivers: [forward]
+          processors: [memory_limiter, batch]
+          exporters: [otlp/tempo]
         metrics:
           receivers: [otlp, hostmetrics]
           processors: [memory_limiter, transform/normalize_cloud, batch]
-          exporters: [prometheus, debug]
+          exporters: [prometheus]
         metrics/servicegraph:
           receivers: [servicegraph]
           processors: [memory_limiter, batch]
-          exporters: [prometheus, debug]
+          exporters: [prometheus]
         metrics/spanmetrics:
           receivers: [spanmetrics]
           processors: [memory_limiter, batch]
-          exporters: [prometheus, debug]
+          exporters: [prometheus]
         logs:
           receivers: [otlp]
           processors: [memory_limiter, transform/normalize_cloud, batch]
-          exporters: [otlphttp/loki, debug]
+          exporters: [otlphttp/loki]

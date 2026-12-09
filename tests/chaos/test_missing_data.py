@@ -13,6 +13,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 
 
+@unittest.skipUnless((ROOT / "ai-engine").exists(), "ai-engine archived per ADR-0013")
 class MissingDataLeakageTests(unittest.TestCase):
     def test_missing_train_feature_does_not_read_future_validation_values(self):
         config = yaml.safe_load((ROOT / "ai-engine/configs/model_config.yaml").read_text())

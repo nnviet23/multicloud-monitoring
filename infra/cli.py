@@ -65,15 +65,9 @@ PINNED_IMAGES = {
         "descartesresearch/teastore-auth:1.4.1",
         "descartesresearch/teastore-image:1.4.1",
         "descartesresearch/teastore-recommender:1.4.1",
-        "locustio/locust:2.24.0",
         "ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.34.0",
         "otel/opentelemetry-collector-contrib:0.166.0",
         "bitnami/sealed-secrets-controller:0.41.2",
-        "ghcr.io/kyverno/kyverno:v1.20.0",
-        "ghcr.io/kyverno/kyvernopre:v1.20.0",
-        "ghcr.io/kyverno/background-controller:v1.20.0",
-        "ghcr.io/kyverno/cleanup-controller:v1.20.0",
-        "ghcr.io/kyverno/reports-controller:v1.20.0",
     ],
     "azure-k3d": [
         "descartesresearch/teastore-persistence:1.4.1",
@@ -81,11 +75,6 @@ PINNED_IMAGES = {
         "ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.34.0",
         "otel/opentelemetry-collector-contrib:0.166.0",
         "bitnami/sealed-secrets-controller:0.41.2",
-        "ghcr.io/kyverno/kyverno:v1.20.0",
-        "ghcr.io/kyverno/kyvernopre:v1.20.0",
-        "ghcr.io/kyverno/background-controller:v1.20.0",
-        "ghcr.io/kyverno/cleanup-controller:v1.20.0",
-        "ghcr.io/kyverno/reports-controller:v1.20.0",
     ],
     "hub-k3d": [
         "otel/opentelemetry-collector-contrib:0.166.0",
@@ -95,23 +84,26 @@ PINNED_IMAGES = {
         "prom/alertmanager:v0.27.0",
         "quay.io/thanos/thanos:v0.42.0",
         "grafana/loki:3.7.11",
-        "grafana/tempo:2.7.2",
+        "grafana/tempo:3.1.1",
         "grafana/grafana:13.3.2",
         "kiwigrid/k8s-sidecar:2.14.3",
         "ghcr.io/pyrra-dev/pyrra:v0.10.2",
         "robustadev/robusta-runner:0.53.0",
-        "robustadev/kubewatch:v2.16.1",
+        "robustadev/kubewatch:0.53.0",
         "bitnami/sealed-secrets-controller:0.41.2",
         "quay.io/jetstack/cert-manager-controller:v1.21.3",
         "quay.io/jetstack/cert-manager-webhook:v1.21.3",
         "quay.io/jetstack/cert-manager-cainjector:v1.21.3",
-        "ghcr.io/kyverno/kyverno:v1.20.0",
-        "ghcr.io/kyverno/kyvernopre:v1.20.0",
-        "ghcr.io/kyverno/background-controller:v1.20.0",
-        "ghcr.io/kyverno/cleanup-controller:v1.20.0",
-        "ghcr.io/kyverno/reports-controller:v1.20.0",
     ],
 }
+
+KYVERNO_IMAGES = [
+    "ghcr.io/kyverno/kyverno:v1.20.0",
+    "ghcr.io/kyverno/kyvernopre:v1.20.0",
+    "ghcr.io/kyverno/background-controller:v1.20.0",
+    "ghcr.io/kyverno/cleanup-controller:v1.20.0",
+    "ghcr.io/kyverno/reports-controller:v1.20.0",
+]
 
 
 def run_cmd(
@@ -257,8 +249,8 @@ def down_cmd(
     if net_rm.returncode == 0:
         console.print(f"[green][OK] Removed network {network_name}[/green]")
 
-    # Prune dangling volumes
-    run_cmd(["docker", "volume", "prune", "-f"])
+    # Prune dangling k3d volumes only
+    run_cmd(["docker", "volume", "prune", "-f", "--filter", "label=app=k3d"])
 
     if clean_certs:
         for pattern in ["certs-*", "ca"]:
@@ -395,6 +387,10 @@ def seal_secrets_cmd(
         Optional[Path],
         typer.Option("--cert-dir", help="Optional directory containing offline sealed-secrets-{hub,azure}.crt files"),
     ] = None,
+    target_cluster: Annotated[
+        Optional[str],
+        typer.Option("--cluster", help="Optional single cluster to seal (hub or azure); default seals both"),
+    ] = None,
 ) -> None:
     """Decrypt .env.enc in memory via SOPS and seal per-cluster Secrets using kubeseal."""
     import tempfile
@@ -429,6 +425,12 @@ def seal_secrets_cmd(
         raise typer.Exit(code=1)
 
     console.print("[blue][INFO] Skipping aws-k3d (no runtime SealedSecrets required).[/blue]")
+
+    if target_cluster is not None:
+        if target_cluster not in cluster_secrets_map:
+            console.print(f"[red][ERROR] Invalid --cluster '{target_cluster}'. Expected one of: {', '.join(cluster_secrets_map.keys())}[/red]")
+            raise typer.Exit(code=1)
+        cluster_secrets_map = {target_cluster: cluster_secrets_map[target_cluster]}
 
     for cluster, secrets_list in cluster_secrets_map.items():
         ctx = f"k3d-{cluster}-k3d"
@@ -493,6 +495,7 @@ def sync_certs_cmd(
     azure_context: Annotated[str, typer.Option("--azure-context", help="Azure Spoke kubectl context")] = os.getenv("AZURE_CTX", "k3d-azure-k3d"),
     namespace: Annotated[str, typer.Option("--namespace", help="Namespace containing mTLS TLS secrets")] = "monitoring",
     timeout: Annotated[int, typer.Option("--timeout", help="Seconds to wait for cert-manager Certificates")] = 300,
+    no_restart: Annotated[bool, typer.Option("--no-restart", help="Skip rolling restart of OTel Collectors after syncing secrets")] = False,
 ) -> None:
     """Wait for cert-manager Certificates on Hub and sync Spoke client TLS Secrets cleanly."""
     required_certs = [
@@ -583,6 +586,44 @@ def sync_certs_cmd(
             raise typer.Exit(code=1)
         console.print(f"[green][OK] Synced Secret/{secret_name} -> {spoke_ctx}/{namespace}.[/green]")
 
+    if not no_restart:
+        hub_rollout = run_cmd([
+            "kubectl", "--context", hub_context, "-n", namespace,
+            "rollout", "restart", "deployment/otel-collector-hub",
+        ])
+        if hub_rollout.returncode == 0:
+            console.print(f"[green][OK] Triggered rollout restart for deployment/otel-collector-hub on {hub_context}.[/green]")
+            hub_status = run_cmd([
+                "kubectl", "--context", hub_context, "-n", namespace,
+                "rollout", "status", "deployment/otel-collector-hub", "--timeout=180s",
+            ])
+            if hub_status.returncode != 0:
+                console.print(f"[red][ERROR] deployment/otel-collector-hub rollout failed on {hub_context}: {hub_status.stderr.strip()}[/red]")
+                raise typer.Exit(code=1)
+            console.print(f"[green][OK] deployment/otel-collector-hub ready on {hub_context}.[/green]")
+        elif "NotFound" not in hub_rollout.stderr:
+            console.print(f"[red][ERROR] Failed to restart deployment/otel-collector-hub on {hub_context}: {hub_rollout.stderr.strip()}[/red]")
+            raise typer.Exit(code=1)
+
+        for _, spoke_ctx in spoke_targets:
+            rollout_res = run_cmd([
+                "kubectl", "--context", spoke_ctx, "-n", namespace,
+                "rollout", "restart", "deployment/otel-collector-spoke",
+            ])
+            if rollout_res.returncode == 0:
+                console.print(f"[green][OK] Triggered rollout restart for deployment/otel-collector-spoke on {spoke_ctx}.[/green]")
+                spoke_status = run_cmd([
+                    "kubectl", "--context", spoke_ctx, "-n", namespace,
+                    "rollout", "status", "deployment/otel-collector-spoke", "--timeout=180s",
+                ])
+                if spoke_status.returncode != 0:
+                    console.print(f"[red][ERROR] deployment/otel-collector-spoke rollout failed on {spoke_ctx}: {spoke_status.stderr.strip()}[/red]")
+                    raise typer.Exit(code=1)
+                console.print(f"[green][OK] deployment/otel-collector-spoke ready on {spoke_ctx}.[/green]")
+            elif "NotFound" not in rollout_res.stderr:
+                console.print(f"[red][ERROR] Failed to restart deployment/otel-collector-spoke on {spoke_ctx}: {rollout_res.stderr.strip()}[/red]")
+                raise typer.Exit(code=1)
+
     console.print("[bold green]All Spoke mTLS Secrets synchronized successfully![/bold green]")
 
 
@@ -638,7 +679,8 @@ def sync_hosts_cmd(
         if patch_res.returncode == 0:
             console.print(f"[green][OK] CoreDNS patched on {name}[/green]")
         else:
-            console.print(f"[yellow][WARN] CoreDNS patch on {name}: {patch_res.stderr.strip()}[/yellow]")
+            console.print(f"[red][ERROR] CoreDNS patch failed on {name}: {patch_res.stderr.strip()}[/red]")
+            raise typer.Exit(code=1)
 
         # Restart rollout
         restart_res = run_cmd(["kubectl", "--context", ctx, "-n", "kube-system", "rollout", "restart", "deployment", "coredns"])
@@ -657,7 +699,7 @@ def pull_images_cmd(
 ) -> None:
     """Pre-pull all version-pinned container images onto the local Docker daemon."""
     clusters_to_process = [target_cluster] if target_cluster else list(PINNED_IMAGES.keys())
-    unique_images: list[str] = [K3S_IMAGE_DEFAULT, "nicolaka/netshoot:v0.13"]
+    unique_images: list[str] = [K3S_IMAGE_DEFAULT, "nicolaka/netshoot:v0.13", "locustio/locust:2.24.0"]
     for cluster in clusters_to_process:
         for img in PINNED_IMAGES.get(cluster, []):
             if img not in unique_images:
@@ -678,12 +720,15 @@ def pull_images_cmd(
 @app.command("preload-images")
 def preload_images_cmd(
     target_cluster: Annotated[Optional[str], typer.Option("--cluster", help="Target cluster name (default: all)")] = None,
+    include_kyverno: Annotated[bool, typer.Option("--include-kyverno", help="Also preload Kyverno controller images")] = False,
 ) -> None:
     """Preload/import container images into k3d clusters' containerd runtime."""
     clusters_to_process = [target_cluster] if target_cluster else list(PINNED_IMAGES.keys())
 
     for cluster in clusters_to_process:
-        images = PINNED_IMAGES.get(cluster, [])
+        images = list(PINNED_IMAGES.get(cluster, []))
+        if include_kyverno and cluster in PINNED_IMAGES:
+            images.extend(KYVERNO_IMAGES)
         if not images:
             console.print(f"[yellow]No pinned images defined for cluster {cluster}[/yellow]")
             continue

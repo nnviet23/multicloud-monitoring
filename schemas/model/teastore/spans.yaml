@@ -1,0 +1,18 @@
+file_format: definition/2
+spans:
+  - type: teastore.cross_cluster.call
+    requirement_level: recommended
+    kind: client
+    name:
+      note: >
+        Span name SHOULD follow `{http.request.method} {server.address}` or
+        `{peer.service}` to preserve low-cardinality cross-cluster topology.
+    brief: >
+      Cross-cluster HTTP/RPC call from AWS compute services (webui/auth/recommender)
+      to Azure persistence (teastore-persistence) over emulated WAN.
+    stability: development
+    attributes:
+      - ref_group: multicloud.identity.attributes
+      - ref_group: teastore.network.attributes
+      - ref: peer.service
+        requirement_level: recommended

@@ -128,6 +128,7 @@ def restore(name, image, cloud, restore_args=None):
     # docker stop sends TERM to the helper, triggering its cleanup trap.
     result = subprocess.run(["docker", "stop", "--time", "5", name], text=True,
                             capture_output=True, timeout=15)
+    subprocess.run(["docker", "wait", name], text=True, capture_output=True, timeout=15)
     if restore_args:
         command(["docker", "run", "--rm", "--pull=never", "--cap-add", "NET_ADMIN",
                  "--network", f"container:k3d-{cloud}-k3d-server-0", image,
@@ -195,6 +196,8 @@ def main():
     parser.add_argument("--hub-context", default=None, help="Kubectl context for Hub cluster")
     parser.add_argument("--aws-context", default=None, help="Kubectl context for AWS Spoke cluster")
     parser.add_argument("--azure-context", default=None, help="Kubectl context for Azure Spoke cluster")
+    parser.add_argument("--fault-only", action="store_true",
+                        help="Run fault injection and recovery without spawning archived ai-engine detector")
     args = parser.parse_args()
     if (args.interval < 1 or args.users < 1 or args.users > 20 or args.settle < 0
             or min(args.baseline, args.fault, args.recovery) < args.settle + 3 * args.interval):
@@ -220,7 +223,7 @@ def main():
         deadline = time.monotonic() + seconds
         try:
             while time.monotonic() < deadline:
-                if detector.poll() is not None:
+                if detector is not None and detector.poll() is not None:
                     raise RuntimeError(f"Detector exited early with status {detector.returncode}")
                 if traffic.poll() is not None:
                     raise RuntimeError(f"Traffic generator exited early: {traffic.returncode}")
@@ -234,6 +237,7 @@ def main():
 
     signal.signal(signal.SIGTERM, interrupted)
     failure = None
+    fault_only = args.fault_only
     try:
         baseline_restore_args = {}
         for scenario in args.scenarios:
@@ -246,12 +250,13 @@ def main():
                 baseline_restore_args[cloud] = extract_netem_restore_args(original, qdisc_show_text(args.tc_image, cloud))
             else:
                 baseline_restore_args[cloud] = []
-        hub_ctx = resolve_context("hub", args.hub_context)
-        command(["kubectl", "--context", hub_ctx, "--request-timeout=10s",
-                 "-n", "monitoring", "get", "service/kube-prometheus-stack-prometheus", "service/tempo"])
-        command(["kubectl", "--context", hub_ctx, "--request-timeout=10s",
-                 "-n", "monitoring", "wait", "--for=condition=Ready", "pod",
-                 "-l", "app.kubernetes.io/name=tempo", "--timeout=10s"])
+        if not fault_only:
+            hub_ctx = resolve_context("hub", args.hub_context)
+            command(["kubectl", "--context", hub_ctx, "--request-timeout=10s",
+                     "-n", "monitoring", "get", "service/kube-prometheus-stack-prometheus", "service/tempo"])
+            command(["kubectl", "--context", hub_ctx, "--request-timeout=10s",
+                     "-n", "monitoring", "wait", "--for=condition=Ready", "pod",
+                     "-l", "app.kubernetes.io/name=tempo", "--timeout=10s"])
         with urllib.request.urlopen("http://localhost:8080/tools.descartes.teastore.webui/product?id=7",
                                     timeout=10) as response:
             if response.status != 200:
@@ -264,16 +269,22 @@ def main():
                                         "--duration", str(total + 120)], cwd=ROOT, env=env,
                                        stdout=traffic_log, stderr=subprocess.STDOUT)
             children.append(traffic)
-            detector = subprocess.Popen([sys.executable, "ai-engine/inference/detector.py", "--interval",
-                                         str(args.interval), "--summary-out", str(output / "detector.json")],
-                                        cwd=ROOT, env=env, stdout=detector_log, stderr=subprocess.STDOUT)
-            children.append(detector)
-            # Wait for actual inference, excluding Python imports and detector startup.
-            deadline = time.monotonic() + 90
-            while "Sample #" not in (output / "detector.log").read_text():
-                if detector.poll() is not None or time.monotonic() > deadline:
-                    raise RuntimeError("Detector failed to start; see detector.log")
-                time.sleep(1)
+            detector = None
+            detector_script = ROOT / "ai-engine" / "inference" / "detector.py"
+            if not fault_only and not detector_script.exists():
+                print(f"[WARN] {detector_script} not found (archived per ADR-0013); enabling --fault-only.", flush=True)
+                fault_only = True
+            if not fault_only:
+                detector = subprocess.Popen([sys.executable, "ai-engine/inference/detector.py", "--interval",
+                                             str(args.interval), "--summary-out", str(output / "detector.json")],
+                                            cwd=ROOT, env=env, stdout=detector_log, stderr=subprocess.STDOUT)
+                children.append(detector)
+                # Wait for actual inference, excluding Python imports and detector startup.
+                deadline = time.monotonic() + 90
+                while "Sample #" not in (output / "detector.log").read_text():
+                    if detector.poll() is not None or time.monotonic() > deadline:
+                        raise RuntimeError("Detector failed to start; see detector.log")
+                    time.sleep(1)
             phase("baseline", args.baseline, detector)
             for scenario in args.scenarios:
                 cloud, delay = FAULTS[scenario]
@@ -317,6 +328,21 @@ def main():
                     child.kill()
                     child.wait()
         save_events()
+    if fault_only:
+        report = {
+            "mode": "fault_only",
+            "phases": phases,
+            "error": failure,
+            "cleanup_errors": cleanup_errors,
+            "total": len(phases),
+            "passed": len(phases) if not failure and not cleanup_errors else 0,
+        }
+        (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
+        print(f"Report (fault-only): {output / 'report.json'}", flush=True)
+        if failure:
+            print(f"ERROR: {failure}", file=sys.stderr)
+        return 0 if not failure and not cleanup_errors else 1
+
     records = []
     if (output / "detector.json").exists():
         records = json.loads((output / "detector.json").read_text()).get("records", [])

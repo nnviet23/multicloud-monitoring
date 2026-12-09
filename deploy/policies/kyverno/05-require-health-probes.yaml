@@ -16,12 +16,19 @@ spec:
         apiVersions: ["v1"]
         operations: ["CREATE", "UPDATE"]
         resources: ["pods"]
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets"]
   matchConditions:
     - name: "target-namespaces"
       expression: "object.metadata.namespace == 'teastore'"
+  variables:
+    - name: podSpec
+      expression: "object.kind == 'Pod' ? object.spec : object.spec.template.spec"
   validations:
     - expression: >-
-        object.spec.containers.all(c,
+        variables.podSpec.containers.all(c,
           has(c.readinessProbe) &&
           has(c.livenessProbe)
         )

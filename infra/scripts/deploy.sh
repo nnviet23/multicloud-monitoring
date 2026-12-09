@@ -95,42 +95,48 @@ echo "--> Applying storage and monitoring namespaces on Hub..."
 kubectl --context "${HUB_CTX}" apply -k "${REPO_ROOT}/deploy/platform/storage/namespace"
 kubectl --context "${HUB_CTX}" apply -f "${REPO_ROOT}/deploy/platform/telemetry/otel-collector/gateway/00-namespace.yaml"
 
+echo "--> Waiting for cert-manager-webhook readiness..."
+kubectl --context "${HUB_CTX}" -n cert-manager rollout status deployment/cert-manager-webhook --timeout=180s
+
 echo "--> Applying PKI Root CA and mTLS Certificates..."
 kubectl --context "${HUB_CTX}" apply -k "${REPO_ROOT}/deploy/platform/security/pki"
 
 echo "--> Waiting for cert-manager Certificates and syncing Spoke mTLS Secrets..."
-"${PYTHON_BIN}" -m infra.cli sync-certs --hub-context "${HUB_CTX}" --aws-context "${AWS_CTX}" --azure-context "${AZURE_CTX}"
+"${PYTHON_BIN}" -m infra.cli sync-certs --no-restart --hub-context "${HUB_CTX}" --aws-context "${AWS_CTX}" --azure-context "${AZURE_CTX}"
 
 echo "--> Applying Hub SealedSecrets..."
 kubectl --context "${HUB_CTX}" apply -k "${REPO_ROOT}/deploy/clusters/hub"
 
-if ! wait_for_secret "${HUB_CTX}" "monitoring" "grafana-admin-creds" 12 || \
-   ! wait_for_secret "${HUB_CTX}" "storage" "minio-creds" 4; then
-  if [ -f "${REPO_ROOT}/.env.enc" ] && command -v sops >/dev/null 2>&1 && command -v kubeseal >/dev/null 2>&1; then
-    echo "--> SealedSecrets did not decrypt with existing ciphertext; ensuring sealed-secrets on ${AZURE_CTX} and re-sealing..."
-    helm upgrade --install sealed-secrets "${CHARTS_DIR}/sealed-secrets-2.22.0.tgz" \
-      --kube-context "${AZURE_CTX}" \
-      --namespace kube-system \
-      -f "${REPO_ROOT}/deploy/platform/security/sealed-secrets/values.yaml" \
-      --wait \
-      --timeout 300s
-    "${PYTHON_BIN}" -m infra.cli seal-secrets --env-file "${REPO_ROOT}/.env.enc"
-    kubectl --context "${HUB_CTX}" apply -k "${REPO_ROOT}/deploy/clusters/hub"
-  else
-    echo "[ERROR] Hub SealedSecrets failed to decrypt and .env.enc / sops / kubeseal unavailable for re-sealing." >&2
-    exit 1
-  fi
-fi
-
+ALL_HUB_SECRETS_READY=true
 for sec in grafana-admin-creds loki-s3-creds tempo-s3-creds thanos-s3-creds robusta-secrets; do
   if ! wait_for_secret "${HUB_CTX}" "monitoring" "${sec}" 30; then
-    echo "[ERROR] Timed out waiting for Secret/${sec} in monitoring on ${HUB_CTX}" >&2
-    exit 1
+    ALL_HUB_SECRETS_READY=false
+    break
   fi
 done
-if ! wait_for_secret "${HUB_CTX}" "storage" "minio-creds" 30; then
-  echo "[ERROR] Timed out waiting for Secret/minio-creds in storage on ${HUB_CTX}" >&2
-  exit 1
+if [ "${ALL_HUB_SECRETS_READY}" = "true" ] && ! wait_for_secret "${HUB_CTX}" "storage" "minio-creds" 30; then
+  ALL_HUB_SECRETS_READY=false
+fi
+
+if [ "${ALL_HUB_SECRETS_READY}" != "true" ]; then
+  if [ "${AUTO_RESEAL:-false}" = "true" ] && [ -f "${REPO_ROOT}/.env.enc" ] && command -v sops >/dev/null 2>&1 && command -v kubeseal >/dev/null 2>&1; then
+    echo "--> SealedSecrets did not decrypt with existing ciphertext; re-sealing Hub (AUTO_RESEAL=true)..."
+    "${PYTHON_BIN}" -m infra.cli seal-secrets --cluster hub --env-file "${REPO_ROOT}/.env.enc"
+    kubectl --context "${HUB_CTX}" apply -k "${REPO_ROOT}/deploy/clusters/hub"
+    for sec in grafana-admin-creds loki-s3-creds tempo-s3-creds thanos-s3-creds robusta-secrets; do
+      if ! wait_for_secret "${HUB_CTX}" "monitoring" "${sec}" 30; then
+        echo "[ERROR] Timed out waiting for Secret/${sec} in monitoring on ${HUB_CTX}" >&2
+        exit 1
+      fi
+    done
+    if ! wait_for_secret "${HUB_CTX}" "storage" "minio-creds" 30; then
+      echo "[ERROR] Timed out waiting for Secret/minio-creds in storage on ${HUB_CTX}" >&2
+      exit 1
+    fi
+  else
+    echo "[ERROR] Hub SealedSecrets failed to decrypt within 30s. Run 'make seal-secrets' locally (or re-run with AUTO_RESEAL=true)." >&2
+    exit 1
+  fi
 fi
 echo "[OK] All Hub Secrets decrypted and ready."
 
@@ -218,8 +224,10 @@ kubectl --context "${HUB_CTX}" apply -k "${REPO_ROOT}/deploy/platform/slo/pyrra/
 
 kubectl --context "${HUB_CTX}" apply -f "${REPO_ROOT}/deploy/policies/network/common/12-default-deny-monitoring-networkpolicy.yaml"
 kubectl --context "${HUB_CTX}" apply -f "${REPO_ROOT}/deploy/policies/network/common/13-allow-monitoring-traffic-networkpolicy.yaml"
+kubectl --context "${HUB_CTX}" apply -f "${REPO_ROOT}/deploy/policies/network/common/14-allow-robusta-egress-networkpolicy.yaml"
 kubectl --context "${HUB_CTX}" apply -k "${REPO_ROOT}/deploy/policies/network/hub"
 
+kubectl --context "${HUB_CTX}" -n monitoring rollout restart deployment/otel-collector-hub
 kubectl --context "${HUB_CTX}" -n monitoring rollout status deployment/otel-collector-hub --timeout=180s
 
 echo ""
@@ -245,21 +253,24 @@ kubectl --context "${AZURE_CTX}" apply -k "${REPO_ROOT}/deploy/clusters/azure"
 
 if ! wait_for_secret "${AZURE_CTX}" "teastore" "teastore-mysql-secret" 30 || \
    ! wait_for_secret "${AZURE_CTX}" "monitoring" "teastore-mysql-secret" 30; then
-  if [ -f "${REPO_ROOT}/.env.enc" ] && command -v sops >/dev/null 2>&1 && command -v kubeseal >/dev/null 2>&1; then
-    echo "--> Azure SealedSecrets did not decrypt with existing ciphertext; re-sealing and re-applying..."
-    "${PYTHON_BIN}" -m infra.cli seal-secrets --env-file "${REPO_ROOT}/.env.enc"
+  if [ "${AUTO_RESEAL:-false}" = "true" ] && [ -f "${REPO_ROOT}/.env.enc" ] && command -v sops >/dev/null 2>&1 && command -v kubeseal >/dev/null 2>&1; then
+    echo "--> Azure SealedSecrets did not decrypt with existing ciphertext; re-sealing Azure (AUTO_RESEAL=true)..."
+    "${PYTHON_BIN}" -m infra.cli seal-secrets --cluster azure --env-file "${REPO_ROOT}/.env.enc"
     kubectl --context "${AZURE_CTX}" apply -k "${REPO_ROOT}/deploy/clusters/azure"
+    kubectl --context "${AZURE_CTX}" -n monitoring rollout restart deployment/otel-collector-spoke || true
     if ! wait_for_secret "${AZURE_CTX}" "teastore" "teastore-mysql-secret" 30 || \
        ! wait_for_secret "${AZURE_CTX}" "monitoring" "teastore-mysql-secret" 30; then
       echo "[ERROR] Azure SealedSecrets (teastore-mysql-secret) did not decrypt on ${AZURE_CTX} after re-sealing." >&2
       exit 1
     fi
   else
-    echo "[ERROR] Azure SealedSecrets (teastore-mysql-secret) did not decrypt on ${AZURE_CTX}" >&2
+    echo "[ERROR] Azure SealedSecrets (teastore-mysql-secret) failed to decrypt on ${AZURE_CTX}. Run 'make seal-secrets' locally (or re-run with AUTO_RESEAL=true)." >&2
     exit 1
   fi
 fi
 
+kubectl --context "${AWS_CTX}" -n monitoring rollout restart deployment/otel-collector-spoke
+kubectl --context "${AZURE_CTX}" -n monitoring rollout restart deployment/otel-collector-spoke
 kubectl --context "${AWS_CTX}" -n monitoring rollout status deployment/otel-collector-spoke --timeout=180s
 kubectl --context "${AZURE_CTX}" -n monitoring rollout status deployment/otel-collector-spoke --timeout=180s
 

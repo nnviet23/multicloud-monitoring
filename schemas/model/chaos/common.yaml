@@ -1,0 +1,13 @@
+file_format: definition/2
+attribute_groups:
+  - id: chaos.experiment.attributes
+    visibility: internal
+    attributes:
+      - ref: experiment.id
+        requirement_level: required
+      - ref: chaos.fault_type
+        requirement_level: recommended
+      - ref: chaos.wan_latency_ms
+        requirement_level: recommended
+      - ref: chaos.wan_loss_percent
+        requirement_level: recommended

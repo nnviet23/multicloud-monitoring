@@ -1,19 +1,22 @@
 name: Local Cluster Deploy
 
 on:
-  push:
-    branches: ["main", "feat/architecture-v2-gitops"]
+  workflow_run:
+    workflows: ["CI — Platform & Manifest Validation"]
+    types: [completed]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: deploy-local-${{ github.ref }}
+  group: deploy-local-clusters
   cancel-in-progress: false
 
 jobs:
   deploy:
     name: Deploy to Local k3d Clusters
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: self-hosted
     timeout-minutes: 15
     permissions:
@@ -22,6 +25,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
       - name: Set up persistent Python virtual environment (.venv)
@@ -46,19 +50,21 @@ jobs:
       - name: Set up persistent Helm chart cache (.cache/charts)
         run: |
           CHARTS_CACHE="${HOME}/.cache/multicloud-monitoring/charts"
-          mkdir -p "${CHARTS_CACHE}" .cache
-          if [ -e .cache/charts ] && [ ! -L .cache/charts ]; then
-            rm -rf .cache/charts
+          mkdir -p "${CHARTS_CACHE}"
+          if [ -L .cache/charts ]; then
+            rm -f .cache/charts
           fi
-          ln -sfn "${CHARTS_CACHE}" .cache/charts
+          mkdir -p .cache/charts
 
           CHARTS_HASH="$(sha256sum Makefile infra/scripts/deploy.sh | sha256sum | awk '{print $1}')"
           if [ ! -f "${CHARTS_CACHE}/.charts.sha256" ] || [ "$(cat "${CHARTS_CACHE}/.charts.sha256")" != "${CHARTS_HASH}" ] || [ "$(find "${CHARTS_CACHE}/" -maxdepth 1 -name '*.tgz' | wc -l)" -lt 11 ]; then
-            rm -f "${CHARTS_CACHE}"/*.tgz
+            rm -f "${CHARTS_CACHE}"/*.tgz .cache/charts/*.tgz
             make cache-charts
+            cp -f .cache/charts/*.tgz "${CHARTS_CACHE}/"
             echo "${CHARTS_HASH}" > "${CHARTS_CACHE}/.charts.sha256"
           else
             echo "Reusing persistent local Helm chart cache (${CHARTS_CACHE})."
+            cp -f "${CHARTS_CACHE}"/*.tgz .cache/charts/
           fi
 
       - name: Verify kubeconfig and local k3d clusters

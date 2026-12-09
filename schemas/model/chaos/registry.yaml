@@ -1,0 +1,25 @@
+file_format: definition/2
+attributes:
+  - key: experiment.id
+    type: string
+    brief: Unique identifier for the benchmark or chaos experiment run.
+    stability: development
+    examples: ["20261202_teastore_wan_run01"]
+
+  - key: chaos.fault_type
+    type: string
+    brief: Type of fault injected during the chaos experiment.
+    stability: development
+    examples: ["wan_latency", "packet_loss", "db_lock", "memory_leak", "webui_outage"]
+
+  - key: chaos.wan_latency_ms
+    type: int
+    brief: Injected WAN latency in milliseconds.
+    stability: development
+    examples: [50, 150, 200]
+
+  - key: chaos.wan_loss_percent
+    type: double
+    brief: Injected WAN packet loss percentage.
+    stability: development
+    examples: [0.1, 2.0, 5.0]

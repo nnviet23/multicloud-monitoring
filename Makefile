@@ -193,10 +193,14 @@ validate-kustomize: ## Render Kustomize targets, check kubeconform strict, and a
 	$(KUBECONFORM) $(OUT)/kustomize
 	@echo "--> Running offline Kyverno policy validation on Kustomize manifests..."
 	@for target in \
+		cluster-hub \
 		cluster-aws \
 		cluster-azure \
 		minio \
+		otel-edge \
 		otel-gateway \
+		policies-hub \
+		policies-spokes \
 		teastore-aws \
 		teastore-azure; do \
 		echo "  -> kyverno apply $(OUT)/kustomize/$$target.yaml"; \
@@ -284,7 +288,7 @@ validate-rules: ## Validate Prometheus rules (promtool), Alertmanager (amtool), 
 	@echo "--> Validating OpenTelemetry Collector rules..."
 	$(PYTHON) tests/scripts/validate_otel_rules.py --check
 	@echo "--> Validating OpenTelemetry Weaver schema..."
-	docker run --rm -v "$(CURDIR)/schemas:/schemas:ro" $(WEAVER_IMAGE) registry check -r /schemas/registry -p /schemas/policies
+	docker run --rm -v "$(CURDIR)/schemas:/schemas:ro" $(WEAVER_IMAGE) registry check --v2 -r /schemas/model -p /schemas/policies
 
 .PHONY: validate-security
 validate-security: ## Run Trivy vuln/secret/misconfig scan and Zizmor GitHub Actions lint
@@ -320,7 +324,7 @@ teardown: ## Destroy k3d clusters, mc-monitoring-net, dangling volumes, and ephe
 	@echo "--> Tearing down all clusters, network, volumes, and ephemeral keys..."
 	$(PYTHON) -m infra.cli down
 	@docker network rm mc-monitoring-net >/dev/null 2>&1 || true
-	@docker volume prune -f >/dev/null 2>&1 || true
+	@docker volume prune -f --filter label=app=k3d >/dev/null 2>&1 || true
 	@rm -rf .cache/certs/ infra/certs/ 2>/dev/null || true
 
 .PHONY: purge-all

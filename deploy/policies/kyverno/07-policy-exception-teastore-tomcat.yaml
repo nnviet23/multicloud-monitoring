@@ -15,11 +15,4 @@ spec:
     - name: "teastore-java-workloads"
       expression: >-
         object.metadata.namespace == 'teastore' &&
-        (
-          object.metadata.name.startsWith('teastore-webui') ||
-          object.metadata.name.startsWith('teastore-registry') ||
-          object.metadata.name.startsWith('teastore-auth') ||
-          object.metadata.name.startsWith('teastore-image') ||
-          object.metadata.name.startsWith('teastore-recommender') ||
-          object.metadata.name.startsWith('teastore-persistence')
-        )
+        object.metadata.name.matches('^teastore-(webui|registry|auth|image|recommender|persistence)(-[a-z0-9]+-[a-z0-9]+)?$')
