@@ -238,7 +238,7 @@ All tags, Helm chart revisions, and SHA-256 digests below are synchronized with 
 | **Observability** | Grafana + K8s Sidecar | `grafana/grafana:13.3.2` + `kiwigrid/k8s-sidecar:2.14.3` (chart `10.5.15`) | `hub-k3d` / `monitoring` |
 | **SLO & Alerting** | Pyrra SLO Operator | `ghcr.io/pyrra-dev/pyrra:v0.10.2` (chart `1.16.1`) | `hub-k3d` / `monitoring` |
 | **SLO & Alerting** | Alertmanager | `prom/alertmanager:v0.35.1` (chart `2.5.3`) | `hub-k3d` / `monitoring` |
-| **SLO & Alerting** | Robusta Runner & Forwarder | `robustadev/robusta-runner:0.53.0`, `robustadev/kubewatch:0.53.0` (chart `0.53.0`) | `hub-k3d` / `monitoring` |
+| **SLO & Alerting** | Robusta Runner & Forwarder | `robustadev/robusta-runner:0.53.0`, `robustadev/kubewatch:v2.16.1` (chart `0.53.0`) | `hub-k3d` / `monitoring` |
 | **Benchmark** | SPEC RG TeaStore & MySQL DB | `descartesresearch/teastore-{webui,registry,auth,image,recommender,persistence,db}:1.4.1` | `aws-k3d`, `azure-k3d` / `teastore` |
 | **Load & Validation** | Locust | `locustio/locust:2.24.0` | Host / Loadgen (`teastore`) |
 | **CI Tooling** | Helm / Kustomize / Kubeconform / Trivy / Zizmor | `3.17.3` / `v5.3.0` / `v0.8.0` / `0.76.2` / `1.22.0` | `Makefile` & `.github/workflows/` |

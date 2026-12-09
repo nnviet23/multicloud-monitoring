@@ -215,7 +215,7 @@ runner:
 # 5. Robusta Forwarder (kubewatch - Hub K8s API event listener)
 kubewatch:
   enabled: true
-  image: robustadev/kubewatch:0.53.0
+  image: robustadev/kubewatch:v2.16.1
   imagePullPolicy: IfNotPresent
   pprof: false
   resources:

@@ -89,7 +89,7 @@ PINNED_IMAGES = {
         "kiwigrid/k8s-sidecar:2.14.3",
         "ghcr.io/pyrra-dev/pyrra:v0.10.2",
         "robustadev/robusta-runner:0.53.0",
-        "robustadev/kubewatch:0.53.0",
+        "robustadev/kubewatch:v2.16.1",
         "bitnami/sealed-secrets-controller:0.41.2",
         "quay.io/jetstack/cert-manager-controller:v1.21.3",
         "quay.io/jetstack/cert-manager-webhook:v1.21.3",
