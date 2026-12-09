@@ -5,6 +5,7 @@ events:
     brief: >
       Marks a bounded chaos fault injection or recovery phase during TeaStore
       multi-cluster experiments.
+      Status: planned; not yet emitted by the pipeline.
     stability: development
     attributes:
       - ref_group: multicloud.identity.attributes

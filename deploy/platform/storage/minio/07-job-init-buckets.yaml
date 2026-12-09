@@ -29,9 +29,6 @@ spec:
             - --ignore-existing
             - local/thanos
             - local/loki
-            - local/loki-chunks
-            - local/loki-ruler
-            - local/loki-admin
             - local/tempo
             - local/raw
           securityContext:

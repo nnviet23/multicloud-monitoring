@@ -1,11 +1,11 @@
-# Multi-Cloud Kubernetes Observability & GitOps Platform
+# Multi-Cloud Kubernetes Observability & GitOps-Style Platform
 
 > End-to-end multi-cluster observability, zero-trust policy enforcement, and GitOps-ready declarative manifests with push-based local delivery simulating AWS and Azure spokes connected to a central Hub on local `k3d` clusters within a **20 GB RAM** workstation budget.
 
 **Cluster, Infrastructure & Delivery**  
 [![Kubernetes](https://img.shields.io/badge/k3s-v1.37.2--k3s1-326CE5?logo=kubernetes&logoColor=white)](https://github.com/k3s-io/k3s)
 [![k3d](https://img.shields.io/badge/k3d-v5.6.0-326CE5?logo=kubernetes&logoColor=white)](https://github.com/k3d-io/k3d)
-[![Docker](https://img.shields.io/badge/v4.95.0%2F16-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/desktop/release-notes/)
+[![Docker](https://img.shields.io/badge/Docker_Desktop-v4.95.0%2F16-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/desktop/release-notes/)
 ![Python](https://img.shields.io/badge/Python_CLI-3.12%2B-3776AB?logo=python&logoColor=white)
 ![Netshoot](https://img.shields.io/badge/netshoot_tc%2Fnetem-v0.13-4B5563)
 [![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-Self--Hosted_Deploy-2088FF?logo=githubactions&logoColor=white)](https://docs.github.com/en/actions/concepts/runners/self-hosted-runners)
@@ -26,10 +26,10 @@
 [![Prometheus](https://img.shields.io/badge/Prometheus-v3.16.0-E6522C?logo=prometheus&logoColor=white)](https://github.com/prometheus/prometheus)
 [![Thanos](https://img.shields.io/badge/Thanos-v0.42.0-7B42BC)](https://github.com/thanos-io/thanos)
 [![Grafana Loki](https://img.shields.io/badge/Loki-3.7.11-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/loki)
-[![Grafana Tempo](https://img.shields.io/badge/Tempo-3.1.1-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/tempo)
+[![Grafana Tempo](https://img.shields.io/badge/Tempo-2.9.0-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/tempo)
 [![Grafana](https://img.shields.io/badge/Grafana-13.3.2-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/grafana)
 [![Pyrra](https://img.shields.io/badge/Pyrra_SLO-v0.10.2-0EA5E9)](https://github.com/prometheus-community/pyrra)
-[![Alertmanager](https://img.shields.io/badge/Alertmanager-v0.27.0-E6522C?logo=prometheus&logoColor=white)](https://github.com/prometheus/alertmanager)
+[![Alertmanager](https://img.shields.io/badge/Alertmanager-v0.35.1-E6522C?logo=prometheus&logoColor=white)](https://github.com/prometheus/alertmanager)
 [![Robusta](https://img.shields.io/badge/Robusta-0.53.0-2563EB)](https://github.com/robusta-dev/robusta)
 ![Telegram](https://img.shields.io/badge/Telegram-ChatOps_Alerts-26A5E4?logo=telegram&logoColor=white)
 
@@ -45,19 +45,19 @@
 
 ## 1. System Architecture Overview
 
-This repository implements a multi-cluster research prototype simulating AWS (`aws-k3d`, region `us-east-1`) and Azure (`azure-k3d`, region `southasia`) spoke clusters connected to a central control and observability hub (`hub-k3d`, region `local-datacenter`) over an isolated Docker bridge (`mc-monitoring-net`, `172.28.0.0/16`) shaped with Linux `tc netem`. Telemetry from split-tier SPEC RG TeaStore workloads is filtered and tail-sampled at Spoke OpenTelemetry Edge Collectors (20% probabilistic baseline with 100% error and high-latency preservation), streamed over mutual TLS 1.3 to `hub-gateway.hub.multicloud.local:4317`, pre-aggregated into service-graph and span metrics, stored across Prometheus/Thanos, Loki, and Tempo backed by MinIO S3 storage, and governed by Pyrra error-budget SLOs and Robusta ChatOps alerting.
+This repository implements a multi-cluster research prototype simulating AWS (`aws-k3d`, region `us-east-1`) and Azure (`azure-k3d`, region `southeastasia`) spoke clusters connected to a central control and observability hub (`hub-k3d`, region `local-datacenter`) over an isolated Docker bridge (`mc-monitoring-net`, `172.28.0.0/16`) shaped with Linux `tc netem`. Telemetry from split-tier SPEC RG TeaStore workloads is filtered and tail-sampled at Spoke OpenTelemetry Edge Collectors (20% probabilistic baseline with 100% error and high-latency preservation), streamed over mutual TLS 1.3 to `hub-gateway.hub.multicloud.local:4317`, pre-aggregated into service-graph and span metrics, stored across Prometheus/Thanos, Loki, and Tempo backed by MinIO S3 storage, and governed by Pyrra error-budget SLOs and Robusta ChatOps alerting.
 
 ```mermaid
 flowchart LR
     subgraph AWS["aws-k3d Spoke (us-east-1)"]
         AWS_TS["TeaStore Frontend & Core (WebUI, Auth, Image, Recommender, Registry :30080)"]
-        AWS_OTEL["OTel Edge Collector (20% Tail Sampling)"]
+        AWS_OTEL["OTel Edge Collector (Tail Sampling: 100% errors/slow + 20% baseline)"]
         AWS_TS -->|"OTLP gRPC :4317"| AWS_OTEL
     end
 
-    subgraph AZURE["azure-k3d Spoke (southasia)"]
+    subgraph AZURE["azure-k3d Spoke (southeastasia)"]
         AZ_TS["TeaStore Data Tier (Persistence :31111, MySQL)"]
-        AZ_OTEL["OTel Edge Collector (20% Tail Sampling)"]
+        AZ_OTEL["OTel Edge Collector (Tail Sampling: 100% errors/slow + 20% baseline)"]
         AZ_TS -->|"OTLP gRPC :4317"| AZ_OTEL
     end
 
@@ -148,7 +148,7 @@ sequenceDiagram
 
 ### 2.4. Telemetry Pipeline & Object Storage (`deploy/platform/telemetry/`, `deploy/platform/storage/`)
 
-All six TeaStore Java microservices inject the OTel Java Agent `2.34.0` (`-Xms64m -Xmx192m`) via `initContainer` and send telemetry to local Spoke OTel Edge Collectors ([`02-configmap.yaml`](deploy/platform/telemetry/otel-collector/edge/02-configmap.yaml)). Spokes drop noisy `/isready`, `/finished`, and `/status` probes (`filter/drop_noise`), retain `100%` of errors and traces `>=1500ms` alongside a `20%` baseline (`tail_sampling`), and stream `gzip`-compressed OTLP/gRPC over mTLS 1.3. On `hub-k3d`, the Central Gateway ([`03-configmap.yaml`](deploy/platform/telemetry/otel-collector/gateway/03-configmap.yaml)) normalizes attributes to OTel SemConv `v1.45.0`, builds cross-cluster `servicegraph` and `spanmetrics` on `100%` of the Edge-sampled trace stream (no secondary Hub tail-sampling; Pyrra SLOs rely on Prometheus application/HTTP metrics for unbiased RPS and error rates) on `:8889` for Prometheus scraping, writes traces to Tempo (`:4317`, `24h` retention + `local-blocks` remote-write to Prometheus), and exports logs to Loki (`:3100/otlp`, `168h` Schema v13). MinIO (`cgr.dev/chainguard/minio`) hosts 7 buckets (`thanos`, `loki`, `loki-chunks`, `loki-ruler`, `loki-admin`, `tempo`, `raw`) initialized by Job [`07-job-init-buckets.yaml`](deploy/platform/storage/minio/07-job-init-buckets.yaml).
+All six TeaStore Java microservices inject the OTel Java Agent `2.34.0` (`-Xms64m -Xmx192m`) via `initContainer` and send telemetry to local Spoke OTel Edge Collectors ([`02-configmap.yaml`](deploy/platform/telemetry/otel-collector/edge/02-configmap.yaml)). Spokes drop noisy `/isready`, `/finished`, and `/status` probes (`filter/drop_noise`), retain `100%` of errors and traces `>=1500ms` alongside a `20%` baseline (`tail_sampling`), and stream `gzip`-compressed OTLP/gRPC over mTLS 1.3. On `hub-k3d`, the Central Gateway ([`03-configmap.yaml`](deploy/platform/telemetry/otel-collector/gateway/03-configmap.yaml)) normalizes attributes to OTel SemConv `v1.45.0`, builds cross-cluster `servicegraph` and `spanmetrics` on `100%` of the Edge-sampled trace stream (no secondary Hub tail-sampling; Pyrra SLOs rely on Prometheus application/HTTP metrics for unbiased RPS and error rates) on `:8889` for Prometheus scraping, writes traces to Tempo (`:4317`, `24h` retention + `local-blocks` remote-write to Prometheus), and exports logs to Loki (`:3100/otlp`, `168h` Schema v13). MinIO (`cgr.dev/chainguard/minio`) hosts 4 buckets (`thanos`, `loki`, `tempo`, `raw`) initialized by Job [`07-job-init-buckets.yaml`](deploy/platform/storage/minio/07-job-init-buckets.yaml).
 
 ```mermaid
 flowchart LR
@@ -167,7 +167,7 @@ flowchart LR
 
 ### 2.5. Observability, SLOs & ChatOps Alerting (`deploy/platform/observability/`, `slo/`, `alerting/`)
 
-Thanos Query (`:9090`) federates live `24h` Prometheus TSDB series with compacted MinIO historical blocks (`7d` raw, `30d` 5m after `40h`, `90d` 1h after `10d`), paired in Grafana (`13.3.2`) with Loki (`:3100`) and Tempo (`:3200`) across 8 OTel-native dashboards. Pyrra (`v0.10.2`, [`teastore-slos.yaml`](deploy/platform/slo/pyrra/slos/teastore-slos.yaml)) compiles `ServiceLevelObjective` CRDs into multi-window multi-burn-rate `PrometheusRule` alerts, Alertmanager (`v0.27.0` with `utf8-strict-mode`) groups and inhibits cascading alerts before calling Robusta Runner (`:80 -> :5000`), and Robusta enriches incidents with Thanos graphs, pod logs, and `http://localhost:3000` Grafana deep links for Telegram ChatOps—plus optional PR dispatch to [`auto-remediate.yml`](.github/workflows/auto-remediate.yml) for `OOMKilled` limits up to `2048Mi`.
+Thanos Query (`:9090`) federates live `24h` Prometheus TSDB series with compacted MinIO historical blocks (`7d` raw, `30d` 5m after `40h`, `90d` 1h after `10d`), paired in Grafana (`13.3.2`) with Loki (`:3100`) and Tempo (`:3200`) across 8 OTel-native dashboards. Pyrra (`v0.10.2`, [`teastore-slos.yaml`](deploy/platform/slo/pyrra/slos/teastore-slos.yaml)) compiles `ServiceLevelObjective` CRDs into multi-window multi-burn-rate `PrometheusRule` alerts, Alertmanager (`v0.35.1` with `utf8-strict-mode`) groups and inhibits cascading alerts before calling Robusta Runner (`:80 -> :5000`), and Robusta enriches incidents with Thanos graphs, pod logs, and `http://localhost:3000` Grafana deep links (accessible from the local k3d host) for Telegram ChatOps—plus optional PR dispatch to [`auto-remediate.yml`](.github/workflows/auto-remediate.yml) for `OOMKilled` limits up to `2048Mi`.
 
 ```mermaid
 flowchart LR
@@ -234,11 +234,11 @@ All tags, Helm chart revisions, and SHA-256 digests below are synchronized with 
 | **Observability** | Prometheus (`kube-prometheus-stack`) | `prom/prometheus:v3.16.0` (chart `94.4.1`) | `hub-k3d` / `monitoring` |
 | **Observability** | Thanos | `quay.io/thanos/thanos:v0.42.0` (chart `17.3.1`) | `hub-k3d` / `monitoring` |
 | **Observability** | Grafana Loki | `grafana/loki:3.7.11` (chart `7.7.0`) | `hub-k3d` / `monitoring` |
-| **Observability** | Grafana Tempo | `grafana/tempo:3.1.1` (chart `1.24.4`) | `hub-k3d` / `monitoring` |
+| **Observability** | Grafana Tempo | `grafana/tempo:2.9.0` (chart `1.24.4`) | `hub-k3d` / `monitoring` |
 | **Observability** | Grafana + K8s Sidecar | `grafana/grafana:13.3.2` + `kiwigrid/k8s-sidecar:2.14.3` (chart `10.5.15`) | `hub-k3d` / `monitoring` |
 | **SLO & Alerting** | Pyrra SLO Operator | `ghcr.io/pyrra-dev/pyrra:v0.10.2` (chart `1.16.1`) | `hub-k3d` / `monitoring` |
-| **SLO & Alerting** | Alertmanager | `prom/alertmanager:v0.27.0` (chart `2.5.3`) | `hub-k3d` / `monitoring` |
-| **SLO & Alerting** | Robusta Runner & Forwarder | `robustadev/robusta-runner:0.53.0`, `robustadev/kubewatch:0.53.0` (chart `0.53.0`) | `hub-k3d` / `monitoring` |
+| **SLO & Alerting** | Alertmanager | `prom/alertmanager:v0.35.1` (chart `2.5.3`) | `hub-k3d` / `monitoring` |
+| **SLO & Alerting** | Robusta Runner & Forwarder | `robustadev/robusta-runner:0.53.0`, `robustadev/kubewatch:v2.16.1` (chart `0.53.0`) | `hub-k3d` / `monitoring` |
 | **Benchmark** | SPEC RG TeaStore & MySQL DB | `descartesresearch/teastore-{webui,registry,auth,image,recommender,persistence,db}:1.4.1` | `aws-k3d`, `azure-k3d` / `teastore` |
 | **Load & Validation** | Locust | `locustio/locust:2.24.0` | Host / Loadgen (`teastore`) |
 | **CI Tooling** | Helm / Kustomize / Kubeconform / Trivy / Zizmor | `3.17.3` / `v5.3.0` / `v0.8.0` / `0.76.2` / `1.22.0` | `Makefile` & `.github/workflows/` |
@@ -309,11 +309,11 @@ make infra
 
 ### 6.3. Deploy Platform, Sync mTLS Certificates & Seal Secrets
 
-Run direct multi-cluster deployment via [`deploy.sh`](infra/scripts/deploy.sh) (which installs `cert-manager`, `sealed-secrets`, distributes Spoke mTLS Secrets via `infra.cli sync-certs`, installs all Hub observability charts, and deploys OTel Edge Collectors + TeaStore workloads across both Spokes), then verify or re-seal `.env.enc` secrets if needed:
+Run direct multi-cluster deployment via [`deploy.sh`](infra/scripts/deploy.sh) (which installs `cert-manager`, `sealed-secrets`, distributes Spoke mTLS Secrets via `infra.cli sync-certs`, installs all Hub observability charts, and deploys OTel Edge Collectors + TeaStore workloads across both Spokes), if clusters were recreated (generating new SealedSecrets controller keys), re-seal `.env.enc` with `make seal-secrets` (or run `AUTO_RESEAL=true make deploy`), otherwise `deploy.sh` exits when SealedSecrets fail to decrypt:
 
 ```bash
 make deploy
-make seal-secrets  # Optional if clusters were recreated with new SealedSecrets keys
+make seal-secrets  # Required after cluster recreation (new SealedSecrets keys); or run AUTO_RESEAL=true make deploy
 ```
 
 You can run `make sync-certs` standalone anytime to re-synchronize `aws-spoke-collector-tls` and `azure-spoke-collector-tls` after certificate renewal, or `make reset-wan` to reapply baseline `tc netem` shaping.

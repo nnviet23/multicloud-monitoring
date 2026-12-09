@@ -9,7 +9,7 @@ Evaluating a multi-cloud observability and GitOps platform locally requires a to
 The system spans three independent Kubernetes (`k3d` `v5.6.0` / `rancher/k3s:v1.37.2-k3s1`) clusters:
 - `hub-k3d` (`local-datacenter`): Central control plane for PKI (`cert-manager`), SealedSecrets, and observability backends (Prometheus, Thanos, Loki, Tempo, MinIO, Grafana, Pyrra, Alertmanager, Robusta). *(Note: Argo CD was superseded by direct push-based delivery per `ADR-0004`, and the AI engine evaluated in `ADR-0013` is archived/deferred on `archive/ai-engine`.)*
 - `aws-k3d` (`us-east-1`): Simulated AWS spoke running TeaStore compute microservices (`webui`, `auth`, `recommender`, `image`, `registry`) and Locust load generation.
-- `azure-k3d` (`southasia`): Simulated Azure spoke running TeaStore persistence (`persistence`, `teastore-db` MySQL).
+- `azure-k3d` (`southeastasia`): Simulated Azure spoke running TeaStore persistence (`persistence`, `teastore-db` MySQL).
 
 Key constraints:
 - Cross-cluster L3 routing and DNS resolution must work reliably without heavy Service Mesh sidecars.

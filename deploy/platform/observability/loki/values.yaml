@@ -37,9 +37,9 @@ loki:
   storage:
     type: s3
     bucketNames:
-      chunks: loki-chunks
-      ruler: loki-ruler
-      admin: loki-admin
+      chunks: loki
+      ruler: loki
+      admin: loki
     s3:
       endpoint: http://minio.storage.svc.cluster.local:9000
       s3ForcePathStyle: true

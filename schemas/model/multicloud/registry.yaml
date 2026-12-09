@@ -5,17 +5,3 @@ attributes:
     brief: Source control-plane cluster that issued and synchronized the mTLS certificate.
     stability: development
     examples: ["hub-k3d"]
-
-  - key: telemetry.pipeline.stage
-    type:
-      members:
-        - id: edge
-          value: edge
-          brief: Spoke Edge OTel Collector performing pre-filtering and tail sampling.
-          stability: development
-        - id: gateway
-          value: gateway
-          brief: Hub OTel Gateway performing SemConv normalization and topology aggregation.
-          stability: development
-    brief: Stage of the Hub-Spoke OpenTelemetry Collector pipeline.
-    stability: development

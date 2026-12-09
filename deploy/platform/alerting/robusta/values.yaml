@@ -149,6 +149,42 @@ customPlaybooks:
             *Database (08-database):* http://localhost:3000/d/08-database?var-cluster=${k8s_cluster_name}
             *LogQL (Structured Metadata):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"}`
 
+  # Playbook 5a (Hub K8s Warning Event Trigger via kubewatch)
+  - name: "HubK8sWarningEvents"
+    triggers:
+      - on_kubernetes_warning_event:
+          namespace_prefix: monitoring
+          exclude:
+            - "FailedScheduling"
+    actions:
+      - event_report: {}
+
+  # Playbook 5b (Hub Pod OOMKilled Event Trigger via kubewatch)
+  - name: "HubPodOomKilledEvent"
+    triggers:
+      - on_pod_oom_killed:
+          namespace_prefix: monitoring
+    actions:
+      - pod_oom_killer_enricher: {}
+
+  # Playbook 6 (OOMKilled Auto-Remediation Guidance): enrich with PR workflow reference
+  - name: "OomKilledAutoRemediateEnrichment"
+    triggers:
+      - on_prometheus_alert:
+          alert_name: KubernetesContainerOomKiller
+    actions:
+      - template_enricher:
+          template: |
+            *Auto-Remediation:* Trigger `.github/workflows/auto-remediate.yml` (`repository_dispatch: k8s-incident`) to raise `limits.memory` up to `2048Mi`.
+
+  # Playbook 7 (Default Catch-All): Attach Thanos PromQL graph PNG to all firing alerts
+  - name: "DefaultPrometheusGraphEnrichment"
+    triggers:
+      - on_prometheus_alert: {}
+    actions:
+      - graph_enricher:
+          graph_duration_minutes: 30
+
 # 4. Robusta Runner (Alertmanager Webhook Receiver + Playbook Engine)
 runner:
   enabled: true
@@ -189,11 +225,19 @@ runner:
         secretKeyRef:
           name: robusta-secrets
           key: TELEGRAM_CHAT_ID
+    - name: HTTPS_PROXY
+      valueFrom:
+        secretKeyRef:
+          name: robusta-secrets
+          key: HTTPS_PROXY
+          optional: true
+    - name: NO_PROXY
+      value: "localhost,127.0.0.1,.svc,.svc.cluster.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
 
 # 5. Robusta Forwarder (kubewatch - Hub K8s API event listener)
 kubewatch:
   enabled: true
-  image: robustadev/kubewatch:0.53.0
+  image: robustadev/kubewatch:v2.16.1
   imagePullPolicy: IfNotPresent
   pprof: false
   resources:

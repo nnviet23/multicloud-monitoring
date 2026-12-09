@@ -76,6 +76,13 @@ data:
         limit_percentage: 75
         spike_limit_percentage: 20
 
+      filter/metrics:
+        error_mode: ignore
+        metrics:
+          metric:
+            - 'IsMatch(name, "^go\\.gc\\..*")'
+            - 'IsMatch(name, "^system\\.filesystem\\.inodes\\..*")'
+            - 'name == "http.client.open_connections"'
       filter/drop_noise:
         error_mode: ignore
         traces:
@@ -238,5 +245,5 @@ data:
           exporters: [otlp/hub]
         metrics:
           receivers: [otlp, hostmetrics, kubeletstats, k8s_cluster, prometheus/internal]
-          processors: [memory_limiter, resourcedetection, k8sattributes, transform/cluster_id, batch]
+          processors: [memory_limiter, filter/metrics, resourcedetection, k8sattributes, transform/cluster_id, batch]
           exporters: [otlp/hub]
