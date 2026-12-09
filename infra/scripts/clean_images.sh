@@ -14,8 +14,8 @@ PYTHON_BIN="${REPO_ROOT}/.venv/bin/python"
 # 1. Read canonical project images from infra/cli.py
 mapfile -t PROJECT_IMAGES < <("${PYTHON_BIN}" -c '
 import sys; sys.path.insert(0, "'"${REPO_ROOT}"'")
-from infra.cli import CLUSTER_IMAGES
-imgs = sorted({img for lst in CLUSTER_IMAGES.values() for img in lst})
+from infra.cli import PINNED_IMAGES
+imgs = sorted({img for lst in PINNED_IMAGES.values() for img in lst})
 print("\n".join(imgs))
 ')
 
