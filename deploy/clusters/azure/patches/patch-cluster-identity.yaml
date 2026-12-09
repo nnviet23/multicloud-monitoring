@@ -17,9 +17,9 @@ spec:
             - name: CLOUD_PROVIDER
               value: "azure"
             - name: CLOUD_REGION
-              value: "southasia"
+              value: "southeastasia"
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: "k8s.cluster.name=azure-k3d,cloud.provider=azure,cloud.region=southasia,deployment.environment.name=production"
+              value: "k8s.cluster.name=azure-k3d,cloud.provider=azure,cloud.region=southeastasia,deployment.environment.name=production"
             - name: MYSQL_ROOT_PASSWORD
               valueFrom:
                 secretKeyRef:

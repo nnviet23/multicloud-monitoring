@@ -45,19 +45,19 @@
 
 ## 1. System Architecture Overview
 
-This repository implements a multi-cluster research prototype simulating AWS (`aws-k3d`, region `us-east-1`) and Azure (`azure-k3d`, region `southasia`) spoke clusters connected to a central control and observability hub (`hub-k3d`, region `local-datacenter`) over an isolated Docker bridge (`mc-monitoring-net`, `172.28.0.0/16`) shaped with Linux `tc netem`. Telemetry from split-tier SPEC RG TeaStore workloads is filtered and tail-sampled at Spoke OpenTelemetry Edge Collectors (20% probabilistic baseline with 100% error and high-latency preservation), streamed over mutual TLS 1.3 to `hub-gateway.hub.multicloud.local:4317`, pre-aggregated into service-graph and span metrics, stored across Prometheus/Thanos, Loki, and Tempo backed by MinIO S3 storage, and governed by Pyrra error-budget SLOs and Robusta ChatOps alerting.
+This repository implements a multi-cluster research prototype simulating AWS (`aws-k3d`, region `us-east-1`) and Azure (`azure-k3d`, region `southeastasia`) spoke clusters connected to a central control and observability hub (`hub-k3d`, region `local-datacenter`) over an isolated Docker bridge (`mc-monitoring-net`, `172.28.0.0/16`) shaped with Linux `tc netem`. Telemetry from split-tier SPEC RG TeaStore workloads is filtered and tail-sampled at Spoke OpenTelemetry Edge Collectors (20% probabilistic baseline with 100% error and high-latency preservation), streamed over mutual TLS 1.3 to `hub-gateway.hub.multicloud.local:4317`, pre-aggregated into service-graph and span metrics, stored across Prometheus/Thanos, Loki, and Tempo backed by MinIO S3 storage, and governed by Pyrra error-budget SLOs and Robusta ChatOps alerting.
 
 ```mermaid
 flowchart LR
     subgraph AWS["aws-k3d Spoke (us-east-1)"]
         AWS_TS["TeaStore Frontend & Core (WebUI, Auth, Image, Recommender, Registry :30080)"]
-        AWS_OTEL["OTel Edge Collector (20% Tail Sampling)"]
+        AWS_OTEL["OTel Edge Collector (Tail Sampling: 100% errors/slow + 20% baseline)"]
         AWS_TS -->|"OTLP gRPC :4317"| AWS_OTEL
     end
 
-    subgraph AZURE["azure-k3d Spoke (southasia)"]
+    subgraph AZURE["azure-k3d Spoke (southeastasia)"]
         AZ_TS["TeaStore Data Tier (Persistence :31111, MySQL)"]
-        AZ_OTEL["OTel Edge Collector (20% Tail Sampling)"]
+        AZ_OTEL["OTel Edge Collector (Tail Sampling: 100% errors/slow + 20% baseline)"]
         AZ_TS -->|"OTLP gRPC :4317"| AZ_OTEL
     end
 
@@ -309,11 +309,11 @@ make infra
 
 ### 6.3. Deploy Platform, Sync mTLS Certificates & Seal Secrets
 
-Run direct multi-cluster deployment via [`deploy.sh`](infra/scripts/deploy.sh) (which installs `cert-manager`, `sealed-secrets`, distributes Spoke mTLS Secrets via `infra.cli sync-certs`, installs all Hub observability charts, and deploys OTel Edge Collectors + TeaStore workloads across both Spokes), then verify or re-seal `.env.enc` secrets if needed:
+Run direct multi-cluster deployment via [`deploy.sh`](infra/scripts/deploy.sh) (which installs `cert-manager`, `sealed-secrets`, distributes Spoke mTLS Secrets via `infra.cli sync-certs`, installs all Hub observability charts, and deploys OTel Edge Collectors + TeaStore workloads across both Spokes), if clusters were recreated (generating new SealedSecrets controller keys), re-seal `.env.enc` with `make seal-secrets` (or run `AUTO_RESEAL=true make deploy`), otherwise `deploy.sh` exits when SealedSecrets fail to decrypt:
 
 ```bash
 make deploy
-make seal-secrets  # Optional if clusters were recreated with new SealedSecrets keys
+make seal-secrets  # Required after cluster recreation (new SealedSecrets keys); or run AUTO_RESEAL=true make deploy
 ```
 
 You can run `make sync-certs` standalone anytime to re-synchronize `aws-spoke-collector-tls` and `azure-spoke-collector-tls` after certificate renewal, or `make reset-wan` to reapply baseline `tc netem` shaping.
