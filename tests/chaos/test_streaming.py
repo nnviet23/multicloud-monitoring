@@ -6,10 +6,14 @@ import unittest
 from unittest.mock import patch
 import urllib.error
 
+ROOT = Path(__file__).resolve().parents[2]
+if not (ROOT / "ai-engine").exists():
+    raise unittest.SkipTest("ai-engine archived per ADR-0013")
+
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "ai-engine"))
+sys.path.insert(0, str(ROOT / "ai-engine"))
 from data.preprocess import impute_causally
 from inference.streaming import HistogramDeltas, LatencyRecovery, TraceEvidence
 from models.scoring import DualSlidingWindowScorer

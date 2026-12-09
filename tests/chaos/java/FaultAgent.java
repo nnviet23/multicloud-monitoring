@@ -38,7 +38,7 @@ public class FaultAgent {
                 try {
                     Runtime rt = Runtime.getRuntime();
                     long maxHeap = rt.maxMemory();
-                    long targetUsed = (long) (maxHeap * 0.86);
+                    long targetUsed = (long) (maxHeap * 0.55);
                     while (!Thread.currentThread().isInterrupted() && System.nanoTime() < deadline) {
                         long used = rt.totalMemory() - rt.freeMemory();
                         while (used < targetUsed && maxHeap - used > 20L * 1024 * 1024) {

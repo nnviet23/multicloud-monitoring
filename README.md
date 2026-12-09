@@ -1,6 +1,6 @@
 # Multi-Cloud Kubernetes Observability & GitOps Platform
 
-> End-to-end multi-cluster observability, zero-trust policy enforcement, and declarative GitOps platform simulating AWS and Azure spokes connected to a central Hub on local `k3d` clusters within a **20 GB RAM** workstation budget.
+> End-to-end multi-cluster observability, zero-trust policy enforcement, and GitOps-ready declarative manifests with push-based local delivery simulating AWS and Azure spokes connected to a central Hub on local `k3d` clusters within a **20 GB RAM** workstation budget.
 
 **Cluster, Infrastructure & Delivery**  
 [![Kubernetes](https://img.shields.io/badge/k3s-v1.37.2--k3s1-326CE5?logo=kubernetes&logoColor=white)](https://github.com/k3s-io/k3s)
@@ -148,7 +148,7 @@ sequenceDiagram
 
 ### 2.4. Telemetry Pipeline & Object Storage (`deploy/platform/telemetry/`, `deploy/platform/storage/`)
 
-All six TeaStore Java microservices inject the OTel Java Agent `2.34.0` (`-Xms64m -Xmx192m`) via `initContainer` and send telemetry to local Spoke OTel Edge Collectors ([`02-configmap.yaml`](deploy/platform/telemetry/otel-collector/edge/02-configmap.yaml)). Spokes drop noisy `/isready`, `/finished`, and `/status` probes (`filter/drop_noise`), retain `100%` of errors and traces `>=1500ms` alongside a `20%` baseline (`tail_sampling`), and stream `gzip`-compressed OTLP/gRPC over mTLS 1.3. On `hub-k3d`, the Central Gateway ([`03-configmap.yaml`](deploy/platform/telemetry/otel-collector/gateway/03-configmap.yaml)) normalizes attributes to OTel SemConv `v1.45.0`, builds cross-cluster `servicegraph` and `spanmetrics` pre-tail-sampling (`sampling_percentage: 100`) on `:8889` for Prometheus scraping, writes traces to Tempo (`:4317`, `24h` retention + `local-blocks` remote-write to Prometheus), and exports logs to Loki (`:3100/otlp`, `168h` Schema v13). MinIO (`cgr.dev/chainguard/minio`) hosts 7 buckets (`thanos`, `loki`, `loki-chunks`, `loki-ruler`, `loki-admin`, `tempo`, `raw`) initialized by Job [`07-job-init-buckets.yaml`](deploy/platform/storage/minio/07-job-init-buckets.yaml).
+All six TeaStore Java microservices inject the OTel Java Agent `2.34.0` (`-Xms64m -Xmx192m`) via `initContainer` and send telemetry to local Spoke OTel Edge Collectors ([`02-configmap.yaml`](deploy/platform/telemetry/otel-collector/edge/02-configmap.yaml)). Spokes drop noisy `/isready`, `/finished`, and `/status` probes (`filter/drop_noise`), retain `100%` of errors and traces `>=1500ms` alongside a `20%` baseline (`tail_sampling`), and stream `gzip`-compressed OTLP/gRPC over mTLS 1.3. On `hub-k3d`, the Central Gateway ([`03-configmap.yaml`](deploy/platform/telemetry/otel-collector/gateway/03-configmap.yaml)) normalizes attributes to OTel SemConv `v1.45.0`, builds cross-cluster `servicegraph` and `spanmetrics` on `100%` of the Edge-sampled trace stream (no secondary Hub tail-sampling; Pyrra SLOs rely on Prometheus application/HTTP metrics for unbiased RPS and error rates) on `:8889` for Prometheus scraping, writes traces to Tempo (`:4317`, `24h` retention + `local-blocks` remote-write to Prometheus), and exports logs to Loki (`:3100/otlp`, `168h` Schema v13). MinIO (`cgr.dev/chainguard/minio`) hosts 7 buckets (`thanos`, `loki`, `loki-chunks`, `loki-ruler`, `loki-admin`, `tempo`, `raw`) initialized by Job [`07-job-init-buckets.yaml`](deploy/platform/storage/minio/07-job-init-buckets.yaml).
 
 ```mermaid
 flowchart LR
@@ -161,7 +161,7 @@ flowchart LR
     TEMPO -.->|"Remote Write local-blocks (:9090)"| PROM
     GW -->|"Normalized Logs"| LOKI["Loki (:3100/otlp)"]
     PROM -->|"Thanos Sidecar"| MINIO["MinIO S3 (:9000)"]
-    TEMPO -->|"vParquet5 Blocks"| MINIO
+    TEMPO -->|"vParquet4 Blocks"| MINIO
     LOKI -->|"Schema v13 Chunks"| MINIO
 ```
 
@@ -234,11 +234,11 @@ All tags, Helm chart revisions, and SHA-256 digests below are synchronized with 
 | **Observability** | Prometheus (`kube-prometheus-stack`) | `prom/prometheus:v3.16.0` (chart `94.4.1`) | `hub-k3d` / `monitoring` |
 | **Observability** | Thanos | `quay.io/thanos/thanos:v0.42.0` (chart `17.3.1`) | `hub-k3d` / `monitoring` |
 | **Observability** | Grafana Loki | `grafana/loki:3.7.11` (chart `7.7.0`) | `hub-k3d` / `monitoring` |
-| **Observability** | Grafana Tempo | `grafana/tempo:2.7.2` (chart `1.24.4`) | `hub-k3d` / `monitoring` |
+| **Observability** | Grafana Tempo | `grafana/tempo:3.1.1` (chart `1.24.4`) | `hub-k3d` / `monitoring` |
 | **Observability** | Grafana + K8s Sidecar | `grafana/grafana:13.3.2` + `kiwigrid/k8s-sidecar:2.14.3` (chart `10.5.15`) | `hub-k3d` / `monitoring` |
 | **SLO & Alerting** | Pyrra SLO Operator | `ghcr.io/pyrra-dev/pyrra:v0.10.2` (chart `1.16.1`) | `hub-k3d` / `monitoring` |
 | **SLO & Alerting** | Alertmanager | `prom/alertmanager:v0.27.0` (chart `2.5.3`) | `hub-k3d` / `monitoring` |
-| **SLO & Alerting** | Robusta Runner & Forwarder | `robustadev/robusta-{runner,forwarder}:0.53.0` (chart `0.53.0`) | `hub-k3d` / `monitoring` |
+| **SLO & Alerting** | Robusta Runner & Forwarder | `robustadev/robusta-runner:0.53.0`, `robustadev/kubewatch:0.53.0` (chart `0.53.0`) | `hub-k3d` / `monitoring` |
 | **Benchmark** | SPEC RG TeaStore & MySQL DB | `descartesresearch/teastore-{webui,registry,auth,image,recommender,persistence,db}:1.4.1` | `aws-k3d`, `azure-k3d` / `teastore` |
 | **Load & Validation** | Locust | `locustio/locust:2.24.0` | Host / Loadgen (`teastore`) |
 | **CI Tooling** | Helm / Kustomize / Kubeconform / Trivy / Zizmor | `3.17.3` / `v5.3.0` / `v0.8.0` / `0.76.2` / `1.22.0` | `Makefile` & `.github/workflows/` |
@@ -259,7 +259,6 @@ All tags, Helm chart revisions, and SHA-256 digests below are synchronized with 
 ├── infra/                   # Python CLI (`infra.cli`) & `deploy.sh` for k3d lifecycle, direct deploy, SOPS/SealedSecrets, PKI sync & WAN tc/netem
 ├── schemas/                 # OTel Weaver schema registry & SemConv v1.45.0 policies
 ├── tests/                   # Pytest validation suite (`tests/scripts/`) & Chaos engineering (`tests/chaos/`)
-├── tests/                   # Pytest validation suite (`tests/scripts/`) & Chaos engineering (`tests/chaos/`)
 ├── .sops.yaml               # SOPS encryption rule binding `.env.enc` to age public key
 ├── .trivyignore.yaml        # Narrowly scoped Trivy misconfiguration exceptions
 ├── .yamllint.yaml           # YAML linting profile for .github and deploy
@@ -275,14 +274,14 @@ All tags, Helm chart revisions, and SHA-256 digests below are synchronized with 
 
 ### Cluster Resource Allocation
 
-Summed directly from rendered Helm templates and Kustomize manifests under [`deploy/`](deploy/) (note: `otel-collector-hub` and `otel-collector-spoke` specify memory limits and intentionally omit `limits.cpu` to prevent OTLP tail-sampling throttling):
+Summed directly from rendered Helm templates and Kustomize manifests under [`deploy/`](deploy/) (note: `otel-collector-hub` sets `limits.cpu: 1000m` and `otel-collector-spoke` sets `limits.cpu: 500m` to prevent CPU starvation on `k3s`/Prometheus during load spikes):
 
 | Cluster | Primary Workloads | CPU Requests / Limits | Memory Requests / Limits |
 |---|---|---|---|
-| `hub-k3d` | cert-manager, SealedSecrets, MinIO, OTel Gateway, Prometheus, Thanos, Loki, Tempo, Grafana, Pyrra, Alertmanager, Robusta | `1550m` / `7200m` *(excl. OTel Gateway)* | `3712Mi` / `8256Mi` |
-| `aws-k3d` | OTel Edge Collector, TeaStore (`webui`, `auth`, `image`, `recommender`, `registry`) | `300m` / `2200m` *(excl. OTel Edge)* | `1856Mi` / `3072Mi` |
-| `azure-k3d` | SealedSecrets, OTel Edge Collector, TeaStore (`persistence`, `teastore-db` MySQL) | `200m` / `900m` *(excl. OTel Edge)* | `768Mi` / `1792Mi` |
-| **Total (3 Clusters)** | **Full Multi-Cloud Prototype Stack** | **`2050m` Requests** | **`6336Mi` (~6.19 GiB) Req / `13120Mi` (~12.81 GiB) Lim** |
+| `hub-k3d` | cert-manager, SealedSecrets, MinIO, OTel Gateway, Prometheus, Thanos, Loki, Tempo, Grafana, Pyrra, Alertmanager, Robusta | `1550m` / `8200m` | `3712Mi` / `8256Mi` |
+| `aws-k3d` | OTel Edge Collector, TeaStore (`webui`, `auth`, `image`, `recommender`, `registry`) | `300m` / `2700m` | `1856Mi` / `3072Mi` |
+| `azure-k3d` | SealedSecrets, OTel Edge Collector, TeaStore (`persistence`, `teastore-db` MySQL) | `200m` / `1400m` | `768Mi` / `1792Mi` |
+| **Total (3 Clusters)** | **Full Multi-Cloud Prototype Stack** | **`2050m` Req / `12300m` Lim** | **`6336Mi` (~6.19 GiB) Req / `13120Mi` (~12.81 GiB) Lim** |
 
 ---
 

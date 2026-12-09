@@ -1,0 +1,9 @@
+file_format: definition/2
+attribute_groups:
+  - id: teastore.network.attributes
+    visibility: internal
+    attributes:
+      - ref: server.address
+        requirement_level: recommended
+      - ref: server.port
+        requirement_level: recommended

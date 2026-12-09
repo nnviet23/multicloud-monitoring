@@ -9,4 +9,4 @@ spec:
       kind: ValidatingPolicy
   matchConditions:
     - name: "teastore-db-pod"
-      expression: "object.metadata.namespace == 'teastore' && object.metadata.name.startsWith('teastore-db')"
+      expression: "object.metadata.namespace == 'teastore' && object.metadata.name.matches('^teastore-db(-[0-9]+)?$')"

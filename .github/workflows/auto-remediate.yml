@@ -6,6 +6,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: auto-remediate-${{ github.event.client_payload.namespace || 'default' }}-${{ github.event.client_payload.deployment || 'unknown' }}
+  cancel-in-progress: false
+
 jobs:
   remediate:
     runs-on: ubuntu-24.04
@@ -23,8 +27,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install PyYAML and yamllint
-        run: pip install pyyaml==6.0.4 yamllint==1.38.0
+      - name: Install PyYAML, ruamel.yaml and yamllint
+        run: pip install pyyaml==6.0.4 ruamel.yaml==0.18.10 yamllint==1.38.0
 
       - name: Apply Guardrailed Remediation (OOMKilled -> bump RAM up to 2Gi)
         id: remediate
@@ -37,30 +41,52 @@ jobs:
           import pathlib
           import re
           import sys
-          import yaml
+          from ruamel.yaml import YAML
 
           DNS_1123_RE = re.compile(r"^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$")
           ALLOWED_NAMESPACES = {"teastore", "monitoring", "storage"}
+          CLUSTER_DIRS = {
+              "aws-k3d": [
+                  pathlib.Path("deploy/clusters/aws"),
+                  pathlib.Path("deploy/workloads/teastore/aws-spoke"),
+              ],
+              "azure-k3d": [
+                  pathlib.Path("deploy/clusters/azure"),
+                  pathlib.Path("deploy/workloads/teastore/azure-spoke"),
+              ],
+              "hub-k3d": [
+                  pathlib.Path("deploy/clusters/hub"),
+                  pathlib.Path("deploy/platform/telemetry/otel-collector/gateway"),
+                  pathlib.Path("deploy/platform/storage/minio"),
+              ],
+          }
           MAX_MEM_MI = 2048  # Guardrail: cap at 2Gi
           BUMP_MI = 256
 
           def parse_mem_mi(raw: str) -> int | None:
-              m = re.fullmatch(r"(\d+)\s*(Mi|Gi)", str(raw).strip())
+              m = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(Ki|Mi|Gi|M|G)", str(raw).strip())
               if not m:
                   return None
-              val = int(m.group(1))
-              return val * 1024 if m.group(2) == "Gi" else val
+              val = float(m.group(1))
+              unit = m.group(2)
+              if unit == "Ki":
+                  return max(1, int(val // 1024))
+              if unit in ("Gi", "G"):
+                  return int(round(val * 1024))
+              return int(round(val))
 
           def write_outputs(**kwargs: str) -> None:
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
                   for k, v in kwargs.items():
                       f.write(f"{k}={v}\n")
 
-          payload = json.loads(os.environ.get("PAYLOAD_JSON", "{}"))
+          raw_payload = json.loads(os.environ.get("PAYLOAD_JSON") or "{}")
+          payload = raw_payload if isinstance(raw_payload, dict) else {}
           reason = str(payload.get("reason", "")).strip()
           deployment = str(payload.get("deployment", "")).strip()
           namespace = str(payload.get("namespace", "")).strip()
           cluster = str(payload.get("cluster", "")).strip()
+          target_container = str(payload.get("container", "")).strip()
 
           print(f"Incident: cluster={cluster}, deployment={deployment}, namespace={namespace}, reason={reason}")
           if (
@@ -68,18 +94,27 @@ jobs:
               or not DNS_1123_RE.fullmatch(deployment)
               or not DNS_1123_RE.fullmatch(namespace)
               or namespace not in ALLOWED_NAMESPACES
-              or not DNS_1123_RE.fullmatch(cluster)
+              or cluster not in CLUSTER_DIRS
           ):
               print("No automated remediation rule matched or invalid payload identifiers; manual review required.")
               write_outputs(changed="false", deployment="", namespace="", cluster="", reason="")
               sys.exit(0)
 
+          yaml_rt = YAML()
+          yaml_rt.preserve_quotes = True
+          yaml_rt.indent(mapping=2, sequence=2, offset=0)
+          yaml_rt.width = 4096
+
+          target_files = sorted(
+              {p for base in CLUSTER_DIRS[cluster] if base.exists() for p in base.rglob("*.yaml")}
+          )
+
           changed = False
-          for p in sorted(pathlib.Path("deploy").rglob("*.yaml")):
+          for p in target_files:
               raw_text = p.read_text(encoding="utf-8")
               try:
-                  docs = list(yaml.safe_load_all(raw_text))
-              except yaml.YAMLError:
+                  docs = list(yaml_rt.load_all(raw_text))
+              except Exception:
                   continue
 
               file_changed = False
@@ -89,18 +124,20 @@ jobs:
                   if doc.get("kind") not in ("Deployment", "StatefulSet"):
                       continue
                   meta = doc.get("metadata") or {}
-                  if meta.get("name") != deployment or meta.get("namespace") != namespace:
+                  if meta.get("name") != deployment or meta.get("namespace") not in (namespace, None):
                       continue
                   containers = (
-                      doc.get("spec", {})
-                      .get("template", {})
-                      .get("spec", {})
-                      .get("containers", [])
-                  )
-                  for c in containers:
+                      ((doc.get("spec") or {}).get("template") or {}).get("spec") or {}
+                  ).get("containers") or []
+                  for idx, c in enumerate(containers):
                       if not isinstance(c, dict):
                           continue
-                      limits = c.get("resources", {}).get("limits")
+                      if target_container:
+                          if c.get("name") != target_container:
+                              continue
+                      elif len(containers) > 1 or idx != 0:
+                          continue
+                      limits = (c.get("resources") or {}).get("limits")
                       if not isinstance(limits, dict) or "memory" not in limits:
                           continue
                       cur_mi = parse_mem_mi(limits["memory"])
@@ -109,17 +146,16 @@ jobs:
                       new_mi = min(cur_mi + BUMP_MI, MAX_MEM_MI)
                       if new_mi > cur_mi:
                           limits["memory"] = f"{new_mi}Mi"
+                          if deployment.startswith("otel-collector-"):
+                              for env_item in (c.get("env") or []):
+                                  if isinstance(env_item, dict) and env_item.get("name") == "GOMEMLIMIT":
+                                      env_item["value"] = f"{int(new_mi * 0.8)}MiB"
                           file_changed = True
                           changed = True
 
               if file_changed:
-                  dumped = yaml.safe_dump_all(
-                      [d for d in docs if d is not None],
-                      sort_keys=False,
-                      default_flow_style=False,
-                      width=4096,
-                  )
-                  p.write_text(dumped, encoding="utf-8")
+                  with p.open("w", encoding="utf-8") as out_f:
+                      yaml_rt.dump_all([d for d in docs if d is not None], out_f)
                   print(f"Updated {p}")
 
           write_outputs(
@@ -163,4 +199,4 @@ jobs:
             - **Deployment:** `${{ steps.remediate.outputs.deployment }}`
             - **Reason:** `${{ steps.remediate.outputs.reason }}`
             - **Guardrail:** Memory capped at `2048Mi` (`2Gi`).
-          branch: "auto-remediate/${{ steps.remediate.outputs.namespace }}-${{ steps.remediate.outputs.deployment }}"
+          branch: "auto-remediate/${{ steps.remediate.outputs.cluster }}-${{ steps.remediate.outputs.namespace }}-${{ steps.remediate.outputs.deployment }}"

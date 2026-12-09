@@ -1,5 +1,5 @@
 # Helm values for Grafana Tempo (SingleBinary)
-# Chart: grafana/tempo (1.24.4, v2 schema) | Image: grafana/tempo:2.7.2
+# Chart: grafana/tempo (1.24.4, v2 schema) | Image: grafana/tempo:3.1.1
 
 # Pod-level SecurityContext (Kyverno 03-disallow-root-user)
 securityContext:
@@ -13,7 +13,7 @@ securityContext:
 tempo:
   registry: docker.io
   repository: grafana/tempo
-  tag: "2.7.2"
+  tag: "3.1.1"
   pullPolicy: IfNotPresent
   # Container-level SecurityContext (Kyverno 04-disallow-privilege-escalation)
   securityContext:

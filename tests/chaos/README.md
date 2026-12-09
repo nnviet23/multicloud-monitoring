@@ -6,7 +6,11 @@ Chạy lệnh từ thư mục gốc repository với Python 3.12 có `torch`, `n
 
 ## 1. Test hành vi AI và bộ đánh giá
 
+Chạy offline unit test trên nhánh `main` qua `make test-chaos` (`test_live_evaluation.py`). Các test phụ thuộc `ai-engine` được skip tự động theo `ADR-0013` (`archive/ai-engine`):
+
 ```bash
+make test-chaos
+# Hoặc chạy unittest trực tiếp:
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3.12 -m unittest discover -s tests/chaos -p 'test_*.py' -v
 ```
 
@@ -51,7 +55,7 @@ python3.12 tests/chaos/run_live.py \
 ```
 
 Yêu cầu 3 cụm k3d đang chạy (`hub-k3d`, `aws-k3d`, `azure-k3d`), TeaStore ở `localhost:8080`, Docker và kubectl có
-quyền truy cập lab. Helper image cục bộ mặc định `network-infra-check:ubuntu24.04`
+quyền truy cập lab. Helper image cục bộ mặc định `nicolaka/netshoot:v0.13`
 phải có `tc`, `sh`, `sleep`; có thể chọn image khác bằng `--tc-image`.
 Runner không tải image hay cài gói khi chạy.
 

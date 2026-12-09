@@ -192,6 +192,11 @@ def test_otel_edge_and_gateway_security_and_pipelines() -> None:
     assert metrics_svc["spec"]["type"] == "ClusterIP"
     assert {p["port"] for p in metrics_svc["spec"]["ports"]} == {8888, 8889}
 
+    for cluster, expected_secret in (("aws", "aws-spoke-collector-tls"), ("azure", "azure-spoke-collector-tls")):
+        patch = yaml.safe_load((REPO_ROOT / f"deploy/clusters/{cluster}/patches/patch-cluster-identity.yaml").read_text(encoding="utf-8"))
+        certs_vol = next(v for v in patch["spec"]["template"]["spec"]["volumes"] if v["name"] == "certs")
+        assert certs_vol["secret"]["secretName"] == expected_secret
+
 
 def test_azure_mysql_receiver_pyrra_slos_and_alertmanager() -> None:
     """Verify Azure MySQL OTel receiver, Pyrra dual-pattern SLOs, and Alertmanager Helm values."""

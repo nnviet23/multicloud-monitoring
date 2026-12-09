@@ -1,0 +1,26 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-robusta-egress
+  namespace: monitoring
+  annotations:
+    policies.kyverno.io/title: "Allow Robusta Runner External HTTPS Egress"
+    policies.kyverno.io/category: "Network Security (SEC-03)"
+spec:
+  podSelector:
+    matchLabels:
+      app: robusta-runner
+  policyTypes:
+    - Egress
+  egress:
+    # External HTTPS only for Robusta Telegram/GitHub integrations (blocking RFC1918 lateral movement)
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443

@@ -6,3 +6,4 @@ resources:
   - 11-allow-core-traffic-networkpolicy.yaml
   - 12-default-deny-monitoring-networkpolicy.yaml
   - 13-allow-monitoring-traffic-networkpolicy.yaml
+  - 14-allow-robusta-egress-networkpolicy.yaml

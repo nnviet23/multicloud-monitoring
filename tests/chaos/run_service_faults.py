@@ -13,7 +13,10 @@ import urllib.error
 import urllib.request
 import ipaddress
 
-from run_live import ROOT, command, utc_now, resolve_context
+try:
+    from .run_live import ROOT, command, utc_now, resolve_context
+except ImportError:
+    from run_live import ROOT, command, utc_now, resolve_context
 
 _CONTEXT_CACHE = {}
 
@@ -94,23 +97,25 @@ class Fault:
             self.process = subprocess.Popen([sys.executable, "-c", script], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         elif self.name == "db_lock":
             pulses = " ".join(
-                "LOCK TABLES teadb.PERSISTENCEPRODUCT WRITE, teadb.PERSISTENCECATEGORY WRITE; "
-                "DO SLEEP(0.35); UNLOCK TABLES; DO SLEEP(0.02);"
+                "/* ai-chaos-db-lock */ LOCK TABLES teadb.PERSISTENCEPRODUCT WRITE, teadb.PERSISTENCECATEGORY WRITE; "
+                "/* ai-chaos-db-lock */ DO SLEEP(0.35); UNLOCK TABLES; /* ai-chaos-db-lock */ DO SLEEP(0.02);"
                 for _ in range(int((self.duration + 15) / 0.37))
             )
             sql = ("SET autocommit=0; SET SESSION query_cache_wlock_invalidate=ON; RESET QUERY CACHE; "
-                   "LOCK TABLES teadb.PERSISTENCEPRODUCT WRITE, teadb.PERSISTENCECATEGORY WRITE; "
+                   "/* ai-chaos-db-lock */ LOCK TABLES teadb.PERSISTENCEPRODUCT WRITE, teadb.PERSISTENCECATEGORY WRITE; "
                    "SELECT CONCAT('FAULT_STARTED ',CONNECTION_ID()); "
-                   f"DO SLEEP(3.5); UNLOCK TABLES; {pulses} COMMIT; UNLOCK TABLES;")
+                   f"/* ai-chaos-db-lock */ DO SLEEP(3.5); UNLOCK TABLES; {pulses} COMMIT; UNLOCK TABLES;")
             self.process = subprocess.Popen(sql_command(sql, self.duration + 25), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             selector = selectors.DefaultSelector()
             try:
                 selector.register(self.process.stdout, selectors.EVENT_READ)
                 if not selector.select(timeout=15):
-                    raise RuntimeError("MariaDB lock did not start within 15s")
+                    stderr_out = self.process.stderr.read().strip() if self.process.stderr else ""
+                    raise RuntimeError(f"MariaDB lock did not start within 15s{': ' + stderr_out if stderr_out else ''}")
                 line = self.process.stdout.readline().strip()
                 if not line.startswith("FAULT_STARTED "):
-                    raise RuntimeError(f"MariaDB lock failed to start: {line}")
+                    stderr_out = self.process.stderr.read().strip() if self.process.stderr else ""
+                    raise RuntimeError(f"MariaDB lock failed to start: {line}{'; stderr: ' + stderr_out if stderr_out else ''}")
                 self.connection = int(line.split()[1])
                 verification = subprocess.run(sql_command("SELECT COUNT(*) FROM teadb.PERSISTENCEPRODUCT", 2),
                                               capture_output=True, text=True, timeout=10)
@@ -165,18 +170,41 @@ class Fault:
                 try:
                     self.attach("stop")
                 except Exception as exc:
-                    errors.append(f"JVM agent stop failed: {exc}")
+                    msg = str(exc)
+                    if "NoSuchProcess" not in msg and "NotFound" not in msg and "No such process" not in msg:
+                        errors.append(f"JVM agent stop failed: {exc}")
             try:
                 command(kubectl(cloud, "exec", deploy, "--", "rm", "-rf", "/tmp/ai-chaos"))
             except Exception as exc:
-                errors.append(f"/tmp/ai-chaos cleanup failed: {exc}")
-        elif self.name == "db_lock" and self.connection:
-            try:
-                result = subprocess.run(sql_command(f"KILL {self.connection}"), capture_output=True, text=True, timeout=15)
-                if result.returncode and "Unknown thread id" not in result.stderr:
-                    errors.append(result.stderr.strip() or f"KILL {self.connection} failed")
-            except Exception as exc:
-                errors.append(f"MariaDB KILL failed: {exc}")
+                if "NotFound" not in str(exc):
+                    errors.append(f"/tmp/ai-chaos cleanup failed: {exc}")
+        elif self.name == "db_lock":
+            if self.process and self.process.poll() is None:
+                try:
+                    self.process.terminate()
+                except Exception:
+                    pass
+            kill_ok = False
+            if self.connection:
+                try:
+                    result = subprocess.run(sql_command(f"KILL {self.connection}"), capture_output=True, text=True, timeout=15)
+                    if result.returncode == 0 or "Unknown thread id" in result.stderr:
+                        kill_ok = True
+                    else:
+                        errors.append(result.stderr.strip() or f"KILL {self.connection} failed")
+                except Exception as exc:
+                    errors.append(f"MariaDB KILL failed: {exc}")
+            if not kill_ok:
+                proc_res = subprocess.run(
+                    sql_command(
+                        "SELECT ID FROM INFORMATION_SCHEMA.PROCESSLIST "
+                        "WHERE INFO LIKE '%ai-chaos-db-lock%' OR (USER = 'root' AND COMMAND = 'Query' AND INFO LIKE '%SLEEP%')"
+                    ),
+                    capture_output=True, text=True, timeout=15,
+                )
+                for tid in proc_res.stdout.split():
+                    if tid.isdigit():
+                        subprocess.run(sql_command(f"KILL {tid}"), capture_output=True, text=True, timeout=10)
         elif self.original_replicas is not None:
             try:
                 command(kubectl("aws", "scale", "deploy/teastore-webui", f"--replicas={self.original_replicas}"))
@@ -227,6 +255,8 @@ def main():
     parser.add_argument("--aws-context", default=None, help="Kubectl context for AWS cluster")
     parser.add_argument("--azure-context", default=None, help="Kubectl context for Azure cluster")
     parser.add_argument("--context", default=None, help="Default kubectl context override")
+    parser.add_argument("--fault-only", action="store_true",
+                        help="Run fault injection and recovery without spawning archived ai-engine detector")
     args = parser.parse_args()
     if args.aws_context:
         _CONTEXT_CACHE["aws"] = args.aws_context
@@ -269,32 +299,37 @@ def main():
 
     signal.signal(signal.SIGTERM, interrupted)
     failure = None
+    fault_only = args.fault_only
     try:
-        # Compile the agent before the baseline so compilation is excluded from measurement.
-        prepared = {name: Fault(name, args.fault) for name in args.scenarios}
-        for fault in prepared.values():
-            fault.prepare()
         total = 60 + len(args.scenarios) * (args.fault + args.recovery)
         env = {**os.environ, "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "PYTHONUNBUFFERED": "1"}
         with (output / "detector.log").open("w") as dl, (output / "traffic.log").open("w") as tl:
             children.append(subprocess.Popen([sys.executable, "tests/locust/traffic_generator.py", "--duration", str(total + 180),
                 "--min-users", str(args.users), "--max-users", str(args.users)], cwd=ROOT, env=env, stdout=tl, stderr=subprocess.STDOUT))
-            children.append(subprocess.Popen([sys.executable, "ai-engine/inference/detector.py", "--interval", "6",
-                "--summary-out", str(output / "detector.json")], cwd=ROOT, env=env, stdout=dl, stderr=subprocess.STDOUT))
-            deadline = time.monotonic() + 90
-            while "Sample #" not in (output / "detector.log").read_text():
-                if children[-1].poll() is not None or time.monotonic() > deadline:
-                    raise RuntimeError("Detector startup failed")
-                time.sleep(1)
+            detector_script = ROOT / "ai-engine" / "inference" / "detector.py"
+            if not fault_only and not detector_script.exists():
+                print(f"[WARN] {detector_script} not found (archived per ADR-0013); enabling --fault-only.", flush=True)
+                fault_only = True
+            if not fault_only:
+                children.append(subprocess.Popen([sys.executable, "ai-engine/inference/detector.py", "--interval", "6",
+                    "--summary-out", str(output / "detector.json")], cwd=ROOT, env=env, stdout=dl, stderr=subprocess.STDOUT))
+                deadline = time.monotonic() + 90
+                while "Sample #" not in (output / "detector.log").read_text():
+                    if children[-1].poll() is not None or time.monotonic() > deadline:
+                        raise RuntimeError("Detector startup failed")
+                    time.sleep(1)
             phase("baseline", 60)
             for name in args.scenarios:
-                active = prepared[name]
+                active = Fault(name, args.fault)
                 try:
+                    active.prepare()
                     active.start()
                     phase(name, args.fault, active.evidence)
                 finally:
-                    active.close()
-                    active = None
+                    try:
+                        active.close()
+                    finally:
+                        active = None
                 phase("recovery_after_" + name, args.recovery)
     except (Exception, KeyboardInterrupt) as exc:
         failure = str(exc) or "Interrupted"
@@ -313,6 +348,12 @@ def main():
                     child.kill()
                     child.wait()
         save()
+    if fault_only:
+        report = {"mode": "real_service_faults_only", "phases": phases, "error": failure, "cleanup_errors": cleanup_errors}
+        (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
+        print(json.dumps(report, indent=2, ensure_ascii=False), flush=True)
+        return 0 if not failure and not cleanup_errors else 1
+
     records = json.loads((output / "detector.json").read_text()).get("records", []) if (output / "detector.json").exists() else []
     from datetime import datetime
     def epoch(value):

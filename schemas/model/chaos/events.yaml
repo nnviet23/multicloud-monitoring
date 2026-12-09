@@ -1,0 +1,11 @@
+file_format: definition/2
+events:
+  - name: chaos.fault.injected
+    requirement_level: recommended
+    brief: >
+      Marks a bounded chaos fault injection or recovery phase during TeaStore
+      multi-cluster experiments.
+    stability: development
+    attributes:
+      - ref_group: multicloud.identity.attributes
+      - ref_group: chaos.experiment.attributes

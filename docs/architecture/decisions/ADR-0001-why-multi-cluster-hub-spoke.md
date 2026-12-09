@@ -7,7 +7,7 @@ Accepted
 Evaluating a multi-cloud observability and GitOps platform locally requires a topology that mirrors distributed cloud boundaries—separate compute, persistence, and centralized observability planes—while fitting within a developer workstation's memory budget (**20 GB RAM**).
 
 The system spans three independent Kubernetes (`k3d` `v5.6.0` / `rancher/k3s:v1.37.2-k3s1`) clusters:
-- `hub-k3d` (`local-datacenter`): Central control plane for GitOps (Argo CD), PKI (`cert-manager`), and observability backends (Prometheus, Thanos, Loki, Tempo, MinIO, Grafana, Pyrra, Alertmanager, Robusta). *(Note: the AI engine evaluated in `ADR-0013` is archived/deferred on `archive/ai-engine`.)*
+- `hub-k3d` (`local-datacenter`): Central control plane for PKI (`cert-manager`), SealedSecrets, and observability backends (Prometheus, Thanos, Loki, Tempo, MinIO, Grafana, Pyrra, Alertmanager, Robusta). *(Note: Argo CD was superseded by direct push-based delivery per `ADR-0004`, and the AI engine evaluated in `ADR-0013` is archived/deferred on `archive/ai-engine`.)*
 - `aws-k3d` (`us-east-1`): Simulated AWS spoke running TeaStore compute microservices (`webui`, `auth`, `recommender`, `image`, `registry`) and Locust load generation.
 - `azure-k3d` (`southasia`): Simulated Azure spoke running TeaStore persistence (`persistence`, `teastore-db` MySQL).
 
@@ -24,5 +24,5 @@ We adopt a **3-cluster Hub-Spoke topology** on a dedicated Docker bridge network
 - **Real Cloud Clusters (EKS & AKS):** Incurs \$150–\$300/month in cloud spend and slows down rapid local iteration.
 
 ## Consequences
-- **Positive:** 100% reproducible 3-cluster lab within 20 GB RAM (~9.1 GiB total Pod requests across all 3 clusters); realistic WAN impairment enables end-to-end validation of OTel retries and cross-cluster latency alerting.
+- **Positive:** 100% reproducible 3-cluster lab within 20 GB RAM (~6.19 GiB total Pod requests / ~12.81 GiB limits across all 3 clusters); realistic WAN impairment enables end-to-end validation of OTel retries and cross-cluster latency alerting.
 - **Negative:** Requires `NET_ADMIN` container capability to apply `tc netem` rules and `infra.cli sync-hosts` to keep CoreDNS `NodeHosts` synchronized with container IPs.

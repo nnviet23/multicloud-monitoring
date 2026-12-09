@@ -26,9 +26,11 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
-    # 2. Allow intra-namespace MySQL database traffic (3306) and Spoke OTel Collector monitoring
+    # 2. Allow MySQL database traffic (3306) only from teastore-persistence and Spoke OTel Collector
     - from:
-        - podSelector: {}
+        - podSelector:
+            matchLabels:
+              app: teastore-persistence
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: monitoring
@@ -63,9 +65,11 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
-    # 3. Database egress to MySQL (port 3306)
+    # 3. Database egress to MySQL (port 3306, restricted at DB ingress by 15-allow-teastore-db-networkpolicy)
     - to:
-        - podSelector: {}
+        - podSelector:
+            matchLabels:
+              app: teastore-db
       ports:
         - protocol: TCP
           port: 3306

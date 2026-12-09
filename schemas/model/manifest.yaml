@@ -1,0 +1,8 @@
+file_format: definition_manifest/2.0
+name: multicloud-monitoring
+description: Multi-cloud Hub-Spoke observability semantic convention registry
+schema_url: https://multicloud-monitoring.local/schemas/0.2.0
+stability: development
+dependencies:
+  - schema_url: https://opentelemetry.io/schemas/1.45.0
+    registry_path: https://github.com/open-telemetry/semantic-conventions.git@v1.45.0[model]

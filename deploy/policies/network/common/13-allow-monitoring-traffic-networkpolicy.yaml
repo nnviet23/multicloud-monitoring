@@ -40,8 +40,14 @@ spec:
           port: 9095
         - protocol: TCP
           port: 7946
+        - protocol: UDP
+          port: 7946
         - protocol: TCP
           port: 9093
+        - protocol: TCP
+          port: 9094
+        - protocol: UDP
+          port: 9094
         - protocol: TCP
           port: 9099
         - protocol: TCP
@@ -106,6 +112,8 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
+        - protocol: TCP
+          port: 9153
     # Intra-namespace monitoring stack communication
     - to:
         - podSelector: {}
@@ -134,8 +142,14 @@ spec:
           port: 9095
         - protocol: TCP
           port: 7946
+        - protocol: UDP
+          port: 7946
         - protocol: TCP
           port: 9093
+        - protocol: TCP
+          port: 9094
+        - protocol: UDP
+          port: 9094
         - protocol: TCP
           port: 9099
         - protocol: TCP
@@ -197,14 +211,3 @@ spec:
           port: 9100
         - protocol: TCP
           port: 10250
-    # External HTTPS only for Robusta Telegram/GitHub integrations (blocking RFC1918 lateral movement)
-    - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0
-            except:
-              - 10.0.0.0/8
-              - 172.16.0.0/12
-              - 192.168.0.0/16
-      ports:
-        - protocol: TCP
-          port: 443
