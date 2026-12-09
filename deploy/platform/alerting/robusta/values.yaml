@@ -225,6 +225,18 @@ runner:
         secretKeyRef:
           name: robusta-secrets
           key: TELEGRAM_CHAT_ID
+    - name: GITHUB_REPO
+      valueFrom:
+        secretKeyRef:
+          name: robusta-secrets
+          key: GITHUB_REPO
+          optional: true
+    - name: GITHUB_PAT
+      valueFrom:
+        secretKeyRef:
+          name: robusta-secrets
+          key: GITHUB_PAT
+          optional: true
     - name: HTTPS_PROXY
       valueFrom:
         secretKeyRef:
