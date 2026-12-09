@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Telemetry Schema Governance &amp; OTel Weaver</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Telemetry Governance · OTel SemConv v1.45.0</p>
+    <h1>Standard vs. Custom Schemas &amp; OTel Weaver OPA Validation</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="telemetry-schema-weaver-title telemetry-schema-weaver-desc">
+        <title id="telemetry-schema-weaver-title">Telemetry Schema Governance &amp; OTel Weaver</title>
+        <desc id="telemetry-schema-weaver-desc">Standard OTel SemConv v1.45.0 and three custom schema domains (chaos, multicloud, teastore) validated by OTel Weaver v0.28.0 and OPA Rego policies.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <!-- Connectors (drawn before nodes) -->
+        <!-- Left -> Center Weaver (right-angle elbows) -->
+        <path d="M 326 112 L 358 112 L 358 214 L 382 214" fill="none" stroke="#2e5aa8" stroke-width="1.8" marker-end="url(#arrow-link)"/>
+        <path d="M 326 346 L 358 346 L 358 296 L 382 296" fill="none" stroke="#4f5d75" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+        <!-- Center Weaver -> Right Consumers (right-angle elbows) -->
+        <path d="M 650 184 L 682 184 L 682 124 L 708 124" fill="none" stroke="#bf4520" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+        <path d="M 650 260 L 708 260" fill="none" stroke="#bf4520" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+        <path d="M 650 336 L 682 336 L 682 396 L 708 396" fill="none" stroke="#bf4520" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+
+        <!-- Left Column: Standard & Custom Schemas -->
+        <rect x="30" y="42" width="296" height="142" rx="8" fill="#f5f5f5" stroke="#2e5aa8" stroke-width="1.8"/>
+        <text x="178" y="68" text-anchor="middle" font-family="Geist, sans-serif" font-size="13.5" font-weight="600" fill="#2e5aa8">Standard Telemetry (v1.45.0)</text>
+        <text x="46" y="92" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• Java Agent: HTTP, JDBC, JVM metrics</text>
+        <text x="46" y="112" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• Infra: hostmetrics, kubelet, mysql</text>
+        <text x="46" y="132" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• Gateway: traces_service_graph_*</text>
+        <text x="46" y="152" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">  &amp; traces_spanmetrics_* (RED)</text>
+        <text x="46" y="170" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">Cached in .cache/semconv/v1.45.0</text>
+
+        <rect x="30" y="206" width="296" height="288" rx="8" fill="#ececec" stroke="#2d3142" stroke-width="1.8"/>
+        <text x="178" y="232" text-anchor="middle" font-family="Geist, sans-serif" font-size="13.5" font-weight="600" fill="#2d3142">Custom Schemas (schemas/model/)</text>
+        <text x="178" y="250" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">manifest: multicloud-monitoring</text>
+
+        <rect x="46" y="264" width="264" height="64" rx="6" fill="#f5f5f5" stroke="#bfc0c0" stroke-width="1.2"/>
+        <text x="58" y="284" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#bf4520">1. chaos/</text>
+        <text x="58" y="301" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">Event: chaos.fault.injected</text>
+        <text x="58" y="317" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">Attrs: chaos.experiment.attributes</text>
+
+        <rect x="46" y="338" width="264" height="68" rx="6" fill="#f5f5f5" stroke="#bfc0c0" stroke-width="1.2"/>
+        <text x="58" y="358" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#2e5aa8">2. multicloud/</text>
+        <text x="58" y="375" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">Entity: multicloud.workload</text>
+        <text x="58" y="391" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">Event: multicloud.pki.cert_synced</text>
+
+        <rect x="46" y="416" width="264" height="64" rx="6" fill="#f5f5f5" stroke="#bfc0c0" stroke-width="1.2"/>
+        <text x="58" y="436" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#2d3142">3. teastore/</text>
+        <text x="58" y="453" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">Span: teastore.cross_cluster.call</text>
+        <text x="58" y="469" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">Event: teastore.db.lock_contention</text>
+
+        <!-- Center: OTel Weaver + Rego (Focal) -->
+        <rect x="386" y="114" width="264" height="292" rx="10" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="2"/>
+        <text x="518" y="144" text-anchor="middle" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#bf4520">OTel Weaver v0.28.0</text>
+        <text x="518" y="164" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#2d3142">weaver registry check --v2</text>
+        <line x1="404" y1="180" x2="632" y2="180" stroke="rgba(191,69,32,0.25)" stroke-width="1"/>
+        <text x="518" y="202" text-anchor="middle" font-family="Geist, sans-serif" font-size="12" font-weight="600" fill="#2d3142">OPA Rego (semconv.rego)</text>
+
+        <rect x="404" y="216" width="228" height="66" rx="6" fill="#f5f5f5" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="416" y="236" font-family="Geist Mono, monospace" font-size="9.5" font-weight="600" fill="#bf4520">Rule 1: Anti-Collision Keys</text>
+        <text x="416" y="253" font-family="Geist Mono, monospace" font-size="9" fill="#2d3142">k8s.cluster.name, cloud.provider,</text>
+        <text x="416" y="268" font-family="Geist Mono, monospace" font-size="9" fill="#2d3142">deployment.environment.name</text>
+
+        <rect x="404" y="292" width="228" height="48" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.2"/>
+        <text x="416" y="312" font-family="Geist Mono, monospace" font-size="9.5" font-weight="600" fill="#2d3142">Rule 2: Ban Deprecated</text>
+        <text x="416" y="328" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">Rejects http.method, db.system</text>
+
+        <rect x="404" y="348" width="228" height="44" rx="6" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.2"/>
+        <text x="416" y="368" font-family="Geist Mono, monospace" font-size="9.5" font-weight="600" fill="#2d3142">Rule 3: Metric Unit Required</text>
+        <text x="416" y="383" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">Every metric defines non-empty unit</text>
+
+        <!-- Right Column: Downstream Consumers -->
+        <rect x="712" y="76" width="218" height="96" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="821" y="104" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">Hub OTel Gateway</text>
+        <text x="821" y="124" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">transform/normalize_cloud</text>
+        <text x="821" y="144" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">Enforces v1.45.0 attributes</text>
+
+        <rect x="712" y="212" width="218" height="96" rx="8" fill="#f5f5f5" stroke="#2e5aa8" stroke-width="1.6"/>
+        <text x="821" y="240" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2e5aa8">Grafana 8 Dashboards</text>
+        <text x="821" y="260" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">test_schema_dashboard_mapping</text>
+        <text x="821" y="280" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">Consistent cluster/service vars</text>
+
+        <rect x="712" y="348" width="218" height="96" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="821" y="376" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">Pyrra SLOs &amp; Rules</text>
+        <text x="821" y="396" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">k8s_cluster_name, service_name</text>
+        <text x="821" y="416" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">Zero label mismatch in alerts</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

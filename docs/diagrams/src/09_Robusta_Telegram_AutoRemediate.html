@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Robusta ChatOps, Telegram &amp; Auto-Remediation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Alerting &amp; ChatOps · Robusta Smart Alerting</p>
+    <h1>Robusta 9 Playbooks, Thanos PNG Enrichment &amp; Auto-Remediation</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="robusta-telegram-autoremediate-title robusta-telegram-autoremediate-desc">
+        <title id="robusta-telegram-autoremediate-title">Robusta ChatOps &amp; Auto-Remediation Flow</title>
+        <desc id="robusta-telegram-autoremediate-desc">Robusta Runner receives Alertmanager webhooks and kubewatch events, runs 9 Hub/Spoke playbooks enriched by Thanos PNG graphs, and dispatches to Telegram and GitHub auto-remediation.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <!-- Connectors (drawn before nodes) -->
+        <!-- Alertmanager & kubewatch -> Robusta Runner (right-angle elbows) -->
+        <path d="M 254 114 L 288 114 L 288 210 L 314 210" fill="none" stroke="#bf4520" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+        <path d="M 254 270 L 314 270" fill="none" stroke="#4f5d75" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+        <!-- Thanos Querier & Hub K8s API -> Robusta Playbooks (right-angle elbows) -->
+        <path d="M 144 374 L 144 352 L 314 352" fill="none" stroke="#2e5aa8" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-link)"/>
+        <path d="M 254 468 L 288 468 L 288 396 L 314 396" fill="none" stroke="#4f5d75" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+
+        <!-- Robusta Runner -> Telegram Sink & GitHub PR -->
+        <path d="M 642 204 L 682 204 L 682 174 L 702 174" fill="none" stroke="#bf4520" stroke-width="2.2" marker-end="url(#arrow-accent)"/>
+        <path d="M 642 368 L 682 368 L 682 406 L 702 406" fill="none" stroke="#2e5aa8" stroke-width="1.8" marker-end="url(#arrow-link)"/>
+
+        <!-- Left Column: Triggers & Data Sources -->
+        <rect x="34" y="68" width="220" height="92" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="144" y="96" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">Alertmanager Webhook</text>
+        <text x="144" y="116" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">:80 -&gt; :5000 /api/alerts</text>
+        <text x="144" y="136" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#bf4520">Firing &amp; Resolved alerts</text>
+
+        <rect x="34" y="218" width="220" height="104" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="144" y="246" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">kubewatch v2.16.1</text>
+        <text x="144" y="266" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">Hub K8s API Event Listener</text>
+        <text x="144" y="286" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">Warning Events (monitoring)</text>
+        <text x="144" y="302" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">on_pod_oom_killed trigger</text>
+
+        <rect x="34" y="376" width="220" height="128" rx="8" fill="#ececec" stroke="#2e5aa8" stroke-width="1.6"/>
+        <text x="144" y="402" text-anchor="middle" font-family="Geist, sans-serif" font-size="12.5" font-weight="600" fill="#2e5aa8">Enrichment Backends</text>
+        <text x="144" y="424" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">Thanos Querier (:9090)</text>
+        <text x="144" y="442" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">30m PNG graphs (Hub + Spokes)</text>
+        <line x1="54" y1="454" x2="234" y2="454" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="144" y="472" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">Hub K8s API (Hub-only)</text>
+        <text x="144" y="488" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">Pod logs + K8s events</text>
+
+        <!-- Center Column: Robusta Runner (Focal) -->
+        <rect x="318" y="64" width="324" height="444" rx="10" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="2"/>
+        <text x="480" y="92" text-anchor="middle" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#bf4520">Robusta Runner 0.53.0</text>
+        <text x="480" y="112" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">alertRelabel: k8s_pod_name -&gt; pod</text>
+
+        <rect x="336" y="128" width="288" height="128" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.4"/>
+        <text x="480" y="150" text-anchor="middle" font-family="Geist, sans-serif" font-size="12.5" font-weight="600" fill="#2d3142">Hub-Only Playbooks (K8s API)</text>
+        <text x="350" y="172" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">1. K3dNodeRestartCrashLoopSilencer</text>
+        <text x="350" y="190" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">3. HubWorkloadEnrichment (logs/ev)</text>
+        <text x="350" y="208" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">6. HubK8sWarningEvents (kubewatch)</text>
+        <text x="350" y="226" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">7. HubPodOomKilledEvent (kubewatch)</text>
+        <text x="350" y="244" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">Scope: k8s_cluster_name=hub-k3d</text>
+
+        <rect x="336" y="272" width="288" height="218" rx="8" fill="#f5f5f5" stroke="#bf4520" stroke-width="1.5"/>
+        <text x="480" y="294" text-anchor="middle" font-family="Geist, sans-serif" font-size="12.5" font-weight="600" fill="#bf4520">Spoke &amp; Global Playbooks (Thanos)</text>
+        <text x="350" y="318" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">2. PyrraErrorBudgetBurnEnrichment</text>
+        <text x="360" y="334" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">graph + 04-slo-detail button + LogQL</text>
+        <text x="350" y="356" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">4. SpokePodAlertEnrichment</text>
+        <text x="360" y="372" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">Thanos Memory PNG + 06-events link</text>
+        <text x="350" y="394" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">5. SpokeInfraAlertEnrichment</text>
+        <text x="360" y="410" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">MySQL / OTel graph + 08-database</text>
+        <text x="350" y="432" font-family="Geist Mono, monospace" font-size="9.5" fill="#bf4520">8. OomKilledAutoRemediateEnrichment</text>
+        <text x="350" y="454" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">9. DefaultPrometheusGraphEnrichment</text>
+        <text x="350" y="476" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">Catch-all 30m Thanos PNG chart</text>
+
+        <!-- Right Column: Sinks & Remediation -->
+        <rect x="706" y="84" width="224" height="196" rx="10" fill="#f5f5f5" stroke="#bf4520" stroke-width="1.8"/>
+        <text x="818" y="112" text-anchor="middle" font-family="Geist, sans-serif" font-size="14" font-weight="600" fill="#bf4520">Telegram ChatOps</text>
+        <text x="818" y="132" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">main_telegram_sink</text>
+        <line x1="724" y1="146" x2="912" y2="146" stroke="rgba(191,69,32,0.22)" stroke-width="1"/>
+        <text x="724" y="168" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#2d3142">• send_files: true</text>
+        <text x="724" y="186" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">  Attaches Thanos PNG graph</text>
+        <text x="724" y="208" font-family="Geist Mono, monospace" font-size="9.5" fill="#2e5aa8">• Grafana Deep Links</text>
+        <text x="724" y="226" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">  http://localhost:3000/d/...</text>
+        <text x="724" y="248" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• Ready-to-run LogQL</text>
+        <text x="724" y="266" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">  Excludes Watchdog/Inhibitor</text>
+
+        <rect x="706" y="330" width="224" height="154" rx="10" fill="#f5f5f5" stroke="#2e5aa8" stroke-width="1.8"/>
+        <text x="818" y="358" text-anchor="middle" font-family="Geist, sans-serif" font-size="13.5" font-weight="600" fill="#2e5aa8">GitHub Auto-Remediate</text>
+        <text x="818" y="378" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">auto-remediate.yml</text>
+        <line x1="724" y1="392" x2="912" y2="392" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="818" y="414" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">repository_dispatch:</text>
+        <text x="818" y="432" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#bf4520">k8s-incident (OOMKilled)</text>
+        <text x="818" y="454" text-anchor="middle" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">Opens PR raising memory</text>
+        <text x="818" y="470" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">limit up to 2048Mi</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

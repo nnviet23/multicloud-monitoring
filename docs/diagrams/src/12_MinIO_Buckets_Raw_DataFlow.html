@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MinIO 4 Buckets &amp; Dual Raw/Normalized Data Flow</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Storage · MinIO S3 &amp; OTLP JSON Audit</p>
+    <h1>MinIO 4 Buckets, Write Cadence &amp; Dual raw/ Subfolders</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="minio-buckets-raw-dataflow-title minio-buckets-raw-dataflow-desc">
+        <title id="minio-buckets-raw-dataflow-title">MinIO 4 Buckets &amp; Dual Raw/Normalized Data Flow</title>
+        <desc id="minio-buckets-raw-dataflow-desc">Hub OTel Gateway writes both unnormalized otlp-raw and normalized otlp-normalized JSON into the raw bucket while Thanos, Loki, and Tempo persist blocks into their dedicated S3 buckets.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <!-- Outer MinIO S3 Zone (Right) -->
+        <rect x="492" y="34" width="440" height="494" rx="12" fill="#ececec" stroke="#2d3142" stroke-width="1.8"/>
+        <text x="512" y="58" font-family="Geist Mono, monospace" font-size="11" font-weight="600" fill="#2d3142">MINIO S3 (storage ns · API :9000 · Console :9001)</text>
+
+        <!-- Connectors (drawn before nodes) -->
+        <!-- Gateway Raw & Normalized -> bucket: raw -->
+        <path d="M 412 108 L 456 108 L 456 124 L 512 124" fill="none" stroke="#4f5d75" stroke-width="1.8" marker-end="url(#arrow)"/>
+        <path d="M 412 216 L 456 216 L 456 196 L 512 196" fill="none" stroke="#bf4520" stroke-width="2" marker-end="url(#arrow-accent)"/>
+
+        <!-- Thanos, Loki, Tempo -> their buckets -->
+        <path d="M 412 318 L 512 318" fill="none" stroke="#2e5aa8" stroke-width="1.8" marker-end="url(#arrow-link)"/>
+        <path d="M 412 394 L 512 394" fill="none" stroke="#4f5d75" stroke-width="1.8" marker-end="url(#arrow)"/>
+        <path d="M 412 470 L 512 470" fill="none" stroke="#4f5d75" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+        <!-- Left Side: Hub OTel Gateway & Observability Writers -->
+        <rect x="30" y="42" width="382" height="224" rx="10" fill="#ececec" stroke="#bfc0c0" stroke-width="1.5"/>
+        <text x="48" y="64" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="#4f5d75">OTEL HUB GATEWAY (gateway/03-configmap.yaml)</text>
+
+        <rect x="48" y="78" width="364" height="72" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.5"/>
+        <text x="64" y="100" font-family="Geist, sans-serif" font-size="12.5" font-weight="600" fill="#2d3142">Raw Pipelines (Before Normalization)</text>
+        <text x="64" y="118" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">traces/raw, metrics/raw, logs/raw</text>
+        <text x="64" y="136" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">awss3/raw · batch: 512 / 1s · otlp_json</text>
+
+        <rect x="48" y="164" width="364" height="88" rx="8" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.8"/>
+        <text x="64" y="186" font-family="Geist, sans-serif" font-size="12.5" font-weight="600" fill="#bf4520">Normalized Pipelines (After OTTL)</text>
+        <text x="64" y="204" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">transform/normalize_cloud (SemConv v1.45.0)</text>
+        <text x="64" y="222" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">traces/storage, metrics, logs</text>
+        <text x="64" y="240" font-family="Geist Mono, monospace" font-size="9.5" fill="#bf4520">awss3/normalized · batch: 512 / 1s</text>
+
+        <!-- Other 3 Writers -->
+        <rect x="30" y="284" width="382" height="66" rx="8" fill="#f5f5f5" stroke="#2e5aa8" stroke-width="1.6"/>
+        <text x="48" y="308" font-family="Geist, sans-serif" font-size="12.5" font-weight="600" fill="#2e5aa8">Thanos Sidecar, Store &amp; Compactor</text>
+        <text x="48" y="328" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">Upload block: 2h | Store sync: 5m | Compactor</text>
+
+        <rect x="30" y="362" width="382" height="64" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.5"/>
+        <text x="48" y="386" font-family="Geist, sans-serif" font-size="12.5" font-weight="600" fill="#2d3142">Grafana Loki 3.7.11 (SingleBinary)</text>
+        <text x="48" y="406" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">TSDB index period: 24h | Compactor: 10m</text>
+
+        <rect x="30" y="438" width="382" height="64" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.5"/>
+        <text x="48" y="462" font-family="Geist, sans-serif" font-size="12.5" font-weight="600" fill="#2d3142">Grafana Tempo 2.9.0 (SingleBinary)</text>
+        <text x="48" y="482" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">Query backend after: 15m | Poll: 5m</text>
+
+        <!-- Right Side: 4 MinIO Buckets -->
+        <rect x="516" y="76" width="394" height="190" rx="8" fill="#f5f5f5" stroke="#bf4520" stroke-width="2"/>
+        <text x="534" y="100" font-family="Geist, sans-serif" font-size="13.5" font-weight="600" fill="#bf4520">bucket: raw (Audit &amp; Inspection)</text>
+        <rect x="534" y="112" width="358" height="44" rx="6" fill="#ececec" stroke="#bfc0c0" stroke-width="1.2"/>
+        <text x="548" y="131" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#2d3142">otlp-raw/ (Unnormalized JSON)</text>
+        <text x="548" y="147" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">Exact payload received from Spoke Edge</text>
+
+        <rect x="534" y="164" width="358" height="48" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="548" y="184" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#bf4520">otlp-normalized/ (SemConv v1.45.0 JSON)</text>
+        <text x="548" y="201" font-family="Geist Mono, monospace" font-size="9" fill="#2d3142">+ cloud.provider, region, severity_text</text>
+
+        <text x="713" y="242" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#2e5aa8">Readable directly via MinIO Console (:9001)</text>
+
+        <rect x="516" y="284" width="394" height="66" rx="8" fill="#f5f5f5" stroke="#2e5aa8" stroke-width="1.6"/>
+        <text x="534" y="308" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2e5aa8">bucket: thanos</text>
+        <text x="534" y="328" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">TSDB Blocks · raw 7d | 5m 30d | 1h 90d</text>
+
+        <rect x="516" y="362" width="394" height="64" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.5"/>
+        <text x="534" y="386" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">bucket: loki</text>
+        <text x="534" y="406" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">Schema v13 Chunks &amp; Index · 168h (7d)</text>
+
+        <rect x="516" y="438" width="394" height="64" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.5"/>
+        <text x="534" y="462" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">bucket: tempo</text>
+        <text x="534" y="482" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">vParquet4 Trace Blocks · 24h retention</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

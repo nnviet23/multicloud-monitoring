@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pyrra SLOs, Rules &amp; Alertmanager</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">SLO &amp; Alerting · Pyrra &amp; Alertmanager</p>
+    <h1>Pyrra Auto-Generated Rules, 59 Static Rules &amp; Alertmanager</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="pyrra-slo-alertmanager-title pyrra-slo-alertmanager-desc">
+        <title id="pyrra-slo-alertmanager-title">Pyrra SLO Compilation &amp; Alertmanager Pipeline</title>
+        <desc id="pyrra-slo-alertmanager-desc">Pyrra compiles 6 SLOs into recording and 4-window ErrorBudgetBurn rules, evaluated with 59 static Prometheus rules and deduplicated by Alertmanager inhibit rules.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <!-- Connectors (drawn before nodes) -->
+        <!-- Pyrra SLOs -> Pyrra Operator -->
+        <path d="M 176 164 L 176 196" fill="none" stroke="#bf4520" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+
+        <!-- Pyrra Operator -> Prometheus Evaluation (right-angle elbow) -->
+        <path d="M 318 282 L 352 282 L 352 246 L 386 246" fill="none" stroke="#bf4520" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+        <!-- 59 Static Rules -> Prometheus Evaluation (right-angle elbow) -->
+        <path d="M 318 446 L 352 446 L 352 310 L 386 310" fill="none" stroke="#4f5d75" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+        <!-- Prometheus -> Alertmanager -->
+        <path d="M 556 278 L 594 278" fill="none" stroke="#bf4520" stroke-width="2" marker-end="url(#arrow-accent)"/>
+
+        <!-- Alertmanager -> Watchdog null (up) & Robusta (down/right) -->
+        <path d="M 730 144 L 730 112" fill="none" stroke="#4f5d75" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+        <path d="M 730 412 L 730 444" fill="none" stroke="#2e5aa8" stroke-width="2" marker-end="url(#arrow-link)"/>
+
+        <!-- Left Column: Pyrra & Static Rules -->
+        <rect x="34" y="42" width="284" height="122" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="176" y="68" text-anchor="middle" font-family="Geist, sans-serif" font-size="13.5" font-weight="600" fill="#2d3142">6 Pyrra SLOs (teastore-slos.yaml)</text>
+        <text x="50" y="92" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">• Pattern A (4 SLOs): alerting disabled</text>
+        <text x="58" y="108" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">Feeds Grafana 03-slos &amp; 04-slo-detail</text>
+        <text x="50" y="130" font-family="Geist Mono, monospace" font-size="9.5" fill="#bf4520">• Pattern B (2 SLOs): grouped alerting</text>
+        <text x="58" y="146" font-family="Geist Mono, monospace" font-size="9" fill="#2d3142">grouping: [k8s_cluster_name, service]</text>
+
+        <rect x="34" y="198" width="284" height="170" rx="8" fill="#ececec" stroke="#bf4520" stroke-width="1.8"/>
+        <text x="176" y="224" text-anchor="middle" font-family="Geist, sans-serif" font-size="13.5" font-weight="600" fill="#bf4520">Pyrra Operator v0.10.2</text>
+        <text x="176" y="242" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">Auto-compiles PrometheusRule CRDs:</text>
+        <text x="50" y="266" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">1. Recording Rules (5m..28d + generic)</text>
+        <text x="50" y="288" font-family="Geist Mono, monospace" font-size="9.5" fill="#bf4520">2. 4x ErrorBudgetBurn Alerts:</text>
+        <text x="60" y="308" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• 14.4x (5m/1h)  -&gt; critical</text>
+        <text x="60" y="324" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• 6.0x  (30m/6h) -&gt; critical</text>
+        <text x="60" y="340" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">• 3.0x  (2h/1d)  -&gt; warning</text>
+        <text x="60" y="356" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">• 1.0x  (6h/4d)  -&gt; warning</text>
+
+        <rect x="34" y="390" width="284" height="114" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="176" y="416" text-anchor="middle" font-family="Geist, sans-serif" font-size="13.5" font-weight="600" fill="#2d3142">59 Static Rules (8 Groups)</text>
+        <text x="176" y="438" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">01-host (8) | 02-kubernetes (11)</text>
+        <text x="176" y="456" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">03-mysql (6) | 04-jvm (6) | 05-wan (8)</text>
+        <text x="176" y="474" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">06-thanos (10) | 07-cert (3) | 08-otel (7)</text>
+
+        <!-- Center: Prometheus Rule Eval -->
+        <rect x="390" y="216" width="166" height="124" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="473" y="246" text-anchor="middle" font-family="Geist, sans-serif" font-size="13.5" font-weight="600" fill="#2d3142">Prometheus</text>
+        <text x="473" y="266" text-anchor="middle" font-family="Geist, sans-serif" font-size="12.5" font-weight="600" fill="#4f5d75">Rule Evaluator</text>
+        <text x="473" y="292" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#5a6580">Queries Thanos / TSDB</text>
+        <text x="473" y="312" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#bf4520">Fires alerts -&gt; AM</text>
+
+        <!-- Right: Alertmanager (Focal) + Targets -->
+        <rect x="614" y="42" width="232" height="68" rx="8" fill="#ececec" stroke="#bfc0c0" stroke-width="1.4"/>
+        <text x="730" y="70" text-anchor="middle" font-family="Geist, sans-serif" font-size="12.5" font-weight="600" fill="#4f5d75">Receiver: null (Dropped)</text>
+        <text x="730" y="90" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#5a6580">Watchdog | InfoInhibitor</text>
+
+        <rect x="598" y="144" width="264" height="268" rx="10" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="2"/>
+        <text x="730" y="172" text-anchor="middle" font-family="Geist, sans-serif" font-size="14" font-weight="600" fill="#bf4520">Alertmanager v0.35.1</text>
+        <text x="730" y="190" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">--enable-feature=utf8-strict-mode</text>
+        <line x1="616" y1="204" x2="844" y2="204" stroke="rgba(191,69,32,0.25)" stroke-width="1"/>
+        <text x="616" y="224" font-family="Geist, sans-serif" font-size="11.5" font-weight="600" fill="#2d3142">Group &amp; Route:</text>
+        <text x="616" y="242" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">by [alertname, cluster, service]</text>
+        <text x="616" y="258" font-family="Geist Mono, monospace" font-size="9.5" fill="#bf4520">critical: wait 15s / repeat 1h</text>
+        <text x="616" y="274" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">warning: wait 30s / repeat 4h</text>
+        <line x1="616" y1="290" x2="844" y2="290" stroke="rgba(191,69,32,0.25)" stroke-width="1"/>
+        <text x="616" y="310" font-family="Geist, sans-serif" font-size="11.5" font-weight="600" fill="#2d3142">4 Inhibit Rules (Anti-Storm):</text>
+        <text x="616" y="330" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">1. critical -&gt; inhibits warning</text>
+        <text x="616" y="348" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">2. NodeNotReady -&gt; Pod alerts</text>
+        <text x="616" y="366" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">3. MysqlDown -&gt; 5 MySQL alerts</text>
+        <text x="616" y="384" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">4. OTelDown -&gt; queue/drop alerts</text>
+
+        <rect x="614" y="446" width="232" height="68" rx="8" fill="#f5f5f5" stroke="#2e5aa8" stroke-width="1.8"/>
+        <text x="730" y="474" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2e5aa8">robusta-webhook</text>
+        <text x="730" y="494" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">robusta-runner:80/api/alerts</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

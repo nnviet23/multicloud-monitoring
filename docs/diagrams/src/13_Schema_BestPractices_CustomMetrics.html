@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Schema Best Practices &amp; Custom Metrics Trade-offs</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Schema Best Practices · Custom Metrics &amp; Trade-offs</p>
+    <h1>Ref Inheritance (Client/GenAI Pattern) vs. Custom Metric Extraction</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="schema-best-practices-custom-metrics-title schema-best-practices-custom-metrics-desc">
+        <title id="schema-best-practices-custom-metrics-title">Schema Best Practices &amp; Custom Metrics Trade-offs</title>
+        <desc id="schema-best-practices-custom-metrics-desc">Comparison of the active zero-code schema inheritance and spanmetrics pipeline versus future count-connector custom metric extraction and its resource trade-offs.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <!-- Top Zone: Active Architecture -->
+        <rect x="28" y="34" width="904" height="232" rx="12" fill="#ececec" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="48" y="58" font-family="Geist Mono, monospace" font-size="11" font-weight="600" fill="#2d3142">ACTIVE PIPELINE · ZERO-CODE INHERITANCE &amp; TRACE-DERIVED METRICS (20 GB RAM SAFE)</text>
+
+        <!-- Bottom Zone: Future Extension & Trade-offs -->
+        <rect x="28" y="294" width="904" height="232" rx="12" fill="#ececec" stroke="#bfc0c0" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <text x="48" y="318" font-family="Geist Mono, monospace" font-size="11" font-weight="600" fill="#4f5d75">FUTURE EXTENSION · FILTERING LOGS/EVENTS INTO CUSTOM BUSINESS METRICS</text>
+
+        <!-- Connectors (drawn before nodes) -->
+        <!-- Top row arrows -->
+        <path d="M 304 162 L 348 162" fill="none" stroke="#2e5aa8" stroke-width="1.8" marker-end="url(#arrow-link)"/>
+        <path d="M 604 162 L 648 162" fill="none" stroke="#bf4520" stroke-width="2" marker-end="url(#arrow-accent)"/>
+
+        <!-- Bottom row arrows -->
+        <path d="M 304 422 L 348 422" fill="none" stroke="#4f5d75" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arrow)"/>
+        <path d="M 604 422 L 648 422" fill="none" stroke="#bf4520" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arrow-accent)"/>
+
+        <!-- Top Row Nodes -->
+        <rect x="48" y="78" width="256" height="168" rx="8" fill="#f5f5f5" stroke="#2e5aa8" stroke-width="1.8"/>
+        <text x="176" y="104" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2e5aa8">Ref-Based Schema Design</text>
+        <text x="64" y="128" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• Dependency: SemConv v1.45.0</text>
+        <text x="64" y="148" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• ref: / ref_group: inheritance</text>
+        <text x="64" y="168" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">  (Same pattern as Client/GenAI)</text>
+        <text x="64" y="192" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• Custom: chaos, multicloud,</text>
+        <text x="64" y="210" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">  teastore (spans &amp; events)</text>
+        <text x="64" y="232" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">Avoids schema bloat &amp; duplicates</text>
+
+        <rect x="352" y="78" width="252" height="168" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="478" y="104" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">Edge Filter &amp; Hub Connectors</text>
+        <text x="368" y="128" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• Edge: filter/drop_noise</text>
+        <text x="368" y="148" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">  Drops /isready, /finished</text>
+        <text x="368" y="170" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• Edge: tail_sampling (20% + 100%)</text>
+        <text x="368" y="194" font-family="Geist Mono, monospace" font-size="9.5" fill="#bf4520">• Hub: spanmetrics &amp; servicegraph</text>
+        <text x="368" y="214" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">  Traces -&gt; RED &amp; Topology metrics</text>
+        <text x="368" y="232" font-family="Geist Mono, monospace" font-size="9" fill="#2e5aa8">Zero custom app code required</text>
+
+        <rect x="652" y="78" width="260" height="168" rx="8" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="2"/>
+        <text x="782" y="104" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#bf4520">Standard &amp; Derived Outputs</text>
+        <text x="668" y="130" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• traces_spanmetrics_calls_total</text>
+        <text x="668" y="150" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• traces_service_graph_request</text>
+        <text x="668" y="170" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• Pyrra SLOs (pyrra_availability)</text>
+        <line x1="668" y1="186" x2="896" y2="186" stroke="rgba(191,69,32,0.25)" stroke-width="1"/>
+        <text x="782" y="208" text-anchor="middle" font-family="Geist, sans-serif" font-size="11.5" font-weight="600" fill="#bf4520">Low Cardinality &amp; Low RAM</text>
+        <text x="782" y="228" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">Sufficient for RED + SLO goals</text>
+
+        <!-- Bottom Row Nodes -->
+        <rect x="48" y="338" width="256" height="168" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.5"/>
+        <text x="176" y="364" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">Custom Events &amp; Logs Input</text>
+        <text x="64" y="390" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• teastore.db.lock_contention</text>
+        <text x="64" y="410" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• chaos.fault.injected</text>
+        <text x="64" y="430" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">• multicloud.pki.cert_synced</text>
+        <line x1="64" y1="446" x2="288" y2="446" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="64" y="468" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">Currently stored in Loki &amp; raw/</text>
+        <text x="64" y="486" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">(No schemas/model/*/metrics.yaml)</text>
+
+        <rect x="352" y="338" width="252" height="168" rx="8" fill="#f5f5f5" stroke="#2e5aa8" stroke-width="1.6" stroke-dasharray="5 3"/>
+        <text x="478" y="364" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2e5aa8">OTel count / signaltometrics</text>
+        <text x="368" y="390" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">1. OTTL condition filters log/span</text>
+        <text x="368" y="410" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">2. Aggregates into Counter/Hist</text>
+        <text x="368" y="430" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">3. Exports to Prometheus :8889</text>
+        <line x1="368" y1="446" x2="588" y2="446" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="368" y="468" font-family="Geist Mono, monospace" font-size="9.5" fill="#bf4520">e.g. teastore_db_locks_total</text>
+        <text x="368" y="486" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">Requires Weaver metrics.yaml + unit</text>
+
+        <rect x="652" y="338" width="260" height="168" rx="8" fill="#f5f5f5" stroke="#bf4520" stroke-width="1.6"/>
+        <text x="782" y="364" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#bf4520">Why Deferred (Trade-offs)</text>
+        <text x="668" y="390" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">1. High Cardinality Risk:</text>
+        <text x="668" y="408" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">   Pod/trace labels explode TSDB RAM</text>
+        <text x="668" y="430" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">2. Collector CPU &amp; Memory:</text>
+        <text x="668" y="448" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">   Extra stateful connector overhead</text>
+        <text x="668" y="470" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">3. Sampling Bias:</text>
+        <text x="668" y="488" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">   20% Edge tail-sampling skews counts</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

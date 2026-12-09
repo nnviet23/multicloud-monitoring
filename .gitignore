@@ -51,9 +51,11 @@ tests/locust/*.csv
 tests/locust/*.html
 tests/benchmarks/results/
 
-# Diagrams (keep only archify/)
+# Diagrams (keep archify/, exported PNGs, and diagram-design src/)
 docs/diagrams/*
 !docs/diagrams/archify/
+!docs/diagrams/*.png
+!docs/diagrams/src/
 docs/diagrams/archify/*.browser-check.json
 docs/diagrams/archify/*.delivery.json
 docs/diagrams/archify/*.finalize*.json

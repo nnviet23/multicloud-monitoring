@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cert-manager PKI &amp; mTLS 1.3 Flow</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Security · Automated PKI &amp; Transport</p>
+    <h1>cert-manager ECDSA P-256 PKI &amp; mTLS 1.3 Handshake</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="cert-manager-mtls-pki-title cert-manager-mtls-pki-desc">
+        <title id="cert-manager-mtls-pki-title">cert-manager PKI &amp; mTLS 1.3 Flow</title>
+        <desc id="cert-manager-mtls-pki-desc">cert-manager on hub-k3d issues an ECDSA P-256 Root CA and three 90-day leaf certificates, synced to spokes for mutual TLS 1.3 OTLP streaming.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <!-- Hub PKI Zone -->
+        <rect x="30" y="34" width="540" height="492" rx="12" fill="#ececec" stroke="#bfc0c0" stroke-width="1.5"/>
+        <text x="50" y="58" font-family="Geist Mono, monospace" font-size="11" font-weight="600" fill="#4f5d75">HUB-K3D · cert-manager v1.21.3 (namespace: cert-manager &amp; monitoring)</text>
+
+        <!-- Spoke Zone -->
+        <rect x="610" y="34" width="320" height="492" rx="12" fill="#ececec" stroke="#bfc0c0" stroke-width="1.5"/>
+        <text x="630" y="58" font-family="Geist Mono, monospace" font-size="11" font-weight="600" fill="#4f5d75">SPOKE CLUSTERS (aws-k3d &amp; azure-k3d)</text>
+
+        <!-- Connectors (drawn before nodes) -->
+        <!-- PKI chain -->
+        <path d="M 155 150 L 155 190" fill="none" stroke="#4f5d75" stroke-width="1.6" marker-end="url(#arrow)"/>
+        <path d="M 155 270 L 155 310" fill="none" stroke="#4f5d75" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+        <!-- Issuer to 3 leaf certs (spaced ports, right-angle elbows) -->
+        <path d="M 262 330 L 282 330 L 282 134 L 318 134" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <path d="M 262 348 L 294 348 L 294 272 L 318 272" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <path d="M 262 366 L 288 366 L 288 394 L 318 394" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <!-- Hub Gateway Cert to Hub Gateway (routed left of spoke certs at x=306) -->
+        <path d="M 322 156 L 306 156 L 306 466 L 318 466" fill="none" stroke="#bf4520" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-accent)"/>
+
+        <!-- sync-certs to Spoke Secrets (right-angle elbows) -->
+        <path d="M 544 272 L 642 272" fill="none" stroke="#2e5aa8" stroke-width="1.8" marker-end="url(#arrow-link)"/>
+        <path d="M 544 394 L 592 394 L 592 362 L 642 362" fill="none" stroke="#2e5aa8" stroke-width="1.8" marker-end="url(#arrow-link)"/>
+        <rect x="552" y="218" width="90" height="36" rx="4" fill="#f5f5f5" stroke="#2e5aa8" stroke-width="1"/>
+        <text x="597" y="234" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" font-weight="600" fill="#2e5aa8">sync-certs</text>
+        <text x="597" y="247" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.5" fill="#4f5d75">strip metadata</text>
+
+        <!-- Spoke Secrets to Spoke Collectors -->
+        <path d="M 770 398 L 770 426" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <!-- mTLS 1.3 Tunnel: Spoke Collector -> Hub Gateway -->
+        <path d="M 642 466 L 548 466" fill="none" stroke="#bf4520" stroke-width="2.4" marker-end="url(#arrow-accent)"/>
+        <rect x="556" y="476" width="84" height="34" rx="4" fill="#f5f5f5"/>
+        <text x="598" y="491" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" font-weight="600" fill="#bf4520">mTLS 1.3</text>
+        <text x="598" y="504" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.5" fill="#2d3142">OTLP :4317</text>
+
+        <!-- PKI Chain Left Column -->
+        <rect x="50" y="84" width="210" height="66" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.5"/>
+        <text x="155" y="109" text-anchor="middle" font-family="Geist, sans-serif" font-size="12.5" font-weight="600" fill="#2d3142">selfsigned-bootstrap</text>
+        <text x="155" y="128" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#5a6580">ClusterIssuer (01-root-ca.yaml)</text>
+
+        <rect x="50" y="192" width="210" height="78" rx="8" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="2"/>
+        <text x="155" y="217" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#bf4520">otel-root-ca</text>
+        <text x="155" y="236" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#2d3142">Algorithm: ECDSA P-256</text>
+        <text x="155" y="253" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">isCA: true | Root Trust Anchor</text>
+
+        <rect x="50" y="312" width="210" height="72" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="155" y="338" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">otel-ca-issuer</text>
+        <text x="155" y="356" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">ClusterIssuer (Issues 90d certs)</text>
+        <text x="155" y="372" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#5a6580">renewBefore: 360h (15d)</text>
+
+        <!-- 3 Leaf Certificates (Middle Column) -->
+        <rect x="322" y="84" width="222" height="94" rx="8" fill="#f5f5f5" stroke="#bf4520" stroke-width="1.6"/>
+        <text x="433" y="108" text-anchor="middle" font-family="Geist, sans-serif" font-size="12.5" font-weight="600" fill="#bf4520">hub-otel-gateway-tls</text>
+        <text x="433" y="126" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#2d3142">usage: server auth | 2160h</text>
+        <text x="433" y="143" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#4f5d75">SAN: hub-gateway.hub.multicloud.local</text>
+        <text x="433" y="158" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">otel-collector-hub.monitoring.svc</text>
+
+        <rect x="322" y="232" width="222" height="78" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.5"/>
+        <text x="433" y="256" text-anchor="middle" font-family="Geist, sans-serif" font-size="12.5" font-weight="600" fill="#2d3142">aws-spoke-collector-tls</text>
+        <text x="433" y="274" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">usage: client auth | ECDSA P-256</text>
+        <text x="433" y="291" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">CN: aws-spoke-collector</text>
+
+        <rect x="322" y="346" width="222" height="74" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.5"/>
+        <text x="433" y="370" text-anchor="middle" font-family="Geist, sans-serif" font-size="12.5" font-weight="600" fill="#2d3142">azure-spoke-collector-tls</text>
+        <text x="433" y="388" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">usage: client auth | ECDSA P-256</text>
+        <text x="433" y="405" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">CN: azure-spoke-collector</text>
+
+        <!-- Hub Gateway Node (Bottom Middle) -->
+        <rect x="322" y="430" width="222" height="74" rx="8" fill="#f5f5f5" stroke="#bf4520" stroke-width="2"/>
+        <text x="433" y="454" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#bf4520">OTel Hub Gateway</text>
+        <text x="433" y="472" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#2d3142">verify client_ca_file: ca.crt</text>
+        <text x="433" y="489" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">min_version: 1.3 | reload: 1h</text>
+
+        <!-- Spoke Side -->
+        <rect x="646" y="232" width="248" height="164" rx="8" fill="#f5f5f5" stroke="#2e5aa8" stroke-width="1.6"/>
+        <text x="770" y="258" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2e5aa8">Spoke monitoring Secrets</text>
+        <text x="770" y="280" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#2d3142">aws-k3d: aws-spoke-collector-tls</text>
+        <text x="770" y="298" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#2d3142">azure-k3d: azure-spoke-collector-tls</text>
+        <line x1="666" y1="316" x2="874" y2="316" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="770" y="338" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">Keys: ca.crt, tls.crt, tls.key</text>
+        <text x="770" y="358" text-anchor="middle" font-family="Geist, sans-serif" font-size="11" fill="#5a6580">No cert-manager controller on Spokes</text>
+        <text x="770" y="376" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#5a6580">(Preserves 20 GB RAM budget)</text>
+
+        <rect x="646" y="430" width="248" height="74" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.8"/>
+        <text x="770" y="454" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">OTel Edge Collectors</text>
+        <text x="770" y="472" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">Present Client Cert + Verify Server CA</text>
+        <text x="770" y="489" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#5a6580">gzip OTLP/gRPC -&gt; hub-gateway:4317</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

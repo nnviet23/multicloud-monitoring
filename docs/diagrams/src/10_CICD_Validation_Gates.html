@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CI/CD &amp; Offline Validation Gates</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">CI/CD · Offline &amp; GitHub Actions Gates</p>
+    <h1>4-Gate Validation Pipeline (ci.yml &amp; make validate)</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="cicd-validation-gates-title cicd-validation-gates-desc">
+        <title id="cicd-validation-gates-title">4-Gate CI/CD &amp; Offline Validation Pipeline</title>
+        <desc id="cicd-validation-gates-desc">Developer changes pass through four parallel CI jobs covering YAML/Trivy/Zizmor, Pytest/Chaos/Weaver, Kustomize/Kubeconform/Kyverno/Promtool/Amtool, and 11 Helm charts before local deployment.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <!-- Connectors (drawn before nodes) -->
+        <!-- Source -> 4 Parallel Jobs (right-angle elbows, spaced ports) -->
+        <path d="M 192 224 L 236 224 L 236 92 L 274 92" fill="none" stroke="#4f5d75" stroke-width="1.6" marker-end="url(#arrow)"/>
+        <path d="M 192 252 L 252 252 L 252 204 L 274 204" fill="none" stroke="#4f5d75" stroke-width="1.6" marker-end="url(#arrow)"/>
+        <path d="M 192 280 L 252 280 L 252 326 L 274 326" fill="none" stroke="#bf4520" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+        <path d="M 192 308 L 236 308 L 236 446 L 274 446" fill="none" stroke="#4f5d75" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+        <!-- 4 Parallel Jobs -> Merge Ready / Deploy (right-angle elbows, spaced ports) -->
+        <path d="M 678 92 L 722 92 L 722 224 L 758 224" fill="none" stroke="#4f5d75" stroke-width="1.6" marker-end="url(#arrow)"/>
+        <path d="M 678 204 L 706 204 L 706 252 L 758 252" fill="none" stroke="#4f5d75" stroke-width="1.6" marker-end="url(#arrow)"/>
+        <path d="M 678 326 L 706 326 L 706 280 L 758 280" fill="none" stroke="#bf4520" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+        <path d="M 678 446 L 722 446 L 722 308 L 758 308" fill="none" stroke="#4f5d75" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+        <!-- Left: Trigger -->
+        <rect x="28" y="196" width="164" height="140" rx="10" fill="#ececec" stroke="#2d3142" stroke-width="1.8"/>
+        <text x="110" y="226" text-anchor="middle" font-family="Geist, sans-serif" font-size="13.5" font-weight="600" fill="#2d3142">PR / Push / Local</text>
+        <text x="110" y="250" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="#bf4520">make validate</text>
+        <text x="110" y="272" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">ci.yml (ubuntu-24.04)</text>
+        <text x="110" y="294" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">+ scorecard.yml</text>
+        <text x="110" y="314" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#5a6580">(OpenSSF Scorecard)</text>
+
+        <!-- Center: 4 CI Jobs -->
+        <rect x="278" y="42" width="400" height="96" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="296" y="66" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="#2e5aa8">JOB 1 · lint-and-security</text>
+        <text x="296" y="88" font-family="Geist Mono, monospace" font-size="10" fill="#2d3142">• yamllint (.github, deploy) + check-secrets</text>
+        <text x="296" y="108" font-family="Geist Mono, monospace" font-size="10" fill="#2d3142">• Trivy v0.76.2 (vuln, secret, misconfig)</text>
+        <text x="296" y="126" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">• Zizmor 1.22.0 (GitHub workflow security)</text>
+
+        <rect x="278" y="156" width="400" height="96" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="296" y="180" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="#2e5aa8">JOB 2 · python-tests-and-otel</text>
+        <text x="296" y="202" font-family="Geist Mono, monospace" font-size="10" fill="#2d3142">• pytest tests/scripts/ + chaos unit tests</text>
+        <text x="296" y="222" font-family="Geist Mono, monospace" font-size="10" fill="#2d3142">• validate_otel_rules.py --check</text>
+        <text x="296" y="240" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">• OTel Weaver v0.28.0 (schemas/ + OPA Rego)</text>
+
+        <rect x="278" y="270" width="400" height="114" rx="8" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="2"/>
+        <text x="296" y="294" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="#bf4520">JOB 3 · kustomize-and-rules (Core Gate)</text>
+        <text x="296" y="316" font-family="Geist Mono, monospace" font-size="10" fill="#2d3142">• 17 Kustomize -&gt; Kubeconform v0.8.0 (1.37.2)</text>
+        <text x="296" y="336" font-family="Geist Mono, monospace" font-size="10" fill="#2d3142">• Kyverno CLI v1.20.0 (5 Policies + 2 Exc)</text>
+        <text x="296" y="356" font-family="Geist Mono, monospace" font-size="10" fill="#2d3142">• promtool v3.16.0 (PrometheusRule .spec)</text>
+        <text x="296" y="374" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">• amtool v0.35.1 (utf8-strict-mode check)</text>
+
+        <rect x="278" y="402" width="400" height="92" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="296" y="426" font-family="Geist Mono, monospace" font-size="10.5" font-weight="600" fill="#2e5aa8">JOB 4 · helm-validation</text>
+        <text x="296" y="448" font-family="Geist Mono, monospace" font-size="10" fill="#2d3142">• 11 Cached Helm Charts (.cache/charts/*.tgz)</text>
+        <text x="296" y="468" font-family="Geist Mono, monospace" font-size="10" fill="#2d3142">• helm lint + template -&gt; Kubeconform 1.37.2</text>
+        <text x="296" y="486" text-anchor="start" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">• Offline Kyverno CLI compliance check</text>
+
+        <!-- Right: Output -->
+        <rect x="762" y="196" width="170" height="140" rx="10" fill="#f5f5f5" stroke="#bf4520" stroke-width="2"/>
+        <text x="847" y="228" text-anchor="middle" font-family="Geist, sans-serif" font-size="14" font-weight="600" fill="#bf4520">Merge Ready</text>
+        <line x1="780" y1="244" x2="914" y2="244" stroke="rgba(191,69,32,0.22)" stroke-width="1"/>
+        <text x="847" y="268" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" font-weight="600" fill="#2d3142">deploy-local.yml</text>
+        <text x="847" y="288" text-anchor="middle" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">Self-Hosted Runner</text>
+        <text x="847" y="310" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#2e5aa8">make deploy</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

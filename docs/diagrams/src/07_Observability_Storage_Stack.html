@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Observability &amp; Storage Stack</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Observability · Metrics, Logs &amp; Traces</p>
+    <h1>Unified Hub Observability: Thanos, Loki, Tempo &amp; Grafana</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="observability-storage-stack-title observability-storage-stack-desc">
+        <title id="observability-storage-stack-title">Unified Hub Observability &amp; Storage Stack</title>
+        <desc id="observability-storage-stack-desc">Prometheus with Thanos Sidecar, Store Gateway, Compactor, and Querier alongside Loki and Tempo backed by MinIO S3 and visualized in Grafana across 8 dashboards.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
+
+        <!-- Connectors (drawn before nodes) -->
+        <!-- MinIO -> Thanos Store/Compactor, Loki, Tempo -->
+        <path d="M 140 166 L 140 120 L 246 120" fill="none" stroke="#4f5d75" stroke-width="1.6" marker-end="url(#arrow)"/>
+        <path d="M 218 266 L 246 266" fill="none" stroke="#4f5d75" stroke-width="1.6" marker-end="url(#arrow)"/>
+        <path d="M 218 334 L 246 334" fill="none" stroke="#4f5d75" stroke-width="1.6" marker-end="url(#arrow)"/>
+        <path d="M 140 370 L 140 444 L 246 444" fill="none" stroke="#4f5d75" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+        <!-- Thanos Store + Prometheus/Sidecar -> Thanos Querier -->
+        <path d="M 464 114 L 518 114 L 518 184 L 542 184" fill="none" stroke="#bf4520" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+        <path d="M 464 236 L 542 236" fill="none" stroke="#bf4520" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+
+        <!-- Tempo local-blocks remote-write -> Prometheus (routed right of Loki at x=494) -->
+        <path d="M 464 422 L 494 422 L 494 268 L 468 268" fill="none" stroke="#2e5aa8" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-link)"/>
+        <rect x="468" y="380" width="96" height="28" rx="4" fill="#f5f5f5"/>
+        <text x="516" y="393" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.5" fill="#2e5aa8">local-blocks</text>
+        <text x="516" y="403" text-anchor="middle" font-family="Geist Mono, monospace" font-size="8.5" fill="#2e5aa8">remote-write</text>
+
+        <!-- Querier, Loki, Tempo -> Grafana -->
+        <path d="M 712 214 L 740 214 L 740 226 L 762 226" fill="none" stroke="#bf4520" stroke-width="2" marker-end="url(#arrow-accent)"/>
+        <path d="M 464 334 L 740 334 L 740 282 L 762 282" fill="none" stroke="#4f5d75" stroke-width="1.8" marker-end="url(#arrow)"/>
+        <path d="M 464 446 L 746 446 L 746 338 L 762 338" fill="none" stroke="#4f5d75" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+        <!-- Left: MinIO S3 Storage -->
+        <rect x="34" y="168" width="184" height="202" rx="10" fill="#ececec" stroke="#2d3142" stroke-width="1.8"/>
+        <text x="126" y="196" text-anchor="middle" font-family="Geist, sans-serif" font-size="14" font-weight="600" fill="#2d3142">MinIO S3 (:9000)</text>
+        <text x="126" y="216" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#5a6580">Chainguard Distroless</text>
+        <rect x="50" y="232" width="152" height="34" rx="6" fill="#f5f5f5" stroke="#bfc0c0" stroke-width="1.2"/>
+        <text x="126" y="253" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#2d3142">bucket: thanos</text>
+        <rect x="50" y="276" width="152" height="34" rx="6" fill="#f5f5f5" stroke="#bfc0c0" stroke-width="1.2"/>
+        <text x="126" y="297" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#2d3142">bucket: loki</text>
+        <rect x="50" y="320" width="152" height="34" rx="6" fill="#f5f5f5" stroke="#bfc0c0" stroke-width="1.2"/>
+        <text x="126" y="341" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#2d3142">bucket: tempo</text>
+
+        <!-- Middle Column: Metrics, Logs, Traces Engines -->
+        <rect x="250" y="48" width="214" height="122" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="357" y="72" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">Thanos Store &amp; Compactor</text>
+        <text x="357" y="92" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">raw: 7d | 5m: 30d | 1h: 90d</text>
+        <text x="357" y="112" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#5a6580">index-cache: 128MB | pool: 256MB</text>
+        <text x="357" y="132" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#5a6580">sync-block-duration: 5m</text>
+        <text x="357" y="152" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#2e5aa8">v0.42.0 (chart 17.3.1)</text>
+
+        <rect x="250" y="186" width="214" height="104" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="357" y="212" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">Prometheus + Sidecar</text>
+        <text x="357" y="232" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">Local TSDB: 24h retention</text>
+        <text x="357" y="252" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#5a6580">Sidecar uploads blocks every 2h</text>
+        <text x="357" y="272" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#2e5aa8">v3.16.0 (59 Rules + Pyrra)</text>
+
+        <rect x="250" y="302" width="214" height="86" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="357" y="328" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">Grafana Loki 3.7.11</text>
+        <text x="357" y="348" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">Schema v13 | Retention: 168h</text>
+        <text x="357" y="368" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#5a6580">Structured Metadata (:3100)</text>
+
+        <rect x="250" y="406" width="214" height="90" rx="8" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.6"/>
+        <text x="357" y="432" text-anchor="middle" font-family="Geist, sans-serif" font-size="13" font-weight="600" fill="#2d3142">Grafana Tempo 2.9.0</text>
+        <text x="357" y="452" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">vParquet4 | Retention: 24h</text>
+        <text x="357" y="472" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#5a6580">TraceQL + Query (:3200)</text>
+
+        <!-- Thanos Querier (Focal) -->
+        <rect x="546" y="148" width="166" height="130" rx="10" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="2"/>
+        <text x="629" y="178" text-anchor="middle" font-family="Geist, sans-serif" font-size="14" font-weight="600" fill="#bf4520">Thanos Querier</text>
+        <text x="629" y="200" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10.5" fill="#2d3142">:9090 PromQL</text>
+        <text x="629" y="220" text-anchor="middle" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">Merges 24h live</text>
+        <text x="629" y="236" text-anchor="middle" font-family="Geist, sans-serif" font-size="11" fill="#4f5d75">+ 90d MinIO history</text>
+        <text x="629" y="258" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" fill="#bf4520">auto-downsampling</text>
+
+        <!-- Right: Grafana -->
+        <rect x="766" y="148" width="164" height="260" rx="10" fill="#f5f5f5" stroke="#2e5aa8" stroke-width="2"/>
+        <text x="848" y="178" text-anchor="middle" font-family="Geist, sans-serif" font-size="15" font-weight="600" fill="#2e5aa8">Grafana 13.3.2</text>
+        <text x="848" y="198" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#4f5d75">http://localhost:3000</text>
+        <line x1="784" y1="214" x2="912" y2="214" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="848" y="236" text-anchor="middle" font-family="Geist, sans-serif" font-size="12" font-weight="600" fill="#2d3142">8 OTel Dashboards</text>
+        <text x="848" y="258" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">01-overview</text>
+        <text x="848" y="274" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">02-topology</text>
+        <text x="848" y="290" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">03-slos / 04-slo-detail</text>
+        <text x="848" y="306" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">05-metrics / 06-events</text>
+        <text x="848" y="322" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#4f5d75">07-network / 08-database</text>
+        <line x1="784" y1="342" x2="912" y2="342" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+        <text x="848" y="366" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#2e5aa8">Trace-to-Logs</text>
+        <text x="848" y="384" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9.5" fill="#2e5aa8">Logs-to-Traces</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
