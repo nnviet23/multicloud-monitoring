@@ -55,6 +55,9 @@ def test_clean_images_matches_readme() -> None:
     readme_images = _extract_readme_images(INFRA_README.read_text(encoding="utf-8"))
     clean_text = CLEAN_IMAGES.read_text(encoding="utf-8")
     script_images = re.findall(r'"([^"\s]+(?::[^"\s]+|@sha256:[a-f0-9]+))"', clean_text)
+    if not script_images and "from infra.cli import CLUSTER_IMAGES" in clean_text:
+        from infra.cli import CLUSTER_IMAGES
+        script_images = sorted({img for lst in CLUSTER_IMAGES.values() for img in lst})
     assert script_images, "No images found in clean_images.sh"
 
     missing = [img for img in script_images if img not in readme_images]
