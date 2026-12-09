@@ -1142,7 +1142,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_spans{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_metric_points{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_log_records{k8s_cluster_name=~\"$cluster\"}[5m]))",
+              "expr": "(sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_spans{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_metric_points{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_log_records{k8s_cluster_name=~\"$cluster\"}[5m]))) or vector(0)",
               "legendFormat": "{{k8s_cluster_name}}"
             }
           ]
@@ -1195,7 +1195,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_send_failed_spans{k8s_cluster_name=~\"$cluster\"}[5m]) + rate(otelcol_exporter_enqueue_failed_spans{k8s_cluster_name=~\"$cluster\"}[5m]))",
+              "expr": "(sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_send_failed_spans{k8s_cluster_name=~\"$cluster\"}[5m]) + rate(otelcol_exporter_enqueue_failed_spans{k8s_cluster_name=~\"$cluster\"}[5m]))) or vector(0)",
               "legendFormat": "{{k8s_cluster_name}}/{{exporter}}"
             }
           ]
