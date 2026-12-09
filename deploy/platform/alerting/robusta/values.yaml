@@ -149,17 +149,23 @@ customPlaybooks:
             *Database (08-database):* http://localhost:3000/d/08-database?var-cluster=${k8s_cluster_name}
             *LogQL (Structured Metadata):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"}`
 
-  # Playbook 5 (Hub K8s Event Trigger via kubewatch): capture OOMKilled & Warning events
-  - name: "HubK8sEventAlerts"
+  # Playbook 5a (Hub K8s Warning Event Trigger via kubewatch)
+  - name: "HubK8sWarningEvents"
     triggers:
-      - on_pod_oom_killed:
-          namespace_prefix: monitoring
       - on_kubernetes_warning_event:
           namespace_prefix: monitoring
           exclude:
             - "FailedScheduling"
     actions:
       - event_report: {}
+
+  # Playbook 5b (Hub Pod OOMKilled Event Trigger via kubewatch)
+  - name: "HubPodOomKilledEvent"
+    triggers:
+      - on_pod_oom_killed:
+          namespace_prefix: monitoring
+    actions:
+      - pod_oom_killer_enricher: {}
 
   # Playbook 6 (OOMKilled Auto-Remediation Guidance): enrich with PR workflow reference
   - name: "OomKilledAutoRemediateEnrichment"

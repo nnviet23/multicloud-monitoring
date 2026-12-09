@@ -251,7 +251,6 @@ if ! wait_for_secret "${AZURE_CTX}" "teastore" "teastore-mysql-secret" 30 || \
     echo "--> Azure SealedSecrets did not decrypt with existing ciphertext; re-sealing Azure (AUTO_RESEAL=true)..."
     "${PYTHON_BIN}" -m infra.cli seal-secrets --cluster azure --env-file "${REPO_ROOT}/.env.enc"
     kubectl --context "${AZURE_CTX}" apply -k "${REPO_ROOT}/deploy/clusters/azure"
-    kubectl --context "${AZURE_CTX}" -n monitoring rollout restart deployment/otel-collector-spoke || true
     if ! wait_for_secret "${AZURE_CTX}" "teastore" "teastore-mysql-secret" 30 || \
        ! wait_for_secret "${AZURE_CTX}" "monitoring" "teastore-mysql-secret" 30; then
       echo "[ERROR] Azure SealedSecrets (teastore-mysql-secret) did not decrypt on ${AZURE_CTX} after re-sealing." >&2
