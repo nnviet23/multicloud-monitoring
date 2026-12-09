@@ -217,6 +217,14 @@ runner:
         secretKeyRef:
           name: robusta-secrets
           key: TELEGRAM_CHAT_ID
+    - name: HTTPS_PROXY
+      valueFrom:
+        secretKeyRef:
+          name: robusta-secrets
+          key: HTTPS_PROXY
+          optional: true
+    - name: NO_PROXY
+      value: "localhost,127.0.0.1,.svc,.svc.cluster.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
 
 # 5. Robusta Forwarder (kubewatch - Hub K8s API event listener)
 kubewatch:
