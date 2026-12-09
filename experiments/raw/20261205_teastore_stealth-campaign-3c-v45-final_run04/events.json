@@ -1,0 +1,52 @@
+{
+  "phases": [
+    {
+      "id": "baseline",
+      "start": "2026-12-05T17:41:23.139352+00:00",
+      "end": "2026-12-05T17:42:33.147010+00:00"
+    },
+    {
+      "id": "stealth_cpu_miner",
+      "start": "2026-12-05T17:42:33.517716+00:00",
+      "end": "2026-12-05T17:44:28.529854+00:00",
+      "target": "aws:teastore-recommender",
+      "mode": "cpu_stealth_duty_cycle_sub_3_5_sigma",
+      "duty_pct": 36
+    },
+    {
+      "id": "recovery_after_stealth_cpu_miner",
+      "start": "2026-12-05T17:44:31.530295+00:00",
+      "end": "2026-12-05T17:46:01.540860+00:00"
+    },
+    {
+      "id": "stealth_subtle_db_contention",
+      "start": "2026-12-05T17:46:02.033969+00:00",
+      "end": "2026-12-05T17:47:52.054325+00:00",
+      "target": "azure:teastore-persistence",
+      "mode": "subtle_sub_slo_db_lock_jitter",
+      "lock_pulse_ms": 110,
+      "free_gap_ms": 65,
+      "cache_flush_interval_s": 3.0,
+      "connection_id": 4483
+    },
+    {
+      "id": "recovery_after_stealth_subtle_db_contention",
+      "start": "2026-12-05T17:47:52.458799+00:00",
+      "end": "2026-12-05T17:49:22.472158+00:00"
+    },
+    {
+      "id": "stealth_silent_blackhole",
+      "start": "2026-12-05T17:49:22.618516+00:00",
+      "end": "2026-12-05T17:51:17.631393+00:00",
+      "target": "aws:teastore-recommender",
+      "mode": "frontend_feature_flag_silent_blackhole",
+      "webui_http_status": 200
+    },
+    {
+      "id": "recovery_after_stealth_silent_blackhole",
+      "start": "2026-12-05T17:51:17.631855+00:00",
+      "end": "2026-12-05T17:52:47.650102+00:00"
+    }
+  ],
+  "cleanup_errors": []
+}

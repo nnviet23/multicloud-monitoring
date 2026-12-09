@@ -1,0 +1,5 @@
+# ai-engine/configs/model_config_v4.yaml -> ai-engine/models/saved_v4
+b857800d5d70f4cab9faa9f279fc1c0b6e219b0a1e389c3f9121b0a68bdd5885  ai-engine/models/saved_v4/stgat_predictor.pt
+3c7b3cda31e8bc0df173fc01c0705cec7f9916f21f68bd80e0282880b0384080  ai-engine/models/saved_v4/entity_baselines.json
+737ffe1f570a5b770da734d8f731d8cfa24c009126aa392cc42851ec02e4a84a  ai-engine/models/saved_v4/incident_memory.json
+f0b566d37579ce4462624157623fae0f548c98e80eff1c81b1db0b9e2d675c5f  ai-engine/models/saved_v4/threshold_config.json

@@ -1,0 +1,151 @@
+{
+  "mode": "real_live_stealth_faults",
+  "results": [
+    {
+      "id": "baseline",
+      "start": "2026-12-05T18:46:31.744991+00:00",
+      "end": "2026-12-05T18:47:31.752062+00:00",
+      "samples": 3,
+      "alerts": 0,
+      "model_alerts": 0,
+      "early_warnings": 0,
+      "detection_seconds": null,
+      "early_warning_seconds": null,
+      "rca_causes": []
+    },
+    {
+      "id": "benign_flash_ramp",
+      "start": "2026-12-05T18:47:31.753145+00:00",
+      "end": "2026-12-05T18:49:11.763628+00:00",
+      "target": "none (benign_flash_crowd)",
+      "mode": "benign_flash_crowd_42_extra_users",
+      "extra_users": 42,
+      "samples": 7,
+      "alerts": 0,
+      "model_alerts": 0,
+      "early_warnings": 0,
+      "detection_seconds": null,
+      "early_warning_seconds": null,
+      "rca_causes": []
+    },
+    {
+      "id": "recovery_after_benign_flash_ramp",
+      "start": "2026-12-05T18:49:14.182233+00:00",
+      "end": "2026-12-05T18:50:39.199075+00:00",
+      "samples": 5,
+      "alerts": 0,
+      "model_alerts": 0,
+      "early_warnings": 0,
+      "detection_seconds": null,
+      "early_warning_seconds": null,
+      "rca_causes": []
+    },
+    {
+      "id": "stealth_cpu_miner",
+      "start": "2026-12-05T18:50:39.656295+00:00",
+      "end": "2026-12-05T18:52:34.670485+00:00",
+      "target": "aws:teastore-recommender",
+      "mode": "cpu_stealth_duty_cycle_sub_3_5_sigma",
+      "duty_pct": 36,
+      "samples": 9,
+      "alerts": 4,
+      "model_alerts": 4,
+      "early_warnings": 0,
+      "detection_seconds": 80.3,
+      "early_warning_seconds": null,
+      "rca_causes": [
+        "[SERVICE_CPU_BOTTLENECK] aws:teastore-recommender (CPU=41.2%, T_self=5ms, conf=94%)",
+        "[aws:teastore-recommender] max_pod_cpu_pct (counterfactual_attr=95%, z=+3.3)",
+        "[CROSS_CLOUD_WAN_DELAY] cross-cloud->(azure:teastore-persistence) (T_WAN_inferred=215ms, client_p95=220ms, server_p95=5ms)",
+        "[azure:teastore-persistence] client_latency_p95 (counterfactual_attr=92%, z=+5.6)",
+        "[CO_ACTIVE:SERVICE_CPU_BOTTLENECK] aws:teastore-recommender (score=4.01)",
+        "[SERVICE_CPU_BOTTLENECK] aws:teastore-recommender (CPU=41.1%, T_self=5ms, conf=93%)"
+      ]
+    },
+    {
+      "id": "recovery_after_stealth_cpu_miner",
+      "start": "2026-12-05T18:52:37.674196+00:00",
+      "end": "2026-12-05T18:54:02.683602+00:00",
+      "samples": 6,
+      "alerts": 0,
+      "model_alerts": 0,
+      "early_warnings": 0,
+      "detection_seconds": 2.3,
+      "early_warning_seconds": null,
+      "rca_causes": []
+    },
+    {
+      "id": "stealth_subtle_db_contention",
+      "start": "2026-12-05T18:54:03.197852+00:00",
+      "end": "2026-12-05T18:55:53.208933+00:00",
+      "target": "azure:teastore-persistence",
+      "mode": "subtle_sub_slo_db_lock_jitter",
+      "lock_pulse_ms": 110,
+      "free_gap_ms": 65,
+      "cache_flush_interval_s": 3.0,
+      "connection_id": 7354,
+      "samples": 8,
+      "alerts": 5,
+      "model_alerts": 5,
+      "early_warnings": 0,
+      "detection_seconds": 66.8,
+      "early_warning_seconds": null,
+      "rca_causes": [
+        "[SUBTLE_CORRELATION_DEGRADATION] azure:teastore-persistence (score=3.64, Martingale=6.11, conf=81%)",
+        "[azure:teastore-persistence] server_latency_p95 (counterfactual_attr=66%, z=+2.4)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (counterfactual_attr=23%, z=+1.1)",
+        "[SUBTLE_CORRELATION_DEGRADATION] azure:teastore-persistence (score=3.67, Martingale=7.11, conf=80%)",
+        "[azure:teastore-persistence] server_latency_p95 (counterfactual_attr=66%, z=+2.3)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (counterfactual_attr=26%, z=+1.1)"
+      ]
+    },
+    {
+      "id": "recovery_after_stealth_subtle_db_contention",
+      "start": "2026-12-05T18:55:53.388286+00:00",
+      "end": "2026-12-05T18:57:18.396927+00:00",
+      "samples": 5,
+      "alerts": 0,
+      "model_alerts": 0,
+      "early_warnings": 0,
+      "detection_seconds": 6.6,
+      "early_warning_seconds": null,
+      "rca_causes": []
+    },
+    {
+      "id": "stealth_dual_simultaneous",
+      "start": "2026-12-05T18:57:18.506146+00:00",
+      "end": "2026-12-05T18:59:13.516784+00:00",
+      "target": "aws:teastore-recommender + azure:teastore-persistence",
+      "mode": "simultaneous_blackhole_plus_amplification",
+      "target_extra_qps": 155.0,
+      "samples": 9,
+      "alerts": 5,
+      "model_alerts": 5,
+      "early_warnings": 0,
+      "detection_seconds": 71.5,
+      "early_warning_seconds": null,
+      "rca_causes": [
+        "[TRAFFIC_AMPLIFICATION_STORM] azure:teastore-persistence (obs_qps=192.1/s vs peer_expected=46.5/s, cons_z=+5.8, conf=99%)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (counterfactual_attr=90%, z=+1.4)",
+        "[azure:teastore-persistence] max_pod_cpu_pct (counterfactual_attr=10%, z=+0.4)",
+        "[CO_ACTIVE:SILENT_TRAFFIC_BLACKHOLE] aws:teastore-recommender (obs_qps=0.1/s vs peer_expected=4.0/s, cons_z=-6.9)",
+        "[SILENT_TRAFFIC_BLACKHOLE] aws:teastore-recommender (obs_qps=0.1/s vs peer_expected=4.1/s, cons_z=-6.9, conf=100%)",
+        "[aws:teastore-recommender] max_pod_ram_pct (counterfactual_attr=100%, z=+0.2)"
+      ]
+    },
+    {
+      "id": "recovery_after_stealth_dual_simultaneous",
+      "start": "2026-12-05T18:59:13.520503+00:00",
+      "end": "2026-12-05T19:00:38.529156+00:00",
+      "samples": 5,
+      "alerts": 0,
+      "model_alerts": 0,
+      "early_warnings": 0,
+      "detection_seconds": 6.5,
+      "early_warning_seconds": null,
+      "rca_causes": []
+    }
+  ],
+  "error": null,
+  "cleanup_errors": []
+}

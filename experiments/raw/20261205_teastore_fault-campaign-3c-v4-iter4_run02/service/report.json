@@ -1,0 +1,74 @@
+{
+  "mode": "real_service_faults",
+  "results": [
+    {
+      "id": "baseline",
+      "start": "2026-12-04T19:14:26.831716+00:00",
+      "end": "2026-12-04T19:15:26.839729+00:00",
+      "samples": 3,
+      "alerts": 0,
+      "model_alerts": 0,
+      "rca_causes": [],
+      "passed": true
+    },
+    {
+      "id": "db_lock",
+      "start": "2026-12-04T19:15:29.349889+00:00",
+      "end": "2026-12-04T19:16:29.356222+00:00",
+      "sql_lock_verified": true,
+      "independent_reader_exit_code": 124,
+      "samples": 3,
+      "alerts": 3,
+      "model_alerts": 3,
+      "rca_causes": [
+        "[DATABASE_BOTTLENECK] azure:teastore-persistence -> MariaDB (T_DB=1775ms, trace_age=33s)",
+        "[azure:teastore-persistence] server_latency_p95 (counterfactual_attr=64%, z=+10.0)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (counterfactual_attr=18%, z=+2.5)",
+        "[DATABASE_BOTTLENECK] azure:teastore-persistence -> MariaDB (T_DB=278ms, trace_age=22s)",
+        "[azure:teastore-persistence] server_latency_p95 (counterfactual_attr=62%, z=+10.0)",
+        "[azure:teastore-persistence] max_pod_ram_pct (counterfactual_attr=22%, z=+2.5)",
+        "[DATABASE_BOTTLENECK] azure:teastore-persistence -> MariaDB (T_DB=310ms, trace_age=22s)",
+        "[azure:teastore-persistence] server_latency_p95 (counterfactual_attr=66%, z=+10.0)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (counterfactual_attr=22%, z=+2.5)"
+      ],
+      "passed": true
+    },
+    {
+      "id": "recovery_after_db_lock",
+      "start": "2026-12-04T19:16:29.527046+00:00",
+      "end": "2026-12-04T19:18:29.539112+00:00",
+      "samples": 9,
+      "alerts": 0,
+      "model_alerts": 0,
+      "rca_causes": [],
+      "passed": true
+    },
+    {
+      "id": "webui_outage",
+      "start": "2026-12-04T19:18:29.773421+00:00",
+      "end": "2026-12-04T19:19:29.779694+00:00",
+      "samples": 3,
+      "alerts": 2,
+      "model_alerts": 0,
+      "rca_causes": [
+        "[SERVICE_AVAILABILITY_OUTAGE] aws:teastore-webui (end-to-end probe unreachable, conf=95%)",
+        "[aws:teastore-webui] max_pod_ram_pct (counterfactual_attr=88%, z=+1.0)",
+        "[aws:teastore-webui] ram_floor_2m_pct (counterfactual_attr=12%, z=+0.2)",
+        "[aws:teastore-webui] max_pod_ram_pct (counterfactual_attr=96%, z=+1.0)"
+      ],
+      "passed": true
+    },
+    {
+      "id": "recovery_after_webui_outage",
+      "start": "2026-12-04T19:19:48.184557+00:00",
+      "end": "2026-12-04T19:21:48.196868+00:00",
+      "samples": 9,
+      "alerts": 0,
+      "model_alerts": 0,
+      "rca_causes": [],
+      "passed": true
+    }
+  ],
+  "error": null,
+  "cleanup_errors": []
+}

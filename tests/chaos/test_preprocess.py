@@ -1,5 +1,6 @@
 """Preprocessing guarantees: gap-aware windows, blocked split, provenance."""
 import json
+import math
 import os
 import subprocess
 import sys
@@ -139,6 +140,26 @@ class BlockedSplitTest(unittest.TestCase):
             self.assertEqual(summary["window_overlap_between_train_and_val"], 0)
             self.assertGreater(summary["val_windows"], 0)
             self.assertEqual(np.load(tmp / "processed/val_windows.npy").shape[1:], (12, 8))
+
+    def test_v3_log1p_transform_is_persisted_in_baselines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            target = tmp / "raw" / "20990101_teastore_normal-v3_run01" / "metrics" / "entity_features.csv"
+            target.parent.mkdir(parents=True)
+            df = frame(260).drop(columns=["source_run"])
+            df["qps"] = 99.0
+            df.to_csv(target, index=False)
+            cfg = yaml.safe_load((ROOT / "ai-engine/configs/model_config_v3.yaml").read_text(encoding="utf-8"))
+            cfg["data"].update(raw_csv_paths=[str(target)], processed_dir=str(tmp / "processed"),
+                               entity_baselines_path=str(tmp / "baselines.json"), split_strategy="blocked",
+                               split_block_rows=40, val_every_n_blocks=4, embargo_rows=12)
+            config = tmp / "config.yaml"
+            config.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+            subprocess.run([sys.executable, str(ROOT / "ai-engine/data/preprocess.py"), "--config", str(config)],
+                           check=True, capture_output=True, cwd=ROOT)
+            baselines = json.loads((tmp / "baselines.json").read_text(encoding="utf-8"))
+            self.assertEqual(baselines.get("__feature_transforms__"), {"qps": "log1p"})
+            self.assertAlmostEqual(baselines["aws:teastore-webui"]["features"]["qps"]["median"], math.log1p(99.0), places=4)
 
 
 if __name__ == "__main__":

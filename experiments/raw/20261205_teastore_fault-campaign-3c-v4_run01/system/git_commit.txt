@@ -1,0 +1,45 @@
+f7c26f1e0a96e6862cd3ca56f227a45254c39eff
+ M .github/workflows/ci.yml
+ M Makefile
+ M README.md
+ M ai-engine/README.md
+ M ai-engine/data/analyze_data.py
+ M ai-engine/data/preprocess.py
+ M ai-engine/inference/detector.py
+ M ai-engine/inference/evaluate_test.py
+ M ai-engine/inference/replay_eval.py
+ M ai-engine/training/recalibrate.py
+ M ai-engine/training/train.py
+ M deploy/platform/metrics-thanos/rules/05-wan-network-rules.yaml
+ M docs/architecture/decisions/ADR-0013-why-ai-anomaly-detection-and-rca.md
+ M docs/runbooks.md
+ M docs/runbooks/runbook-06-ai-anomaly-inference-down.md
+ M scripts/run_fault_campaign.sh
+ M scripts/run_random_users_test.sh
+ M scripts/threshold_sweep.py
+ M tests/chaos/run_live.py
+ M tests/chaos/run_service_faults.py
+ M tests/chaos/test_detector_runtime.py
+ M tests/chaos/test_live_evaluation.py
+ M tests/chaos/test_preprocess.py
+?? ai-engine/configs/model_config_v4.yaml
+?? ai-engine/data/external/
+?? ai-engine/data/processed_v4/
+?? ai-engine/evaluation/
+?? ai-engine/inference/v4_engine.py
+?? ai-engine/models/causal_rca.py
+?? ai-engine/models/conformal_evt.py
+?? ai-engine/models/incident_memory.py
+?? ai-engine/models/log_intelligence.py
+?? ai-engine/models/predictive_health.py
+?? ai-engine/models/remediation.py
+?? ai-engine/models/saved_v4/
+?? ai-engine/models/stgat_predictor.py
+?? ai-engine/training/train_v4.py
+?? experiments/processed/benchmark_rcaeval_iter1.json
+?? experiments/processed/benchmark_rcaeval_iter2.json
+?? experiments/processed/benchmark_v4_final.json
+?? experiments/processed/benchmark_v4_iter1.json
+?? experiments/processed/benchmark_v4_iter2.json
+?? experiments/raw/20261205_teastore_fault-campaign-3c-v4_run01/
+?? tests/chaos/test_v4_engine.py

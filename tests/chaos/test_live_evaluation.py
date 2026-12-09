@@ -1,8 +1,11 @@
 """Ensure a live test cannot pass on SLO guards or missing telemetry alone."""
 import importlib.util
+import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
+import yaml
 
 spec = importlib.util.spec_from_file_location("run_live", Path(__file__).with_name("run_live.py"))
 live = importlib.util.module_from_spec(spec)
@@ -64,6 +67,20 @@ class LiveEvaluationTests(unittest.TestCase):
         result = live.evaluate([old, *records], [self.phase("baseline")], 30)
         self.assertEqual(result["passed"], 1)
         self.assertEqual(result["results"][0]["samples"], 3)
+
+    def test_probe_slow_ms_reads_configured_model_save_dir(self):
+        self.assertEqual(live.DEFAULT_MODEL_CONFIG, "ai-engine/configs/model_config_v3.yaml")
+        v3_meta = json.loads((live.ROOT / "ai-engine/models/saved_v3/threshold_config.json").read_text(encoding="utf-8"))
+        self.assertAlmostEqual(live.probe_slow_ms(), float(v3_meta["slo_guards"]["global"]["probe_slow_ms"]))
+        with tempfile.TemporaryDirectory() as tmp:
+            save_dir = Path(tmp) / "custom_model"
+            save_dir.mkdir()
+            (save_dir / "threshold_config.json").write_text(
+                json.dumps({"slo_guards": {"global": {"probe_slow_ms": 815.0}}}), encoding="utf-8"
+            )
+            cfg_path = Path(tmp) / "custom_config.yaml"
+            cfg_path.write_text(yaml.safe_dump({"training": {"save_dir": str(save_dir)}}), encoding="utf-8")
+            self.assertEqual(live.probe_slow_ms(str(cfg_path)), 815.0)
 
 
 

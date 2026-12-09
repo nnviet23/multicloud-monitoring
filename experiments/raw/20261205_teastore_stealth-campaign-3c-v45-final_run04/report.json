@@ -1,0 +1,125 @@
+{
+  "mode": "real_live_stealth_faults",
+  "results": [
+    {
+      "id": "baseline",
+      "start": "2026-12-05T17:41:23.139352+00:00",
+      "end": "2026-12-05T17:42:33.147010+00:00",
+      "samples": 4,
+      "alerts": 0,
+      "model_alerts": 0,
+      "early_warnings": 0,
+      "detection_seconds": null,
+      "early_warning_seconds": null,
+      "rca_causes": []
+    },
+    {
+      "id": "stealth_cpu_miner",
+      "start": "2026-12-05T17:42:33.517716+00:00",
+      "end": "2026-12-05T17:44:28.529854+00:00",
+      "target": "aws:teastore-recommender",
+      "mode": "cpu_stealth_duty_cycle_sub_3_5_sigma",
+      "duty_pct": 36,
+      "samples": 8,
+      "alerts": 4,
+      "model_alerts": 4,
+      "early_warnings": 0,
+      "detection_seconds": 78.5,
+      "early_warning_seconds": null,
+      "rca_causes": [
+        "[SERVICE_CPU_BOTTLENECK] aws:teastore-recommender (CPU=41.3%, T_self=5ms, conf=93%)",
+        "[aws:teastore-recommender] max_pod_cpu_pct (counterfactual_attr=95%, z=+3.3)",
+        "[SERVICE_CPU_BOTTLENECK] aws:teastore-recommender (CPU=41.1%, T_self=5ms, conf=93%)",
+        "[aws:teastore-recommender] max_pod_cpu_pct (counterfactual_attr=96%, z=+3.3)",
+        "[aws:teastore-recommender] max_pod_cpu_pct (counterfactual_attr=93%, z=+3.3)"
+      ]
+    },
+    {
+      "id": "recovery_after_stealth_cpu_miner",
+      "start": "2026-12-05T17:44:31.530295+00:00",
+      "end": "2026-12-05T17:46:01.540860+00:00",
+      "samples": 6,
+      "alerts": 1,
+      "model_alerts": 1,
+      "early_warnings": 0,
+      "detection_seconds": 0.5,
+      "early_warning_seconds": null,
+      "rca_causes": [
+        "[aws:teastore-recommender] max_pod_cpu_pct (counterfactual_attr=93%, z=+1.9)"
+      ]
+    },
+    {
+      "id": "stealth_subtle_db_contention",
+      "start": "2026-12-05T17:46:02.033969+00:00",
+      "end": "2026-12-05T17:47:52.054325+00:00",
+      "target": "azure:teastore-persistence",
+      "mode": "subtle_sub_slo_db_lock_jitter",
+      "lock_pulse_ms": 110,
+      "free_gap_ms": 65,
+      "cache_flush_interval_s": 3.0,
+      "connection_id": 4483,
+      "samples": 8,
+      "alerts": 2,
+      "model_alerts": 2,
+      "early_warnings": 0,
+      "detection_seconds": 60.0,
+      "early_warning_seconds": null,
+      "rca_causes": [
+        "[SUBTLE_CORRELATION_DEGRADATION] azure:teastore-persistence (score=8.41, Martingale=5.63, conf=63%)",
+        "[azure:teastore-persistence] client_latency_p95 (counterfactual_attr=64%, z=+5.6)",
+        "[azure:teastore-persistence] server_latency_p95 (counterfactual_attr=30%, z=+2.5)",
+        "[SUBTLE_CORRELATION_DEGRADATION] azure:teastore-persistence (score=3.14, conf=50%)",
+        "[azure:teastore-persistence] server_latency_p95 (counterfactual_attr=76%, z=+2.2)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (counterfactual_attr=12%, z=+0.6)"
+      ]
+    },
+    {
+      "id": "recovery_after_stealth_subtle_db_contention",
+      "start": "2026-12-05T17:47:52.458799+00:00",
+      "end": "2026-12-05T17:49:22.472158+00:00",
+      "samples": 6,
+      "alerts": 0,
+      "model_alerts": 0,
+      "early_warnings": 0,
+      "detection_seconds": null,
+      "early_warning_seconds": null,
+      "rca_causes": []
+    },
+    {
+      "id": "stealth_silent_blackhole",
+      "start": "2026-12-05T17:49:22.618516+00:00",
+      "end": "2026-12-05T17:51:17.631393+00:00",
+      "target": "aws:teastore-recommender",
+      "mode": "frontend_feature_flag_silent_blackhole",
+      "webui_http_status": 200,
+      "samples": 8,
+      "alerts": 5,
+      "model_alerts": 5,
+      "early_warnings": 0,
+      "detection_seconds": 69.4,
+      "early_warning_seconds": null,
+      "rca_causes": [
+        "[azure:teastore-persistence] ram_floor_2m_pct (counterfactual_attr=58%, z=+0.7)",
+        "[azure:teastore-persistence] max_pod_ram_pct (counterfactual_attr=42%, z=+1.0)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (counterfactual_attr=100%, z=+0.7)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (counterfactual_attr=50%, z=+0.7)",
+        "[azure:teastore-persistence] max_pod_ram_pct (counterfactual_attr=50%, z=+1.3)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (counterfactual_attr=85%, z=+0.7)"
+      ]
+    },
+    {
+      "id": "recovery_after_stealth_silent_blackhole",
+      "start": "2026-12-05T17:51:17.631855+00:00",
+      "end": "2026-12-05T17:52:47.650102+00:00",
+      "samples": 6,
+      "alerts": 0,
+      "model_alerts": 0,
+      "early_warnings": 0,
+      "detection_seconds": 4.4,
+      "early_warning_seconds": null,
+      "rca_causes": []
+    }
+  ],
+  "error": null,
+  "cleanup_errors": []
+}

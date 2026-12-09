@@ -26,7 +26,7 @@ SERVICE_SCENARIOS="${SERVICE_SCENARIOS-cpu db_lock memory_leak http_5xx webui_ou
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="experiments/raw/${RUN_ID}"
 PY="${PYTHON:-python3.12}"
-DETECTOR_CONFIG="${DETECTOR_CONFIG:-ai-engine/configs/model_config.yaml}"
+DETECTOR_CONFIG="${DETECTOR_CONFIG:-ai-engine/configs/model_config_v3.yaml}"
 TC_IMAGE="${TC_IMAGE:-network-infra-check:ubuntu24.04}"
 cd "${ROOT}" || exit 1
 if [[ -e "${OUT}" ]]; then

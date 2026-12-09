@@ -1,0 +1,65 @@
+{
+  "phases": [
+    {
+      "id": "baseline",
+      "start": "2026-12-04T19:09:03.205431+00:00",
+      "end": "2026-12-04T19:10:33.205755+00:00"
+    },
+    {
+      "id": "aws_wan_delay",
+      "start": "2026-12-04T19:10:34.066599+00:00",
+      "end": "2026-12-04T19:12:04.067027+00:00",
+      "qdisc_before": [
+        {
+          "kind": "netem",
+          "handle": "8001:",
+          "root": true,
+          "refcnt": 17,
+          "options": {
+            "limit": 1000,
+            "delay": {
+              "delay": 0.01,
+              "jitter": 0.002,
+              "correlation": 0
+            },
+            "loss-random": {
+              "loss": 0.001,
+              "correlation": 0
+            },
+            "ecn": false,
+            "gap": 0
+          }
+        }
+      ],
+      "qdisc_restored": [
+        {
+          "kind": "netem",
+          "handle": "8001:",
+          "root": true,
+          "refcnt": 17,
+          "options": {
+            "limit": 1000,
+            "delay": {
+              "delay": 0.01,
+              "jitter": 0.002,
+              "correlation": 0
+            },
+            "loss-random": {
+              "loss": 0.001,
+              "correlation": 0
+            },
+            "ecn": false,
+            "gap": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "recovery_after_aws_wan_delay",
+      "start": "2026-12-04T19:12:04.545748+00:00",
+      "end": "2026-12-04T19:14:04.546049+00:00"
+    }
+  ],
+  "active_helpers": {},
+  "cleanup_errors": []
+}

@@ -29,7 +29,7 @@ OUT="${ROOT}/experiments/raw/${RUN_ID}"
 PY="${PYTHON:-${ROOT}/.venv/bin/python}"
 CLUSTERS=(hub aws azure)
 PROFILE="${PROFILE:-default}"
-read -r -a CONFIG_LIST <<< "${CONFIGS:-ai-engine/configs/model_config.yaml}"
+read -r -a CONFIG_LIST <<< "${CONFIGS:-ai-engine/configs/model_config_v3.yaml}"
 
 if [[ -e "${OUT}" ]]; then
   echo "Refusing to overwrite existing run directory ${OUT}" >&2

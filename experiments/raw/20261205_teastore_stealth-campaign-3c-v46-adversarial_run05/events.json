@@ -1,0 +1,65 @@
+{
+  "phases": [
+    {
+      "id": "baseline",
+      "start": "2026-12-05T18:46:31.744991+00:00",
+      "end": "2026-12-05T18:47:31.752062+00:00"
+    },
+    {
+      "id": "benign_flash_ramp",
+      "start": "2026-12-05T18:47:31.753145+00:00",
+      "end": "2026-12-05T18:49:11.763628+00:00",
+      "target": "none (benign_flash_crowd)",
+      "mode": "benign_flash_crowd_42_extra_users",
+      "extra_users": 42
+    },
+    {
+      "id": "recovery_after_benign_flash_ramp",
+      "start": "2026-12-05T18:49:14.182233+00:00",
+      "end": "2026-12-05T18:50:39.199075+00:00"
+    },
+    {
+      "id": "stealth_cpu_miner",
+      "start": "2026-12-05T18:50:39.656295+00:00",
+      "end": "2026-12-05T18:52:34.670485+00:00",
+      "target": "aws:teastore-recommender",
+      "mode": "cpu_stealth_duty_cycle_sub_3_5_sigma",
+      "duty_pct": 36
+    },
+    {
+      "id": "recovery_after_stealth_cpu_miner",
+      "start": "2026-12-05T18:52:37.674196+00:00",
+      "end": "2026-12-05T18:54:02.683602+00:00"
+    },
+    {
+      "id": "stealth_subtle_db_contention",
+      "start": "2026-12-05T18:54:03.197852+00:00",
+      "end": "2026-12-05T18:55:53.208933+00:00",
+      "target": "azure:teastore-persistence",
+      "mode": "subtle_sub_slo_db_lock_jitter",
+      "lock_pulse_ms": 110,
+      "free_gap_ms": 65,
+      "cache_flush_interval_s": 3.0,
+      "connection_id": 7354
+    },
+    {
+      "id": "recovery_after_stealth_subtle_db_contention",
+      "start": "2026-12-05T18:55:53.388286+00:00",
+      "end": "2026-12-05T18:57:18.396927+00:00"
+    },
+    {
+      "id": "stealth_dual_simultaneous",
+      "start": "2026-12-05T18:57:18.506146+00:00",
+      "end": "2026-12-05T18:59:13.516784+00:00",
+      "target": "aws:teastore-recommender + azure:teastore-persistence",
+      "mode": "simultaneous_blackhole_plus_amplification",
+      "target_extra_qps": 155.0
+    },
+    {
+      "id": "recovery_after_stealth_dual_simultaneous",
+      "start": "2026-12-05T18:59:13.520503+00:00",
+      "end": "2026-12-05T19:00:38.529156+00:00"
+    }
+  ],
+  "cleanup_errors": []
+}

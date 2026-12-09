@@ -1,0 +1,110 @@
+{
+  "mode": "live_k3d_fault_injection",
+  "settle_seconds": 30,
+  "passed": 2,
+  "total": 3,
+  "results": [
+    {
+      "id": "baseline",
+      "start": "2026-12-04T19:09:03.205431+00:00",
+      "end": "2026-12-04T19:10:33.205755+00:00",
+      "samples": 6,
+      "alerts": 0,
+      "model_alerts": 0,
+      "telemetry_complete": true,
+      "probes_healthy": true,
+      "rca_ok": true,
+      "rca_causes": [],
+      "detection_seconds": null,
+      "passed": true
+    },
+    {
+      "id": "aws_wan_delay",
+      "start": "2026-12-04T19:10:34.066599+00:00",
+      "end": "2026-12-04T19:12:04.067027+00:00",
+      "qdisc_before": [
+        {
+          "kind": "netem",
+          "handle": "8001:",
+          "root": true,
+          "refcnt": 17,
+          "options": {
+            "limit": 1000,
+            "delay": {
+              "delay": 0.01,
+              "jitter": 0.002,
+              "correlation": 0
+            },
+            "loss-random": {
+              "loss": 0.001,
+              "correlation": 0
+            },
+            "ecn": false,
+            "gap": 0
+          }
+        }
+      ],
+      "qdisc_restored": [
+        {
+          "kind": "netem",
+          "handle": "8001:",
+          "root": true,
+          "refcnt": 17,
+          "options": {
+            "limit": 1000,
+            "delay": {
+              "delay": 0.01,
+              "jitter": 0.002,
+              "correlation": 0
+            },
+            "loss-random": {
+              "loss": 0.001,
+              "correlation": 0
+            },
+            "ecn": false,
+            "gap": 0
+          }
+        }
+      ],
+      "samples": 6,
+      "alerts": 6,
+      "model_alerts": 6,
+      "telemetry_complete": true,
+      "probes_healthy": false,
+      "rca_ok": false,
+      "rca_causes": [
+        "[CROSS_CLOUD_WAN_DELAY] cross-cloud->(azure:teastore-persistence) (T_WAN_inferred=238ms, client_p95=242ms, server_p95=5ms)",
+        "[azure:teastore-persistence] client_latency_p95 (counterfactual_attr=57%, z=+6.2)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (counterfactual_attr=19%, z=+2.2)",
+        "[azure:teastore-persistence] client_latency_p95 (counterfactual_attr=67%, z=+6.2)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (counterfactual_attr=20%, z=+2.2)",
+        "[azure:teastore-persistence] client_latency_p95 (counterfactual_attr=65%, z=+6.2)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (counterfactual_attr=18%, z=+2.2)",
+        "[azure:teastore-persistence] client_latency_p95 (counterfactual_attr=76%, z=+6.2)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (counterfactual_attr=18%, z=+2.1)",
+        "[CROSS_CLOUD_WAN_DELAY] aws->aws (aws:teastore-recommender) (T_WAN=213ms)",
+        "[azure:teastore-persistence] client_latency_p95 (counterfactual_attr=71%, z=+6.2)",
+        "[azure:teastore-persistence] ram_floor_2m_pct (counterfactual_attr=17%, z=+2.1)",
+        "[CROSS_CLOUD_WAN_DELAY] aws->azure (azure:teastore-persistence) (T_WAN=212ms)"
+      ],
+      "detection_seconds": 17.9,
+      "passed": false
+    },
+    {
+      "id": "recovery_after_aws_wan_delay",
+      "start": "2026-12-04T19:12:04.545748+00:00",
+      "end": "2026-12-04T19:14:04.546049+00:00",
+      "samples": 9,
+      "alerts": 0,
+      "model_alerts": 0,
+      "telemetry_complete": true,
+      "probes_healthy": true,
+      "rca_ok": true,
+      "rca_causes": [],
+      "detection_seconds": 7.5,
+      "passed": true
+    }
+  ],
+  "error": null,
+  "cleanup_errors": []
+}

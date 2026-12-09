@@ -1,0 +1,468 @@
+{
+  "campaign_dir": "experiments/raw/20261205_teastore_stealth-campaign-3c-v45-final_run04",
+  "physical_stealthiness_audit": [
+    {
+      "fault": "stealth_cpu_miner",
+      "target": "aws:teastore-recommender",
+      "cycles": 11,
+      "qps_min_max": [
+        2.69,
+        3.15
+      ],
+      "srv_p95_max_ms": 5.0,
+      "cli_p95_max_ms": 16.0,
+      "cpu_max_pct": 41.3,
+      "ram_floor_max_pct": 45.9,
+      "gc_max_s_per_s": 0.005,
+      "err_5xx_max": 0.0,
+      "loki_error_lines_total": 0,
+      "http_probe_failures": 0
+    },
+    {
+      "fault": "stealth_subtle_db_contention",
+      "target": "azure:teastore-persistence",
+      "cycles": 11,
+      "qps_min_max": [
+        39.44,
+        43.02
+      ],
+      "srv_p95_max_ms": 94.1,
+      "cli_p95_max_ms": 220.0,
+      "cpu_max_pct": 4.0,
+      "ram_floor_max_pct": 43.8,
+      "gc_max_s_per_s": 0.0009,
+      "err_5xx_max": 0.0,
+      "loki_error_lines_total": 9,
+      "http_probe_failures": 0
+    },
+    {
+      "fault": "stealth_silent_blackhole",
+      "target": "aws:teastore-recommender",
+      "cycles": 11,
+      "qps_min_max": [
+        0.11,
+        2.98
+      ],
+      "srv_p95_max_ms": 4.8,
+      "cli_p95_max_ms": 16.0,
+      "cpu_max_pct": 1.8,
+      "ram_floor_max_pct": 39.1,
+      "gc_max_s_per_s": 0.005,
+      "err_5xx_max": 0.0,
+      "loki_error_lines_total": 0,
+      "http_probe_failures": 0
+    }
+  ],
+  "methods": [
+    {
+      "method": "1. Raw Loki Log ERROR Rule",
+      "normal_samples": 22,
+      "normal_fp_samples": 0,
+      "normal_ew_fp_samples": 0,
+      "normal_fpr_pct": 0.0,
+      "faults_detected": 1,
+      "faults_total": 3,
+      "recall_pct": 33.3,
+      "faults_localized": 1,
+      "localization_pct": 33.3,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": false,
+          "localized": true,
+          "all_targets_localized": true,
+          "localized_targets": [
+            "azure:teastore-persistence"
+          ],
+          "ttd_seconds": 60.0,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        }
+      ]
+    },
+    {
+      "method": "2. Static Threshold Rules (PromQL SLO)",
+      "normal_samples": 22,
+      "normal_fp_samples": 0,
+      "normal_ew_fp_samples": 0,
+      "normal_fpr_pct": 0.0,
+      "faults_detected": 1,
+      "faults_total": 3,
+      "recall_pct": 33.3,
+      "faults_localized": 1,
+      "localization_pct": 33.3,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": false,
+          "localized": true,
+          "all_targets_localized": true,
+          "localized_targets": [
+            "azure:teastore-persistence"
+          ],
+          "ttd_seconds": 50.0,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        }
+      ]
+    },
+    {
+      "method": "3. Robust 3.5-Sigma Z-Score Rule",
+      "normal_samples": 22,
+      "normal_fp_samples": 0,
+      "normal_ew_fp_samples": 0,
+      "normal_fpr_pct": 0.0,
+      "faults_detected": 1,
+      "faults_total": 3,
+      "recall_pct": 33.3,
+      "faults_localized": 0,
+      "localization_pct": 0.0,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": 70.0,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        }
+      ]
+    },
+    {
+      "method": "4. Mahalanobis Distance (Classical Math)",
+      "normal_samples": 22,
+      "normal_fp_samples": 0,
+      "normal_ew_fp_samples": 0,
+      "normal_fpr_pct": 0.0,
+      "faults_detected": 1,
+      "faults_total": 3,
+      "recall_pct": 33.3,
+      "faults_localized": 0,
+      "localization_pct": 0.0,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": 60.0,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        }
+      ]
+    },
+    {
+      "method": "5. Isolation Forest (Classical ML)",
+      "normal_samples": 22,
+      "normal_fp_samples": 0,
+      "normal_ew_fp_samples": 0,
+      "normal_fpr_pct": 0.0,
+      "faults_detected": 0,
+      "faults_total": 3,
+      "recall_pct": 0.0,
+      "faults_localized": 0,
+      "localization_pct": 0.0,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        }
+      ]
+    },
+    {
+      "method": "6. AI Engine V3 (Isolated GRU+TCN AE)",
+      "normal_samples": 22,
+      "normal_fp_samples": 0,
+      "normal_ew_fp_samples": 0,
+      "normal_fpr_pct": 0.0,
+      "faults_detected": 0,
+      "faults_total": 3,
+      "recall_pct": 0.0,
+      "faults_localized": 0,
+      "localization_pct": 0.0,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        }
+      ]
+    },
+    {
+      "method": "7. AI V4-Core (w/o Martingale & Cons)",
+      "normal_samples": 22,
+      "normal_fp_samples": 0,
+      "normal_ew_fp_samples": 0,
+      "normal_fpr_pct": 0.0,
+      "faults_detected": 0,
+      "faults_total": 3,
+      "recall_pct": 0.0,
+      "faults_localized": 0,
+      "localization_pct": 0.0,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "all_targets_localized": false,
+          "localized_targets": [],
+          "ttd_seconds": null,
+          "proactive_ew_ttd_seconds": null
+        }
+      ]
+    },
+    {
+      "method": "8. AI Engine V4.6 Full (MC-CausalGraph)",
+      "normal_samples": 22,
+      "normal_fp_samples": 0,
+      "normal_ew_fp_samples": 0,
+      "normal_fpr_pct": 0.0,
+      "faults_detected": 3,
+      "faults_total": 3,
+      "recall_pct": 100.0,
+      "faults_localized": 3,
+      "localization_pct": 100.0,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": false,
+          "localized": true,
+          "all_targets_localized": true,
+          "localized_targets": [
+            "aws:teastore-recommender"
+          ],
+          "ttd_seconds": 78.5,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": false,
+          "localized": true,
+          "all_targets_localized": true,
+          "localized_targets": [
+            "azure:teastore-persistence"
+          ],
+          "ttd_seconds": 60.0,
+          "proactive_ew_ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": false,
+          "localized": true,
+          "all_targets_localized": true,
+          "localized_targets": [
+            "aws:teastore-recommender"
+          ],
+          "ttd_seconds": 69.4,
+          "proactive_ew_ttd_seconds": null
+        }
+      ]
+    }
+  ]
+}

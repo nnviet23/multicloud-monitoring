@@ -227,7 +227,7 @@ def main():
     parser.add_argument("--interval", type=int, default=10,
                         help="Detector polling interval; 10s matches the training sampling interval")
     parser.add_argument("--output", required=True)
-    parser.add_argument("--config", default="ai-engine/configs/model_config.yaml",
+    parser.add_argument("--config", default="ai-engine/configs/model_config_v3.yaml",
                         help="Model config of the detector under test (selects the model version)")
     parser.add_argument("--aws-context", default=None, help="Kubectl context for AWS cluster")
     parser.add_argument("--azure-context", default=None, help="Kubectl context for Azure cluster")

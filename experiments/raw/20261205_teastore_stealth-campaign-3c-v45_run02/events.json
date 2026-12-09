@@ -1,0 +1,79 @@
+{
+  "phases": [
+    {
+      "id": "baseline",
+      "start": "2026-12-05T16:56:09.028694+00:00",
+      "end": "2026-12-05T16:57:29.046001+00:00"
+    },
+    {
+      "id": "stealth_cpu_miner",
+      "start": "2026-12-05T16:57:29.368777+00:00",
+      "end": "2026-12-05T16:59:24.381676+00:00",
+      "target": "aws:teastore-recommender",
+      "mode": "cpu_stealth_duty_cycle_sub_3_5_sigma",
+      "duty_pct": 36
+    },
+    {
+      "id": "recovery_after_stealth_cpu_miner",
+      "start": "2026-12-05T16:59:27.382230+00:00",
+      "end": "2026-12-05T17:01:07.392474+00:00"
+    },
+    {
+      "id": "stealth_subtle_db_contention",
+      "start": "2026-12-05T17:01:07.775291+00:00",
+      "end": "2026-12-05T17:02:57.786870+00:00",
+      "target": "azure:teastore-persistence",
+      "mode": "subtle_sub_slo_db_lock_jitter",
+      "lock_pulse_ms": 65,
+      "free_gap_ms": 95,
+      "connection_id": 2603
+    },
+    {
+      "id": "recovery_after_stealth_subtle_db_contention",
+      "start": "2026-12-05T17:02:57.953042+00:00",
+      "end": "2026-12-05T17:04:37.970781+00:00"
+    },
+    {
+      "id": "stealth_traffic_amplification",
+      "start": "2026-12-05T17:04:38.201977+00:00",
+      "end": "2026-12-05T17:06:18.214380+00:00",
+      "target": "azure:teastore-persistence",
+      "mode": "direct_rest_amplification_200_ok",
+      "endpoint": "http://172.28.0.6:31111/tools.descartes.teastore.persistence/rest/products/7",
+      "target_extra_qps": 155.0
+    },
+    {
+      "id": "recovery_after_stealth_traffic_amplification",
+      "start": "2026-12-05T17:06:18.222234+00:00",
+      "end": "2026-12-05T17:07:58.232539+00:00"
+    },
+    {
+      "id": "stealth_silent_blackhole",
+      "start": "2026-12-05T17:07:58.353406+00:00",
+      "end": "2026-12-05T17:09:53.368604+00:00",
+      "target": "aws:teastore-recommender",
+      "mode": "frontend_feature_flag_silent_blackhole",
+      "webui_http_status": 200
+    },
+    {
+      "id": "recovery_after_stealth_silent_blackhole",
+      "start": "2026-12-05T17:09:53.370298+00:00",
+      "end": "2026-12-05T17:11:33.381819+00:00"
+    },
+    {
+      "id": "stealth_slow_mem_creep",
+      "start": "2026-12-05T17:11:33.875150+00:00",
+      "end": "2026-12-05T17:14:33.893208+00:00",
+      "target": "azure:teastore-persistence",
+      "mode": "slow_sub_threshold_memory_creep",
+      "step_kb_per_sec": 1400,
+      "ceiling_pct": 77
+    },
+    {
+      "id": "recovery_after_stealth_slow_mem_creep",
+      "start": "2026-12-05T17:14:36.893771+00:00",
+      "end": "2026-12-05T17:16:16.904265+00:00"
+    }
+  ],
+  "cleanup_errors": []
+}

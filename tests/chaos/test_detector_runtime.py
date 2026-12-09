@@ -9,6 +9,7 @@ from unittest.mock import patch
 import urllib.error
 import urllib.parse
 
+import yaml
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,6 +21,7 @@ from inference.detector import (  # noqa: E402
     TempoTraceAnalyzer,
     format_prometheus_metrics,
     format_telegram_alert,
+    parse_args,
 )
 from inference.evaluate_test import score_detectors  # noqa: E402
 from inference.streaming import TraceEvidence  # noqa: E402
@@ -80,7 +82,7 @@ class CalibratorHealthGateTests(unittest.TestCase):
 
 
 class PrometheusExportTests(unittest.TestCase):
-    def render(self, verdict="TRANSIENT_SPIKE_SUPPRESSED", tempo_ok=False):
+    def render(self, verdict="TRANSIENT_SPIKE_SUPPRESSED", tempo_ok=False, last_inference_ts=1796400000.5):
         entity_results = {
             "aws:teastore-webui": {"mse": 0.01, "likelihood_pct": 1.0, "sustained": False},
             "azure:teastore-auth": {"mse": 0.9, "likelihood_pct": 99.0, "sustained": True},
@@ -88,7 +90,9 @@ class PrometheusExportTests(unittest.TestCase):
         trace = {"wan_links": {}, "self_times": {}, "db_time_ms": 120.0,
                  "db_entity": "azure:teastore-persistence", "db_target": "MariaDB", "tempo_ok": tempo_ok}
         record = {"verdict": verdict, "model_alert": True, "guard_reasons": []}
-        return format_prometheus_metrics(record, entity_results, trace, 50.0, True)
+        return format_prometheus_metrics(
+            record, entity_results, trace, 50.0, True, last_inference_ts=last_inference_ts
+        )
 
     def test_likelihood_is_per_entity_and_labelled_as_ensemble(self):
         text = self.render()
@@ -99,11 +103,59 @@ class PrometheusExportTests(unittest.TestCase):
 
     def test_every_verdict_and_tempo_failure_is_exported(self):
         text = self.render()
+        self.assertIn("ai_engine_up 1", text)
+        self.assertIn("ai_engine_last_inference_timestamp_seconds 1796400000.500", text)
         self.assertIn('ai_detector_verdict{verdict="TRANSIENT_SPIKE_SUPPRESSED"} 1', text)
         self.assertIn('ai_detector_verdict{verdict="HEALTHY"} 0', text)
         self.assertIn("ai_tempo_query_ok 0", text)
         self.assertIn("ai_detector_model_alert 1", text)
         self.assertIn('component="db",target="MariaDB"} 120.00', text)
+
+
+class ModelV3DefaultsAndAlertContractTests(unittest.TestCase):
+    def test_detector_defaults_to_model_v3(self):
+        with patch.object(sys, "argv", ["detector.py"]):
+            args = parse_args()
+        self.assertEqual(args.config, "ai-engine/configs/model_config_v3.yaml")
+        self.assertEqual(args.metrics_host, "127.0.0.1")
+
+    def test_model_v3_config_and_committed_metadata_are_consistent(self):
+        cfg = yaml.safe_load((ROOT / "ai-engine/configs/model_config_v3.yaml").read_text(encoding="utf-8"))
+        self.assertEqual(cfg["data"].get("feature_transforms"), {"qps": "log1p"})
+        self.assertEqual(cfg["training"]["save_dir"], "ai-engine/models/saved_v3")
+        self.assertEqual(
+            cfg["inference"]["required_entities"],
+            [
+                "aws:teastore-webui",
+                "aws:teastore-auth",
+                "aws:teastore-image",
+                "aws:teastore-recommender",
+                "aws:teastore-registry",
+                "azure:teastore-persistence",
+            ],
+        )
+        baselines = json.loads((ROOT / "ai-engine/models/saved_v3/entity_baselines.json").read_text(encoding="utf-8"))
+        self.assertEqual(baselines.get("__feature_transforms__"), {"qps": "log1p"})
+        meta = json.loads((ROOT / "ai-engine/models/saved_v3/threshold_config.json").read_text(encoding="utf-8"))
+        self.assertEqual(meta["recommended_threshold_p99"], 1.6)
+        self.assertTrue(meta["likelihood_calibration"]["calibration_verified"])
+
+    def test_prometheus_ai_alert_rules_match_exported_metrics(self):
+        rules_doc = yaml.safe_load(
+            (ROOT / "deploy/platform/metrics-thanos/rules/05-wan-network-rules.yaml").read_text(encoding="utf-8")
+        )
+        rules = {r["alert"]: r for g in rules_doc["groups"] for r in g["rules"]}
+        self.assertIn("AIOpsAnomalyDetected", rules)
+        self.assertNotIn("anomaly_score", json.dumps(rules["AIOpsAnomalyDetected"]))
+        self.assertIn("AIAnomalyInferenceDown", rules)
+        down_expr = rules["AIAnomalyInferenceDown"]["expr"]
+        self.assertIn('up{job="ai-engine"}', down_expr)
+        self.assertIn("ai_engine_last_inference_timestamp_seconds", down_expr)
+
+    def test_replay_eval_uses_weights_only_torch_load(self):
+        source = (ROOT / "ai-engine/inference/replay_eval.py").read_text(encoding="utf-8")
+        self.assertIn("weights_only=True", source)
+        self.assertNotIn("weights_only=False", source)
 
 
 class TelegramFormatTests(unittest.TestCase):

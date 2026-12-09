@@ -1,0 +1,556 @@
+{
+  "campaign_dir": "experiments/raw/20261205_teastore_stealth-campaign-3c-v45_run02",
+  "physical_stealthiness_audit": [
+    {
+      "fault": "stealth_cpu_miner",
+      "target": "aws:teastore-recommender",
+      "cycles": 11,
+      "qps_min_max": [
+        6.45,
+        7.18
+      ],
+      "srv_p95_max_ms": 4.8,
+      "cli_p95_max_ms": 16.0,
+      "cpu_max_pct": 35.0,
+      "ram_floor_max_pct": 40.8,
+      "gc_max_s_per_s": 0.0047,
+      "err_5xx_max": 0.0,
+      "loki_error_lines_total": 0,
+      "http_probe_failures": 0
+    },
+    {
+      "fault": "stealth_subtle_db_contention",
+      "target": "azure:teastore-persistence",
+      "cycles": 11,
+      "qps_min_max": [
+        91.58,
+        103.09
+      ],
+      "srv_p95_max_ms": 40.2,
+      "cli_p95_max_ms": 24.2,
+      "cpu_max_pct": 7.0,
+      "ram_floor_max_pct": 40.7,
+      "gc_max_s_per_s": 0.005,
+      "err_5xx_max": 0.0,
+      "loki_error_lines_total": 0,
+      "http_probe_failures": 0
+    },
+    {
+      "fault": "stealth_traffic_amplification",
+      "target": "azure:teastore-persistence",
+      "cycles": 10,
+      "qps_min_max": [
+        102.49,
+        236.29
+      ],
+      "srv_p95_max_ms": 4.8,
+      "cli_p95_max_ms": 45.0,
+      "cpu_max_pct": 13.1,
+      "ram_floor_max_pct": 43.5,
+      "gc_max_s_per_s": 0.0015,
+      "err_5xx_max": 0.0,
+      "loki_error_lines_total": 0,
+      "http_probe_failures": 0
+    },
+    {
+      "fault": "stealth_silent_blackhole",
+      "target": "aws:teastore-recommender",
+      "cycles": 11,
+      "qps_min_max": [
+        2.35,
+        6.55
+      ],
+      "srv_p95_max_ms": 4.8,
+      "cli_p95_max_ms": 35.0,
+      "cpu_max_pct": 1.6,
+      "ram_floor_max_pct": 50.6,
+      "gc_max_s_per_s": 0.005,
+      "err_5xx_max": 0.0,
+      "loki_error_lines_total": 0,
+      "http_probe_failures": 0
+    },
+    {
+      "fault": "stealth_slow_mem_creep",
+      "target": "azure:teastore-persistence",
+      "cycles": 18,
+      "qps_min_max": [
+        90.87,
+        99.55
+      ],
+      "srv_p95_max_ms": 4.8,
+      "cli_p95_max_ms": 45.0,
+      "cpu_max_pct": 12.7,
+      "ram_floor_max_pct": 68.5,
+      "gc_max_s_per_s": 0.0543,
+      "err_5xx_max": 0.0,
+      "loki_error_lines_total": 0,
+      "http_probe_failures": 0
+    }
+  ],
+  "methods": [
+    {
+      "method": "1. Raw Loki Log ERROR Rule",
+      "normal_samples": 40,
+      "normal_fp_samples": 8,
+      "normal_fpr_pct": 20.0,
+      "faults_detected": 0,
+      "faults_total": 5,
+      "recall_pct": 0.0,
+      "faults_localized": 0,
+      "localization_pct": 0.0,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_traffic_amplification",
+          "samples": 7,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_slow_mem_creep",
+          "samples": 15,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        }
+      ]
+    },
+    {
+      "method": "2. Static Threshold Rules (PromQL SLO)",
+      "normal_samples": 40,
+      "normal_fp_samples": 2,
+      "normal_fpr_pct": 5.0,
+      "faults_detected": 1,
+      "faults_total": 5,
+      "recall_pct": 20.0,
+      "faults_localized": 0,
+      "localization_pct": 0.0,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_traffic_amplification",
+          "samples": 7,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_slow_mem_creep",
+          "samples": 15,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": 113.1
+        }
+      ]
+    },
+    {
+      "method": "3. Robust 3.5-Sigma Z-Score Rule",
+      "normal_samples": 40,
+      "normal_fp_samples": 2,
+      "normal_fpr_pct": 5.0,
+      "faults_detected": 1,
+      "faults_total": 5,
+      "recall_pct": 20.0,
+      "faults_localized": 1,
+      "localization_pct": 20.0,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_traffic_amplification",
+          "samples": 7,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_slow_mem_creep",
+          "samples": 15,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": false,
+          "localized": true,
+          "ttd_seconds": 93.1
+        }
+      ]
+    },
+    {
+      "method": "4. Mahalanobis Distance (Classical Math)",
+      "normal_samples": 40,
+      "normal_fp_samples": 2,
+      "normal_fpr_pct": 5.0,
+      "faults_detected": 1,
+      "faults_total": 5,
+      "recall_pct": 20.0,
+      "faults_localized": 1,
+      "localization_pct": 20.0,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_traffic_amplification",
+          "samples": 7,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_slow_mem_creep",
+          "samples": 15,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": false,
+          "localized": true,
+          "ttd_seconds": 73.1
+        }
+      ]
+    },
+    {
+      "method": "5. Isolation Forest (Classical ML)",
+      "normal_samples": 40,
+      "normal_fp_samples": 2,
+      "normal_fpr_pct": 5.0,
+      "faults_detected": 1,
+      "faults_total": 5,
+      "recall_pct": 20.0,
+      "faults_localized": 1,
+      "localization_pct": 20.0,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_traffic_amplification",
+          "samples": 7,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_slow_mem_creep",
+          "samples": 15,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": false,
+          "localized": true,
+          "ttd_seconds": 173.1
+        }
+      ]
+    },
+    {
+      "method": "6. AI Engine V3 (Isolated GRU+TCN AE)",
+      "normal_samples": 40,
+      "normal_fp_samples": 12,
+      "normal_fpr_pct": 30.0,
+      "faults_detected": 2,
+      "faults_total": 5,
+      "recall_pct": 40.0,
+      "faults_localized": 0,
+      "localization_pct": 0.0,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": 7.6
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_traffic_amplification",
+          "samples": 7,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_slow_mem_creep",
+          "samples": 15,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": 113.1
+        }
+      ]
+    },
+    {
+      "method": "7. AI V4-Core (w/o Martingale & Cons)",
+      "normal_samples": 40,
+      "normal_fp_samples": 2,
+      "normal_fpr_pct": 5.0,
+      "faults_detected": 1,
+      "faults_total": 5,
+      "recall_pct": 20.0,
+      "faults_localized": 1,
+      "localization_pct": 20.0,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_traffic_amplification",
+          "samples": 7,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_slow_mem_creep",
+          "samples": 15,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": false,
+          "localized": true,
+          "ttd_seconds": 83.1
+        }
+      ]
+    },
+    {
+      "method": "8. AI Engine V4.5 Full (MC-CausalGraph)",
+      "normal_samples": 40,
+      "normal_fp_samples": 2,
+      "normal_fpr_pct": 5.0,
+      "faults_detected": 2,
+      "faults_total": 5,
+      "recall_pct": 40.0,
+      "faults_localized": 2,
+      "localization_pct": 40.0,
+      "per_fault": [
+        {
+          "fault": "stealth_cpu_miner",
+          "samples": 8,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": false,
+          "localized": true,
+          "ttd_seconds": 87.6
+        },
+        {
+          "fault": "stealth_subtle_db_contention",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_traffic_amplification",
+          "samples": 7,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_silent_blackhole",
+          "samples": 8,
+          "detected": false,
+          "detected_via_alert": false,
+          "detected_via_proactive_ew": false,
+          "localized": false,
+          "ttd_seconds": null
+        },
+        {
+          "fault": "stealth_slow_mem_creep",
+          "samples": 15,
+          "detected": true,
+          "detected_via_alert": true,
+          "detected_via_proactive_ew": true,
+          "localized": true,
+          "ttd_seconds": 43.1
+        }
+      ]
+    }
+  ]
+}

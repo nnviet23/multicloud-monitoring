@@ -140,12 +140,30 @@ def restore(name, image, cloud, baseline):
     return current
 
 
-def probe_slow_ms():
-    """Learned slow-probe limit of the deployed model (old 500ms constant if absent)."""
+DEFAULT_MODEL_CONFIG = "ai-engine/configs/model_config_v3.yaml"
+
+
+def _resolve_models_dir(config_path=None):
+    """Resolve training.save_dir from a model config YAML (defaults to model v3)."""
+    cfg_path = Path(config_path or DEFAULT_MODEL_CONFIG)
+    if not cfg_path.is_absolute():
+        cfg_path = ROOT / cfg_path
+    if cfg_path.is_file():
+        import yaml
+        cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
+        save_dir = (cfg.get("training") or {}).get("save_dir")
+        if save_dir:
+            cand = Path(save_dir)
+            return cand if cand.is_absolute() else (ROOT / cand)
+    return ROOT / "ai-engine" / "models" / "saved_v3"
+
+
+def probe_slow_ms(config_path=None):
+    """Learned slow-probe limit of the configured model (old 500ms constant if absent)."""
     sys.path.insert(0, str(ROOT / "ai-engine"))
     from models.guards import GuardLimits
-    path = ROOT / "ai-engine" / "models" / "saved" / "threshold_config.json"
-    meta = json.loads(path.read_text()) if path.exists() else {}
+    path = _resolve_models_dir(config_path) / "threshold_config.json"
+    meta = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     return GuardLimits(meta.get("slo_guards")).probe_slow_ms
 
 
@@ -199,7 +217,7 @@ def main():
                         help="Baseline WAN netem profile on spoke nodes to restore after each fault ('' if unshaped)")
     parser.add_argument("--users", type=int, default=6)
     parser.add_argument("--output", default="tests/benchmarks/results/live")
-    parser.add_argument("--config", default="ai-engine/configs/model_config.yaml",
+    parser.add_argument("--config", default=DEFAULT_MODEL_CONFIG,
                         help="Model config of the detector under test (selects the model version)")
     parser.add_argument("--hub-context", default=None, help="Kubectl context for Hub cluster")
     parser.add_argument("--aws-context", default=None, help="Kubectl context for AWS Spoke cluster")
@@ -322,7 +340,7 @@ def main():
     records = []
     if (output / "detector.json").exists():
         records = json.loads((output / "detector.json").read_text()).get("records", [])
-    report = evaluate(records, phases, args.settle)
+    report = evaluate(records, phases, args.settle, slow_ms=probe_slow_ms(args.config))
     report.update(error=failure, cleanup_errors=cleanup_errors)
     (output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
     for row in report["results"]:

@@ -27,8 +27,8 @@ def main():
     ap.add_argument("--normal", nargs="*", default=[])
     ap.add_argument("--chaos", nargs="*", default=[])
     ap.add_argument("--exclude", nargs="*", default=[], help="<chaos dir>:<fault id> pairs to leave out")
-    ap.add_argument("--config", default=str(ROOT / "ai-engine/configs/model_config.yaml"))
-    ap.add_argument("--models-dir", default=str(ROOT / "ai-engine/models/saved"))
+    ap.add_argument("--config", default=str(ROOT / "ai-engine/configs/model_config_v3.yaml"))
+    ap.add_argument("--models-dir", default=None, help="Override training.save_dir from --config")
     ap.add_argument("--settle", type=int, default=30)
     args = ap.parse_args()
     excluded = {tuple(item.rsplit(":", 1)) for item in args.exclude}
@@ -52,7 +52,7 @@ def main():
                  "entities": s["entities"]} for s in scored if s["label"] == 0 and s["alert"]]
         rows.append(row)
     sha = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-           for p in sorted(Path(args.models_dir).glob("*")) if p.suffix in (".pt", ".joblib", ".json")}
+           for p in sorted(Path(bundle.models_dir).glob("*")) if p.suffix in (".pt", ".joblib", ".json")}
     out = {"generated_by": "scripts/threshold_sweep.py",
            "git_commit": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip(),
            "inputs": {"normal": args.normal, "chaos": args.chaos, "excluded": sorted(map(list, excluded))},
