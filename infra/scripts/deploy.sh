@@ -170,7 +170,6 @@ helm upgrade --install loki "${CHARTS_DIR}/loki-7.7.0.tgz" \
   --kube-context "${HUB_CTX}" \
   --namespace monitoring \
   -f "${REPO_ROOT}/deploy/platform/observability/loki/values.yaml" \
-  --wait \
   --timeout 300s
 
 echo "--> Installing Tempo..."
@@ -178,7 +177,6 @@ helm upgrade --install tempo "${CHARTS_DIR}/tempo-1.24.4.tgz" \
   --kube-context "${HUB_CTX}" \
   --namespace monitoring \
   -f "${REPO_ROOT}/deploy/platform/observability/tempo/values.yaml" \
-  --wait \
   --timeout 300s
 
 echo "--> Installing Grafana..."
@@ -186,7 +184,6 @@ helm upgrade --install grafana "${CHARTS_DIR}/grafana-10.5.15.tgz" \
   --kube-context "${HUB_CTX}" \
   --namespace monitoring \
   -f "${REPO_ROOT}/deploy/platform/observability/grafana/values.yaml" \
-  --wait \
   --timeout 300s
 
 echo "--> Installing Pyrra..."
@@ -194,7 +191,6 @@ helm upgrade --install pyrra "${CHARTS_DIR}/pyrra-1.16.1.tgz" \
   --kube-context "${HUB_CTX}" \
   --namespace monitoring \
   -f "${REPO_ROOT}/deploy/platform/slo/pyrra/values.yaml" \
-  --wait \
   --timeout 300s
 
 echo "--> Installing Alertmanager..."
@@ -202,7 +198,6 @@ helm upgrade --install alertmanager "${CHARTS_DIR}/alertmanager-2.5.3.tgz" \
   --kube-context "${HUB_CTX}" \
   --namespace monitoring \
   -f "${REPO_ROOT}/deploy/platform/alerting/alertmanager/values.yaml" \
-  --wait \
   --timeout 300s
 
 echo "--> Installing Robusta..."
@@ -210,7 +205,6 @@ helm upgrade --install robusta "${CHARTS_DIR}/robusta-0.53.0.tgz" \
   --kube-context "${HUB_CTX}" \
   --namespace monitoring \
   -f "${REPO_ROOT}/deploy/platform/alerting/robusta/values.yaml" \
-  --wait \
   --timeout 300s
 
 echo ""
