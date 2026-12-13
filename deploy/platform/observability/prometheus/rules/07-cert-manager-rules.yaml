@@ -1,0 +1,40 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cert-manager-rules
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: multicloud-monitoring
+spec:
+  groups:
+    - name: cert-manager-rules
+      rules:
+        - alert: CertManagerCertExpirySoon
+          expr: avg by (k8s_cluster_name, exported_namespace, namespace, name) (certmanager_certificate_expiration_timestamp_seconds - time()) < (21 * 24 * 3600)
+          for: 1h
+          labels:
+            severity: warning
+            category: security
+          annotations:
+            summary: "Cert-Manager certificate expiring soon ({{ $labels.k8s_cluster_name }}/{{ $labels.name }})"
+            description: "Certificate {{ $labels.name }} on {{ $labels.k8s_cluster_name }} expires in < 21 days."
+
+        - alert: CertManagerCertNotReady
+          expr: max by (k8s_cluster_name, name, exported_namespace, namespace, condition) (certmanager_certificate_ready_status{condition!="True"} == 1)
+          for: 10m
+          labels:
+            severity: critical
+            category: security
+          annotations:
+            summary: "Cert-Manager certificate not ready ({{ $labels.k8s_cluster_name }}/{{ $labels.name }})"
+            description: "Certificate {{ $labels.name }} in {{ $labels.exported_namespace }} ({{ $labels.k8s_cluster_name }}) is not ready."
+
+        - alert: CertManagerHittingRateLimits
+          expr: sum by (k8s_cluster_name, host) (rate(certmanager_acme_client_request_count{status="429"}[5m])) > 0
+          for: 5m
+          labels:
+            severity: critical
+            category: security
+          annotations:
+            summary: "Cert-Manager hitting ACME rate limits ({{ $labels.k8s_cluster_name }})"
+            description: "Cert-Manager rate-limited by ACME provider (HTTP 429) on {{ $labels.k8s_cluster_name }}."

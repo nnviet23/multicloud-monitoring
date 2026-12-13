@@ -1,0 +1,68 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-root-user
+  annotations:
+    policies.kyverno.io/title: Disallow Root User Execution
+    policies.kyverno.io/category: Pod Security Standards (ADR-0005)
+    policies.kyverno.io/severity: Medium
+    policies.kyverno.io/description: >-
+      Ngăn chặn container và initContainer chạy dưới quyền root (UID 0), giảm thiểu rủi ro leo thang đặc quyền.
+spec:
+  validationActions:
+    - Deny
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  matchConditions:
+    - name: "target-namespaces"
+      expression: "object.metadata.namespace in ['teastore', 'monitoring', 'storage']"
+  validations:
+    - expression: >-
+        (
+          (
+            has(object.spec.securityContext) &&
+            (
+              (has(object.spec.securityContext.runAsNonRoot) && object.spec.securityContext.runAsNonRoot == true) ||
+              (has(object.spec.securityContext.runAsUser) && object.spec.securityContext.runAsUser > 0)
+            ) &&
+            object.spec.containers.all(c,
+              !has(c.securityContext) ||
+              (
+                (!has(c.securityContext.runAsNonRoot) || c.securityContext.runAsNonRoot == true) &&
+                (!has(c.securityContext.runAsUser) || c.securityContext.runAsUser > 0)
+              )
+            ) &&
+            (!has(object.spec.initContainers) || object.spec.initContainers.all(c,
+              !has(c.securityContext) ||
+              (
+                (!has(c.securityContext.runAsNonRoot) || c.securityContext.runAsNonRoot == true) &&
+                (!has(c.securityContext.runAsUser) || c.securityContext.runAsUser > 0)
+              )
+            ))
+          ) ||
+          (
+            object.spec.containers.all(c,
+              has(c.securityContext) &&
+              (
+                (has(c.securityContext.runAsNonRoot) && c.securityContext.runAsNonRoot == true) ||
+                (has(c.securityContext.runAsUser) && c.securityContext.runAsUser > 0)
+              ) &&
+              (!has(c.securityContext.runAsNonRoot) || c.securityContext.runAsNonRoot == true) &&
+              (!has(c.securityContext.runAsUser) || c.securityContext.runAsUser > 0)
+            ) &&
+            (!has(object.spec.initContainers) || object.spec.initContainers.all(c,
+              has(c.securityContext) &&
+              (
+                (has(c.securityContext.runAsNonRoot) && c.securityContext.runAsNonRoot == true) ||
+                (has(c.securityContext.runAsUser) && c.securityContext.runAsUser > 0)
+              ) &&
+              (!has(c.securityContext.runAsNonRoot) || c.securityContext.runAsNonRoot == true) &&
+              (!has(c.securityContext.runAsUser) || c.securityContext.runAsUser > 0)
+            ))
+          )
+        )
+      message: "Container và initContainer trong namespace teastore, monitoring, storage không được chạy dưới quyền root (runAsNonRoot phải là true hoặc runAsUser > 0)."

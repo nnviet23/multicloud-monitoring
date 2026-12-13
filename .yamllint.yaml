@@ -1,0 +1,19 @@
+extends: default
+
+ignore: |
+  .cache/
+  .out/
+  .venv/
+  .pytest_cache/
+  reference/
+  docs/diagrams/
+
+rules:
+  document-start: disable
+  line-length: disable
+  truthy:
+    check-keys: false
+  comments:
+    min-spaces-from-content: 1
+  comments-indentation: disable
+  new-lines: disable

@@ -120,19 +120,36 @@ class Fault:
                 # TeaStore serves warmed catalog reads from its JPA cache. Evict
                 # that cache so test requests actually exercise the locked DB.
                 # This endpoint evicts local cache entries; it does not delete rows.
-                node = command(kubectl("azure", "get", "nodes", "-o",
-                    "jsonpath={.items[0].status.addresses[?(@.type==\"InternalIP\")].address}")).strip()
-                node = str(ipaddress.ip_address(node))
-                request = urllib.request.Request(
-                    f"http://{node}:31111/tools.descartes.teastore.persistence/rest/cache/cache", method="DELETE")
-                with urllib.request.urlopen(request, timeout=5) as response:
-                    if response.status != 200 or b"cleared" not in response.read():
-                        raise RuntimeError("TeaStore catalog cache eviction failed")
+                evict_urls = [
+                    "http://localhost:31111/tools.descartes.teastore.persistence/rest/cache/cache",
+                ]
+                try:
+                    node = command(kubectl("azure", "get", "nodes", "-o",
+                        "jsonpath={.items[0].status.addresses[?(@.type==\"InternalIP\")].address}")).strip()
+                    node = str(ipaddress.ip_address(node))
+                    evict_urls.append(f"http://{node}:31111/tools.descartes.teastore.persistence/rest/cache/cache")
+                except Exception:
+                    pass
+                evicted = False
+                last_err = None
+                for evict_url in evict_urls:
+                    try:
+                        request = urllib.request.Request(evict_url, method="DELETE")
+                        with urllib.request.urlopen(request, timeout=5) as response:
+                            if response.status == 200 and b"cleared" in response.read():
+                                evicted = True
+                                break
+                    except Exception as exc:
+                        last_err = exc
+                if not evicted:
+                    raise RuntimeError(f"TeaStore catalog cache eviction failed: {last_err}")
             finally:
                 selector.close()
         else:
             deployment = json.loads(command(kubectl("aws", "get", "deploy/teastore-webui", "-o", "json")))
             self.original_replicas = deployment["spec"].get("replicas", 1)
+            if self.original_replicas < 1:
+                raise RuntimeError(f"teastore-webui has replicas={self.original_replicas}; refusing outage test")
             restore = kubectl("aws", "scale", "deploy/teastore-webui", f"--replicas={self.original_replicas}")
             # Independent watchdog restores replicas if the runner is killed.
             script = "import time,subprocess;time.sleep(" + str(self.duration + 30) + ");subprocess.run(" + repr(restore) + ",check=False)"
@@ -141,34 +158,61 @@ class Fault:
             command(kubectl("aws", "scale", "deploy/teastore-webui", "--replicas=0"))
 
     def close(self):
-        if self.name in self.JVM_TARGETS and self.pid:
-            self.attach("stop")
-        elif self.name == "db_lock" and self.connection:
-            result = subprocess.run(sql_command(f"KILL {self.connection}"), capture_output=True, text=True, timeout=15)
-            if result.returncode and "Unknown thread id" not in result.stderr:
-                raise RuntimeError(result.stderr)
-        elif self.original_replicas is not None:
-            command(kubectl("aws", "scale", "deploy/teastore-webui", f"--replicas={self.original_replicas}"))
-            if self.watchdog:
-                self.watchdog.terminate()
-                self.watchdog.wait(timeout=5)
-            command(kubectl("aws", "rollout", "status", "deploy/teastore-webui", "--timeout=60s"))
-            deadline = time.monotonic() + 60
-            ok_streak = 0
-            while time.monotonic() < deadline and ok_streak < 2:
+        errors = []
+        if self.name in self.JVM_TARGETS:
+            cloud, deploy = self.JVM_TARGETS[self.name]
+            if self.pid:
                 try:
-                    with urllib.request.urlopen("http://localhost:8080/tools.descartes.teastore.webui/product?id=7", timeout=4) as resp:
-                        if 200 <= resp.status < 400:
-                            ok_streak += 1
-                        else:
-                            ok_streak = 0
-                except Exception:
-                    ok_streak = 0
-                time.sleep(2)
+                    self.attach("stop")
+                except Exception as exc:
+                    errors.append(f"JVM agent stop failed: {exc}")
+            try:
+                command(kubectl(cloud, "exec", deploy, "--", "rm", "-rf", "/tmp/ai-chaos"))
+            except Exception as exc:
+                errors.append(f"/tmp/ai-chaos cleanup failed: {exc}")
+        elif self.name == "db_lock" and self.connection:
+            try:
+                result = subprocess.run(sql_command(f"KILL {self.connection}"), capture_output=True, text=True, timeout=15)
+                if result.returncode and "Unknown thread id" not in result.stderr:
+                    errors.append(result.stderr.strip() or f"KILL {self.connection} failed")
+            except Exception as exc:
+                errors.append(f"MariaDB KILL failed: {exc}")
+        elif self.original_replicas is not None:
+            try:
+                command(kubectl("aws", "scale", "deploy/teastore-webui", f"--replicas={self.original_replicas}"))
+            except Exception as exc:
+                errors.append(f"WebUI scale restore failed: {exc}")
+            if self.watchdog:
+                try:
+                    self.watchdog.terminate()
+                    self.watchdog.wait(timeout=5)
+                except Exception as exc:
+                    errors.append(f"Watchdog cleanup failed: {exc}")
+            try:
+                command(kubectl("aws", "rollout", "status", "deploy/teastore-webui", "--timeout=60s"))
+                deadline = time.monotonic() + 60
+                ok_streak = 0
+                while time.monotonic() < deadline and ok_streak < 2:
+                    try:
+                        with urllib.request.urlopen("http://localhost:8080/tools.descartes.teastore.webui/product?id=7", timeout=4) as resp:
+                            if 200 <= resp.status < 400:
+                                ok_streak += 1
+                            else:
+                                ok_streak = 0
+                    except Exception:
+                        ok_streak = 0
+                    time.sleep(2)
+            except Exception as exc:
+                errors.append(f"WebUI readiness recovery failed: {exc}")
         if self.process:
-            if self.process.poll() is None:
-                self.process.terminate()
-            self.process.communicate(timeout=15)
+            try:
+                if self.process.poll() is None:
+                    self.process.terminate()
+                self.process.communicate(timeout=15)
+            except Exception as exc:
+                errors.append(f"Background process cleanup failed: {exc}")
+        if errors:
+            raise RuntimeError("; ".join(errors))
 
 
 def main():
@@ -245,8 +289,8 @@ def main():
             phase("baseline", 60)
             for name in args.scenarios:
                 active = prepared[name]
-                active.start()
                 try:
+                    active.start()
                     phase(name, args.fault, active.evidence)
                 finally:
                     active.close()

@@ -1,0 +1,21 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: otel-collector-hub-metrics
+  namespace: monitoring
+  labels:
+    app: otel-collector-hub
+spec:
+  selector:
+    matchLabels:
+      app: otel-collector-hub
+  endpoints:
+    - port: metrics
+      interval: 15s
+      honorLabels: true
+    - port: telemetry
+      interval: 15s
+      metricRelabelings:
+        - targetLabel: k8s_cluster_name
+          replacement: hub-k3d
+          action: replace

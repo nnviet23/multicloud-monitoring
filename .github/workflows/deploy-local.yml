@@ -1,0 +1,72 @@
+name: Local Cluster Deploy
+
+on:
+  push:
+    branches: ["main", "feat/architecture-v2-gitops"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: deploy-local-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Local k3d Clusters
+    runs-on: self-hosted
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up persistent Python virtual environment (.venv)
+        run: |
+          VENV_CACHE="${HOME}/.cache/multicloud-monitoring/.venv"
+          mkdir -p "${HOME}/.cache/multicloud-monitoring"
+          if [ -e .venv ] && [ ! -L .venv ]; then
+            rm -rf .venv
+          fi
+          ln -sfn "${VENV_CACHE}" .venv
+
+          REQ_HASH="$(sha256sum requirements.txt | awk '{print $1}')"
+          if [ ! -x "${VENV_CACHE}/bin/python" ] || [ ! -f "${VENV_CACHE}/.requirements.sha256" ] || [ "$(cat "${VENV_CACHE}/.requirements.sha256")" != "${REQ_HASH}" ]; then
+            python3 -m venv "${VENV_CACHE}"
+            "${VENV_CACHE}/bin/pip" install --upgrade pip
+            "${VENV_CACHE}/bin/pip" install -r requirements.txt
+            echo "${REQ_HASH}" > "${VENV_CACHE}/.requirements.sha256"
+          else
+            echo "Reusing persistent local .venv cache (${VENV_CACHE})."
+          fi
+
+      - name: Set up persistent Helm chart cache (.cache/charts)
+        run: |
+          CHARTS_CACHE="${HOME}/.cache/multicloud-monitoring/charts"
+          mkdir -p "${CHARTS_CACHE}" .cache
+          if [ -e .cache/charts ] && [ ! -L .cache/charts ]; then
+            rm -rf .cache/charts
+          fi
+          ln -sfn "${CHARTS_CACHE}" .cache/charts
+
+          CHARTS_HASH="$(sha256sum Makefile infra/scripts/deploy.sh | sha256sum | awk '{print $1}')"
+          if [ ! -f "${CHARTS_CACHE}/.charts.sha256" ] || [ "$(cat "${CHARTS_CACHE}/.charts.sha256")" != "${CHARTS_HASH}" ] || [ "$(find "${CHARTS_CACHE}/" -maxdepth 1 -name '*.tgz' | wc -l)" -lt 11 ]; then
+            rm -f "${CHARTS_CACHE}"/*.tgz
+            make cache-charts
+            echo "${CHARTS_HASH}" > "${CHARTS_CACHE}/.charts.sha256"
+          else
+            echo "Reusing persistent local Helm chart cache (${CHARTS_CACHE})."
+          fi
+
+      - name: Verify kubeconfig and local k3d clusters
+        run: |
+          k3d cluster list
+          kubectl --context k3d-hub-k3d get nodes
+          kubectl --context k3d-aws-k3d get nodes
+          kubectl --context k3d-azure-k3d get nodes
+
+      - name: Deploy to local k3d clusters
+        run: make deploy

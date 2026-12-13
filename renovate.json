@@ -31,12 +31,11 @@
         "grafana/loki",
         "grafana/tempo",
         "grafana/grafana",
-        "minio/minio",
+        "cgr.dev/chainguard/minio",
         "prom/prometheus",
         "prom/alertmanager",
         "otel/opentelemetry-collector-contrib",
-        "bitnami/sealed-secrets-controller",
-        "quay.io/argoproj/argocd"
+        "bitnami/sealed-secrets-controller"
       ],
       "commitMessageTopic": "platform {{depName}}",
       "labels": ["dependencies", "platform-core"]

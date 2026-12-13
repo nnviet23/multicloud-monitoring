@@ -28,8 +28,7 @@ spec:
                   optional: false
           volumeMounts:
             - name: mysql-config
-              mountPath: /etc/otelcol-mysql/mysql.yaml
-              subPath: mysql.yaml
+              mountPath: /etc/otelcol-mysql
               readOnly: true
       volumes:
         - name: certs

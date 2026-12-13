@@ -1,0 +1,80 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: mysql-rules
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: multicloud-monitoring
+spec:
+  groups:
+    - name: mysql-rules
+      rules:
+        - alert: MysqlDown
+          expr: absent(mysql_threads{k8s_cluster_name="azure-k3d"}) == 1
+          for: 1m
+          labels:
+            severity: critical
+            category: database
+            k8s_cluster_name: azure-k3d
+            service_name: teastore-db
+          annotations:
+            summary: "MySQL down (azure-k3d/teastore-db)"
+            description: "OTel mysql receiver stopped reporting mysql_threads on azure-k3d for > 1m."
+
+        - alert: MysqlTooManyConnections
+          expr: sum by (k8s_cluster_name) (max_over_time(mysql_threads{kind="connected"}[2m])) > 120
+          for: 2m
+          labels:
+            severity: warning
+            category: database
+            service_name: teastore-db
+          annotations:
+            summary: "MySQL high connected threads ({{ $labels.k8s_cluster_name }})"
+            description: "MySQL connected threads > 120 on {{ $labels.k8s_cluster_name }}. VALUE = {{ $value }}"
+
+        - alert: MysqlHighThreadsRunning
+          expr: sum by (k8s_cluster_name) (max_over_time(mysql_threads{kind="running"}[2m])) > 50
+          for: 2m
+          labels:
+            severity: warning
+            category: database
+            service_name: teastore-db
+          annotations:
+            summary: "MySQL high threads running ({{ $labels.k8s_cluster_name }})"
+            description: "More than 50 MySQL threads running concurrently on {{ $labels.k8s_cluster_name }}. VALUE = {{ $value }}"
+
+        - alert: MysqlSlowQueries
+          expr: sum by (k8s_cluster_name) (rate(mysql_sorts_total{kind="scan"}[5m])) > 10
+          for: 2m
+          labels:
+            severity: warning
+            category: database
+            service_name: teastore-db
+          annotations:
+            summary: "MySQL full-scan sorts elevated ({{ $labels.k8s_cluster_name }})"
+            description: "MySQL table-scan sorts > 10/s on {{ $labels.k8s_cluster_name }}. VALUE = {{ $value }}"
+
+        - alert: MysqlHighLockWaits
+          expr: sum by (k8s_cluster_name) (rate(mysql_locks_total{kind="waited"}[5m])) > 5
+          for: 2m
+          labels:
+            severity: warning
+            category: database
+            service_name: teastore-db
+          annotations:
+            summary: "MySQL table lock waits high ({{ $labels.k8s_cluster_name }})"
+            description: "MySQL waited locks > 5/s on {{ $labels.k8s_cluster_name }}. VALUE = {{ $value }}"
+
+        - alert: MysqlInnodbBufferPoolFull
+          expr: >
+            (sum by (k8s_cluster_name) (mysql_buffer_pool_data_pages{status="dirty"})
+            / sum by (k8s_cluster_name) (mysql_buffer_pool_data_pages)) > 0.75
+            and sum by (k8s_cluster_name) (mysql_buffer_pool_data_pages) > 0
+          for: 5m
+          labels:
+            severity: warning
+            category: database
+            service_name: teastore-db
+          annotations:
+            summary: "MySQL InnoDB buffer pool dirty pages > 75% ({{ $labels.k8s_cluster_name }})"
+            description: "InnoDB dirty pages ratio > 75% on {{ $labels.k8s_cluster_name }}. VALUE = {{ $value | humanizePercentage }}"

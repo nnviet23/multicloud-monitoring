@@ -1,0 +1,105 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: wan-network-rules
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: multicloud-monitoring
+spec:
+  groups:
+    - name: wan-network-rules
+      rules:
+        - alert: WanInterClusterLatencyHigh
+          expr: histogram_quantile(0.99, sum by (le, client, server) (rate(traces_service_graph_request_server_seconds_bucket[2m]))) * 1000 > 1500
+          for: 2m
+          labels:
+            severity: critical
+            category: network
+          annotations:
+            summary: "WAN inter-cluster latency > 1500ms ({{ $labels.client }} -> {{ $labels.server }})"
+            description: "Inter-cluster P99 latency between {{ $labels.client }} and {{ $labels.server }} exceeds 1500ms. VALUE = {{ $value }}"
+
+        - alert: CrossCloudWANLatencyDegraded
+          expr: histogram_quantile(0.99, sum by (le, client, server) (rate(traces_service_graph_request_server_seconds_bucket[2m]))) * 1000 > 1000
+          for: 2m
+          labels:
+            severity: warning
+            category: performance
+            strategy: signoz-latency-spike
+          annotations:
+            summary: "Cross-cloud WAN latency > 1000ms ({{ $labels.client }} -> {{ $labels.server }})"
+            description: "Service edge {{ $labels.client }} -> {{ $labels.server }} has P99 latency > 1000ms for 2m."
+
+        - alert: WanPacketLossDetected
+          expr: >
+            (sum by (k8s_cluster_name, host_name) (rate(system_network_dropped_total[2m])) > 5)
+            or (sum by (k8s_cluster_name, instance) (rate(node_network_transmit_drop_total[2m]) + rate(node_network_receive_drop_total[2m])) > 5)
+          for: 2m
+          labels:
+            severity: warning
+            category: network
+          annotations:
+            summary: "WAN packet loss detected ({{ $labels.k8s_cluster_name }})"
+            description: "Packet drop rate > 5 pkts/s on cluster {{ $labels.k8s_cluster_name }}. VALUE = {{ $value }}"
+
+        - alert: NetworkInterfaceErrorsHigh
+          expr: >
+            (sum by (k8s_cluster_name, host_name) (rate(system_network_errors_total[2m])) > 10)
+            or (sum by (k8s_cluster_name, instance) (rate(node_network_receive_errs_total[2m]) + rate(node_network_transmit_errs_total[2m])) > 10)
+          for: 2m
+          labels:
+            severity: warning
+            category: network
+          annotations:
+            summary: "Network interface errors high ({{ $labels.k8s_cluster_name }})"
+            description: "Network interface error rate > 10 errs/s on cluster {{ $labels.k8s_cluster_name }}. VALUE = {{ $value }}"
+
+        - alert: SpokeClusterHeartbeatAbsent
+          expr: absent(system_cpu_time_seconds_total{k8s_cluster_name="aws-k3d"}) == 1 or absent(system_cpu_time_seconds_total{k8s_cluster_name="azure-k3d"}) == 1
+          for: 2m
+          labels:
+            severity: critical
+            category: availability
+            strategy: signoz-heartbeat
+          annotations:
+            summary: "Absent Spoke Cluster Heartbeat Telemetry"
+            description: "No telemetry received from aws-k3d or azure-k3d at Hub for > 2m."
+
+        - alert: MicroserviceHighErrorRate
+          expr: >
+            (sum by (server) (rate(traces_service_graph_request_failed_total[2m]))
+            / clamp_min(sum by (server) (rate(traces_service_graph_request_total[2m])), 0.0001)) * 100 > 5
+          for: 2m
+          labels:
+            severity: info
+            category: availability
+            strategy: signoz-diagnostic-only
+          annotations:
+            summary: "Microservice error rate > 5% ({{ $labels.server }})"
+            description: "Service {{ $labels.server }} error rate exceeds 5% continuously for 2m."
+
+        - alert: HostNetworkReceiveErrors
+          expr: >
+            (sum by (k8s_cluster_name, instance, device) (rate(node_network_receive_errs_total[2m]))
+            / sum by (k8s_cluster_name, instance, device) (rate(node_network_receive_packets_total[2m]))) > 0.01
+            and sum by (k8s_cluster_name, instance, device) (rate(node_network_receive_packets_total[2m])) > 0
+          for: 2m
+          labels:
+            severity: warning
+            category: network
+          annotations:
+            summary: "Host network receive errors > 1% ({{ $labels.k8s_cluster_name }}/{{ $labels.device }})"
+            description: "Interface {{ $labels.device }} on {{ $labels.k8s_cluster_name }} receive error rate > 1%."
+
+        - alert: HostNetworkTransmitErrors
+          expr: >
+            (sum by (k8s_cluster_name, instance, device) (rate(node_network_transmit_errs_total[2m]))
+            / sum by (k8s_cluster_name, instance, device) (rate(node_network_transmit_packets_total[2m]))) > 0.01
+            and sum by (k8s_cluster_name, instance, device) (rate(node_network_transmit_packets_total[2m])) > 0
+          for: 2m
+          labels:
+            severity: warning
+            category: network
+          annotations:
+            summary: "Host network transmit errors > 1% ({{ $labels.k8s_cluster_name }}/{{ $labels.device }})"
+            description: "Interface {{ $labels.device }} on {{ $labels.k8s_cluster_name }} transmit error rate > 1%."

@@ -7,7 +7,6 @@
 > - [RB-03: Thanos Compact Halted](./runbooks/runbook-03-thanos-compact-halted.md)
 > - [RB-04: Prometheus Scrape Failed](./runbooks/runbook-04-prometheus-scrape-failed.md)
 > - [RB-05: OTel Collector Memory Pressure](./runbooks/runbook-05-otel-collector-memory-pressure.md)
-> - [RB-06: AI Anomaly Inference Down](./runbooks/runbook-06-ai-anomaly-inference-down.md)
 > - [RB-07: TeaStore Database Latency](./runbooks/runbook-07-teastore-database-latency.md)
 
 ---
@@ -19,7 +18,6 @@
 - [3. CrossCloudWANLatencyDegraded](#3-crosscloudwanlatencydegraded)
 - [4. MicroserviceHighErrorRate](#4-microservicehigherrorrate)
 - [5. OtelCollectorMemoryHigh](#5-otelcollectormemoryhigh)
-- [6. AIOpsAnomalyDetected](#6-aiopsanomalydetected)
 - [7. ErrorBudgetBurn (Pyrra SLO)](#7-errorbudgetburn-pyrra-slo)
 - [8. ThanosStorageFailure / MinIO AccessDenied](#8-thanosstoragefailure--minio-accessdenied)
 - [9. mTLS 1.3 Handshake Failure](#9-mtls-13-handshake-failure)
@@ -71,16 +69,16 @@
 ### Kiểm tra:
 1. Kiểm tra trạng thái OTel Edge Collector trên Spoke:
    ```bash
-   kubectl --context k3d-aws-k3d get pods -l app=otel-collector -n monitoring
-   kubectl --context k3d-azure-k3d get pods -l app=otel-collector -n monitoring
+   kubectl --context k3d-aws-k3d get pods -l app=otel-collector-spoke -n monitoring
+   kubectl --context k3d-azure-k3d get pods -l app=otel-collector-spoke -n monitoring
    ```
 2. Kiểm tra kết nối mạng giữa Spoke và Hub Gateway:
    ```bash
-   docker exec -it k3d-aws-k3d-server-0 ping -c 3 172.28.0.2
+   docker exec -it k3d-aws-k3d-server-0 ping -c 3 k3d-hub-k3d-serverlb
    ```
 3. Kiểm tra log của Hub Gateway xem có từ chối kết nối mTLS không:
    ```bash
-   kubectl --context k3d-hub-k3d logs -l app=otel-gateway -n monitoring --tail=100 | grep -i "tls"
+   kubectl --context k3d-hub-k3d logs -l app=otel-collector-hub -n monitoring --tail=100 | grep -i "tls"
    ```
 
 ### Làm gì:
@@ -164,26 +162,6 @@
 
 ---
 
-## 6. AIOpsAnomalyDetected
-
-* **Mức độ:** `critical` (AI phát hiện bất thường hệ thống).
-* **Ý nghĩa:** Bộ học sâu kết hợp (GRU + TCN + Isolation Forest) phát hiện xác suất bất thường vượt mốc **80%** kết hợp Tempo Trace RCA phân tích suy thoái do WAN ($T_{\text{WAN}}$), Ứng dụng ($T_{\text{self}}$) hoặc Database ($T_{\text{DB}}$). Chi tiết xem tại [Runbook 06: AI Anomaly Inference Down](./runbooks/runbook-06-ai-anomaly-inference-down.md).
-
-### Kiểm tra:
-1. Đọc tin nhắn cảnh báo trên Telegram: Xác định chỉ số đóng góp lớn nhất (Top Contributing Feature) và loại sự cố (ví dụ: `[CROSS_CLOUD_WAN_DELAY]` hoặc `[DATABASE_LATENCY_SPIKE]`).
-2. Mở Grafana Dashboard 03 Panel 7 Dual Y-Axis so sánh giữa Anomaly Score và ngưỡng kích hoạt.
-3. Kiểm tra tiến trình AI Detector trên máy chủ:
-   ```bash
-   ps aux | grep -i "detector.py"
-   tail -n 50 /tmp/ai_detector.log
-   ```
-
-### Làm gì:
-- Đối chiếu với kịch bản kiểm thử: Kiểm tra xem có đang chạy tải đột biến Locust (`locustfile.py`) hoặc kịch bản tiêm lỗi không.
-- Nếu là sự cố thật: Xem thành phần phân tích RCA ($T_{\text{DB}}$ hay $T_{\text{WAN}}$) để can thiệp đúng tầng.
-
----
-
 ## 7. ErrorBudgetBurn (Pyrra SLO)
 
 * **Mức độ:** `high` (Đang bào mòn ngân sách lỗi SLO).
@@ -215,10 +193,11 @@
    ```
 
 ### Làm gì:
-- Đồng bộ lại mật khẩu MinIO từ `.env`:
+- Đồng bộ lại mật khẩu MinIO từ `.env.enc` và triển khai lại Secret:
   ```bash
-  make sync-secrets
-  kubectl --context k3d-hub-k3d rollout restart statefulset/prometheus-server -n monitoring
+  make seal-secrets
+  kubectl --context k3d-hub-k3d apply -k deploy/clusters/hub
+  kubectl --context k3d-hub-k3d rollout restart statefulset/prometheus-kube-prometheus-stack-prometheus -n monitoring
   ```
 
 ---
@@ -239,9 +218,9 @@
    ```
 
 ### Làm gì:
-- Sinh mới và đồng bộ lại chứng chỉ in-cluster qua `cert-manager`:
+- Đồng bộ lại chứng chỉ in-cluster từ `cert-manager` trên Hub sang 2 Spoke:
   ```bash
-  python -m infra.cli certs
+  make sync-certs
   ```
 
 ---
@@ -260,8 +239,6 @@ k3d cluster start azure-k3d
 python -m infra.cli wan --latency 10ms --jitter 2ms --loss 0.1%
 
 # Bước 3: Kiểm tra sức khỏe toàn bộ Pods trên 3 cụm
-make verify
-
-# Bước 4: Khởi động lại động cơ suy luận AI (nếu chạy dưới dạng host daemon)
-nohup python3 ai-engine/inference/detector.py > /tmp/ai_detector.log 2>&1 &
+make status
+python tests/scripts/verify_pods_network.py
 ```

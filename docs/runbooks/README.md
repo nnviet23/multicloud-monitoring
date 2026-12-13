@@ -1,6 +1,6 @@
 # Sổ Tay Vận Hành SRE — Danh Mục Runbooks (SRE Incident Runbooks)
 
-> Thư mục này chứa danh mục các sổ tay vận hành (Runbooks) độc lập theo tiêu chuẩn upstream Google SRE, phục vụ quy trình trực nhật On-Call và phản ứng sự cố khẩn cấp cho nền tảng **Multi-Cloud Observability & Closed-Loop AIOps Platform**.
+> Thư mục này chứa danh mục các sổ tay vận hành (Runbooks) độc lập theo tiêu chuẩn upstream Google SRE, phục vụ quy trình trực nhật On-Call và phản ứng sự cố khẩn cấp cho nền tảng **Multi-Cloud Observability & GitOps Platform**.
 
 ---
 
@@ -26,5 +26,4 @@ Mỗi tài liệu trong thư mục này tuân thủ cấu trúc 7 phần nghiêm
 | **RB-03**  | [runbook-03-thanos-compact-halted.md](./runbook-03-thanos-compact-halted.md)                   | `ThanosCompactHalted` / `ThanosStorageFailure`              | Page (Critical) | Tiến trình nén Thanos bị treo, lỗi ghi MinIO S3 bucket           |
 | **RB-04**  | [runbook-04-prometheus-scrape-failed.md](./runbook-04-prometheus-scrape-failed.md)             | `PrometheusScrapeFailed` / `SpokeClusterHeartbeatAbsent`    | Page (Critical) | Mất tín hiệu nhịp tim cụm Spoke hoặc lỗi thu thập metrics        |
 | **RB-05**  | [runbook-05-otel-collector-memory-pressure.md](./runbook-05-otel-collector-memory-pressure.md) | `OtelCollectorMemoryHigh` / `MemoryLimiterTriggered`        | Page / Ticket   | Tràn bộ nhớ OTel Gateway/Edge Collector vượt ngưỡng 400MB        |
-| **RB-06**  | [runbook-06-ai-anomaly-inference-down.md](./runbook-06-ai-anomaly-inference-down.md)           | `AIAnomalyInferenceDown` / `AIOpsAnomalyDetected`           | Ticket / Page   | Dịch vụ suy luận PyTorch Deep Ensemble (:9108) dừng hoạt động    |
 | **RB-07**  | [runbook-07-teastore-database-latency.md](./runbook-07-teastore-database-latency.md)           | `TeaStoreDatabaseLatencyHigh` / `MicroserviceHighErrorRate` | Page (High)     | Nghẽn kết nối và độ trễ cao cơ sở dữ liệu MySQL trên `azure-k3d` |

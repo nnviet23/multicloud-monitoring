@@ -1,0 +1,146 @@
+# Thanos Helm values (bitnami/thanos)
+# Pinned to quay.io/thanos/thanos:v0.42.0 per infra/README.md
+# Tuned for 20 GB RAM local k3d workstation
+
+global:
+  security:
+    allowInsecureImages: true
+
+# Locks Service DNS to thanos-query.monitoring.svc.cluster.local:9090 ([1.1])
+fullnameOverride: thanos
+
+image:
+  registry: quay.io
+  repository: thanos/thanos
+  tag: v0.42.0
+  pullPolicy: IfNotPresent
+
+# Reference SealedSecret in monitoring namespace (deploy/clusters/hub/sealed-secrets.yaml)
+existingObjstoreSecret: thanos-s3-creds
+
+# Enabled components: query, storegateway, compactor
+query:
+  enabled: true
+  replicaCount: 1
+  service:
+    type: LoadBalancer
+    ports:
+      http: 9090
+  dnsDiscovery:
+    sidecarsService: kube-prometheus-stack-thanos-discovery
+    sidecarsNamespace: monitoring
+  extraFlags:
+    - --query.auto-downsampling
+    - --query.partial-response
+    - --query.timeout=2m
+    - --store.response-timeout=30s
+    - --query.lookback-delta=5m
+    - --query.replica-label=prometheus_replica
+  networkPolicy:
+    enabled: false
+  podSecurityContext:
+    enabled: true
+    fsGroup: 1001
+    runAsNonRoot: true
+    runAsUser: 1001
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    enabled: true
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+  resources:
+    requests:
+      cpu: 50m
+      memory: 192Mi
+    limits:
+      cpu: 300m
+      memory: 512Mi
+
+queryFrontend:
+  enabled: false
+
+storegateway:
+  enabled: true
+  replicaCount: 1
+  extraFlags:
+    - --index-cache-size=128MB
+    - --chunk-pool-size=256MB
+    - --sync-block-duration=5m
+  networkPolicy:
+    enabled: false
+  podSecurityContext:
+    enabled: true
+    fsGroup: 1001
+    runAsNonRoot: true
+    runAsUser: 1001
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    enabled: true
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 384Mi
+
+compactor:
+  enabled: true
+  retentionResolutionRaw: 7d
+  retentionResolution5m: 30d
+  retentionResolution1h: 90d
+  extraFlags:
+    - --delete-delay=48h
+  networkPolicy:
+    enabled: false
+  podSecurityContext:
+    enabled: true
+    fsGroup: 1001
+    runAsNonRoot: true
+    runAsUser: 1001
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    enabled: true
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 384Mi
+
+# Disabled unused components
+receive:
+  enabled: false
+
+ruler:
+  enabled: false
+
+bucketweb:
+  enabled: false
+
+# Enable Prometheus metrics & ServiceMonitor for Thanos Query/StoreGateway/Compactor
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    metricRelabelings:
+      - targetLabel: k8s_cluster_name
+        replacement: hub-k3d
+        action: replace

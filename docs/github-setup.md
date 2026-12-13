@@ -24,7 +24,7 @@ grep -rl "ghcr.io/your-user" .github/ deploy/ | xargs sed -i "s|ghcr.io/your-use
 
 ## 1. Phân quyền GitHub Actions (Permissions & Workflow Security)
 
-Quy tắc bảo mật chuỗi cung ứng ([ADR-0002](adr/ADR-0002-kyverno-policy-as-code.md)) yêu cầu workflow chỉ có quyền đọc (`read`) theo mặc định:
+Quy tắc bảo mật chuỗi cung ứng ([ADR-0002](architecture/decisions/ADR-0002-why-kyverno.md)) yêu cầu workflow chỉ có quyền đọc (`read`) theo mặc định:
 
 ```bash
 gh api -X PUT repos/${GITHUB_USER}/${GITHUB_REPO}/actions/permissions/workflow \
@@ -33,58 +33,39 @@ gh api -X PUT repos/${GITHUB_USER}/${GITHUB_REPO}/actions/permissions/workflow \
 ```
 
 * **`default_workflow_permissions=read`:** Ngăn chặn các script chạy trong CI có quyền ghi ngoài ý muốn. Mọi quyền ghi (như đẩy image lên GHCR hay ký chữ ký Cosign) đều phải được khai báo tường minh trong từng job (`permissions: packages: write`, `id-token: write`).
-* **`can_approve_pull_request_reviews=true`:** Cho phép GitHub Actions tự động tạo và phê duyệt Pull Request khi bot tự động hóa nâng cấp image hoặc khi Robusta kích hoạt tự phục hồi ([ADR-0005](adr/ADR-0005-slo-management-smart-alerting.md)).
+* **`can_approve_pull_request_reviews=true`:** Cho phép GitHub Actions tự động tạo Pull Request khi bot tự động hóa nâng cấp image hoặc khi Robusta kích hoạt tự phục hồi ([ADR-0006](architecture/decisions/ADR-0006-why-pyrra-and-robusta.md)).
 
 ---
 
-## 2. Thiết lập Biến Môi trường Tập trung (`.env`)
+## 2. Thiết lập Biến Môi trường Mã hóa (`.env.enc` qua `SOPS + age` & `SealedSecrets`)
 
-Hệ thống tuân thủ nguyên tắc **Zero Plaintext Secrets** ([ADR-0003](adr/ADR-0003-zero-trust-pki-mtls.md)): toàn bộ credentials được nạp từ tệp `.env` tại thư mục gốc.
+Hệ thống tuân thủ nguyên tắc **Zero Plaintext Secrets** ([ADR-0003](architecture/decisions/ADR-0003-why-mtls-zero-trust-pki.md)): không commit `.env` plaintext lên Git. Toàn bộ credentials được mã hóa trong `.env.enc` bằng `SOPS + age` và chỉ giải mã trong RAM bởi `make seal-secrets`.
 
-Tạo tệp `.env` bằng cách copy từ mẫu:
+Tạo tệp `.env` tạm từ mẫu, cập nhật mật khẩu mạnh, mã hóa thành `.env.enc`, rồi xóa `.env`:
 
 ```bash
 cp .env.example .env
-```
-
-Cập nhật các giá trị mật khẩu mạnh và token cảnh báo của bạn vào `.env`:
-
-```properties
-# 1. Cấu hình MinIO S3 Object Storage
-MINIO_ROOT_USER=admin
-MINIO_ROOT_PASSWORD=YourStrongS3Password2026!
-
-# 2. Cấu hình Grafana Admin
-GF_SECURITY_ADMIN_USER=admin
-GF_SECURITY_ADMIN_PASSWORD=YourStrongGrafanaPass2026!
-
-# 3. Kênh Cảnh báo Khẩn cấp Telegram (Robusta & AI Engine)
-TELEGRAM_BOT_TOKEN=1234567890:ABCdefGHIjklMNOpqrSTUvwxYZ
-TELEGRAM_CHAT_ID=-1001234567890
-
-# 4. Mật khẩu cơ sở dữ liệu MySQL TeaStore
-MYSQL_ROOT_PASSWORD=YourMySQLRootPassword2026!
-MYSQL_PASSWORD=YourTeaStoreDBPassword2026!
+# Cập nhật .env và khóa công khai age trong .sops.yaml, sau đó mã hóa:
+sops -e .env > .env.enc && rm .env
 ```
 
 > [!WARNING] Cảnh báo Bảo mật
-> Tệp `.env` đã được cấu hình trong `.gitignore`. Tuyệt đối không xóa khỏi `.gitignore` hoặc commit file `.env` chứa mật khẩu thực lên kho mã nguồn công khai.
+> Tệp `.env` và `.env.enc` đã được cấu hình trong `.gitignore`. Tuyệt đối không xóa khỏi `.gitignore` hoặc commit file `.env` chứa mật khẩu thực lên kho mã nguồn công khai.
 
 ---
 
 ## 3. Khởi tạo Cặp Chứng chỉ x509 Native mTLS 1.3
 
-Để bảo mật đường truyền viễn trắc OTLP `:4317` giữa 2 Spoke và Central Hub qua mạng WAN ([ADR-0003](adr/ADR-0003-zero-trust-pki-mtls.md)), tiến hành sinh bộ khóa mật mã:
+Để bảo mật đường truyền viễn trắc OTLP `:4317` giữa 2 Spoke và Central Hub qua mạng WAN ([ADR-0003](architecture/decisions/ADR-0003-why-mtls-zero-trust-pki.md)), `cert-manager` trên `hub-k3d` tự động cấp phát Root CA và 3 leaf cert, sau đó đồng bộ sang 2 Spoke qua `make sync-certs` (được gọi tự động trong `make deploy`):
 
 ```bash
-# Thực thi lệnh tạo Certificate Authority (CA) và Server/Client Certs qua Python Platform CLI
-python -m infra.cli certs
+make sync-certs
 ```
 
 Kiểm tra các Certificate và Secret do `cert-manager` quản lý trong namespace `monitoring` trên Hub và Spokes:
-- `hub-otlp-tls`: Chứng chỉ Server cho Hub OTel Gateway.
-- `aws-spoke-otlp-tls`: Chứng chỉ Client cho Spoke 1 Collector (`aws-k3d`).
-- `azure-spoke-otlp-tls`: Chứng chỉ Client cho Spoke 2 Collector (`azure-k3d`).
+- `hub-otel-gateway-tls`: Chứng chỉ Server cho Hub OTel Gateway.
+- `aws-spoke-collector-tls`: Chứng chỉ Client cho Spoke 1 Collector (`aws-k3d`).
+- `azure-spoke-collector-tls`: Chứng chỉ Client cho Spoke 2 Collector (`azure-k3d`).
 
 ---
 
@@ -113,7 +94,7 @@ import os, urllib.request, json
 token = 'YOUR_TELEGRAM_BOT_TOKEN'
 chat_id = 'YOUR_TELEGRAM_CHAT_ID'
 url = f'https://api.telegram.org/bot{token}/sendMessage'
-data = json.dumps({'chat_id': chat_id, 'text': '🚀 [Multi-Cloud Observability] Setup verified successfully!', 'parse_mode': 'HTML'}).encode('utf-8')
+data = json.dumps({'chat_id': chat_id, 'text': '[Multi-Cloud Observability] Setup verified successfully!', 'parse_mode': 'HTML'}).encode('utf-8')
 req = urllib.request.Request(url, data=data, headers={'Content-Type': 'application/json'})
 urllib.request.urlopen(req)
 print('Telegram test message sent!')

@@ -45,6 +45,8 @@ kubeconfig*
 *.log
 logs/
 tmp/
+.out/
+.cache/
 tests/locust/*.csv
 tests/locust/*.html
 tests/benchmarks/results/
@@ -52,6 +54,10 @@ tests/benchmarks/results/
 # Diagrams (keep only archify/)
 docs/diagrams/*
 !docs/diagrams/archify/
+docs/diagrams/archify/*.browser-check.json
+docs/diagrams/archify/*.delivery.json
+docs/diagrams/archify/*.finalize*.json
+reference
 
 # Local Tooling, Agents, Obsidian, Superpowers & References
 .idea/
@@ -66,9 +72,8 @@ PLAN.md
 docs/planning/
 docs/production-*-checklist.md
 production-*-checklist.md
-docs/reference/
-docs/research/
 .codegraphy/
 .worktrees/
+actions-runner/
 .DS_Store
 Thumbs.db

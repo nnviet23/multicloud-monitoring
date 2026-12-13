@@ -1,0 +1,99 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: host-rules
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: multicloud-monitoring
+spec:
+  groups:
+    - name: host-rules
+      rules:
+        - alert: HostHighCpuLoad
+          expr: 1 - avg by (k8s_cluster_name, host_name) (rate(system_cpu_time_seconds_total{state="idle"}[5m])) > 0.80
+          for: 10m
+          labels:
+            severity: warning
+            category: compute
+          annotations:
+            summary: "Host high CPU load ({{ $labels.k8s_cluster_name }}/{{ $labels.host_name }})"
+            description: "CPU load > 80% on {{ $labels.host_name }} ({{ $labels.k8s_cluster_name }}). VALUE = {{ $value | humanizePercentage }}"
+
+        - alert: HostCpuHighIowait
+          expr: avg by (k8s_cluster_name, host_name) (rate(system_cpu_time_seconds_total{state="wait"}[5m])) > 0.15
+          for: 5m
+          labels:
+            severity: warning
+            category: storage
+          annotations:
+            summary: "Host CPU high I/O wait ({{ $labels.k8s_cluster_name }}/{{ $labels.host_name }})"
+            description: "CPU iowait > 15% on {{ $labels.host_name }} ({{ $labels.k8s_cluster_name }}). VALUE = {{ $value | humanizePercentage }}"
+
+        - alert: HostOutOfMemory
+          expr: >
+            (sum by (k8s_cluster_name, host_name) (system_memory_usage_bytes{state=~"free|cached|buffered"})
+            / sum by (k8s_cluster_name, host_name) (system_memory_usage_bytes)) < 0.10
+            and sum by (k8s_cluster_name, host_name) (system_memory_usage_bytes) > 0
+          for: 2m
+          labels:
+            severity: warning
+            category: memory
+          annotations:
+            summary: "Host out of memory ({{ $labels.k8s_cluster_name }}/{{ $labels.host_name }})"
+            description: "Available node memory < 10% on {{ $labels.host_name }} ({{ $labels.k8s_cluster_name }}). VALUE = {{ $value | humanizePercentage }}"
+
+        - alert: HostMemoryUnderMemoryPressure
+          expr: sum by (k8s_cluster_name, host_name) (rate(system_paging_faults_total{type="major"}[5m])) > 1000
+          for: 2m
+          labels:
+            severity: warning
+            category: memory
+          annotations:
+            summary: "Host memory under pressure ({{ $labels.k8s_cluster_name }}/{{ $labels.host_name }})"
+            description: "Major page faults > 1000/s on {{ $labels.host_name }} ({{ $labels.k8s_cluster_name }}). VALUE = {{ $value }}"
+
+        - alert: HostOutOfDiskSpace
+          expr: >
+            (sum by (k8s_cluster_name, host_name, mountpoint) (system_filesystem_usage_bytes{state="free"})
+            / sum by (k8s_cluster_name, host_name, mountpoint) (system_filesystem_usage_bytes{state=~"used|free|reserved"})) < 0.10
+            and sum by (k8s_cluster_name, host_name, mountpoint) (system_filesystem_usage_bytes{state=~"used|free|reserved"}) > 0
+          for: 2m
+          labels:
+            severity: critical
+            category: storage
+          annotations:
+            summary: "Host out of disk space ({{ $labels.k8s_cluster_name }}/{{ $labels.host_name }})"
+            description: "Filesystem {{ $labels.mountpoint }} has < 10% free space on {{ $labels.host_name }} ({{ $labels.k8s_cluster_name }})."
+
+        - alert: HostDiskMayFillIn24Hours
+          expr: >
+            (node_filesystem_avail_bytes{fstype!~"^(fuse.*|tmpfs|cifs|nfs)"} / node_filesystem_size_bytes < 0.40)
+            and predict_linear(node_filesystem_avail_bytes{fstype!~"^(fuse.*|tmpfs|cifs|nfs)"}[3h], 86400) <= 0
+            and on (k8s_cluster_name, instance, device, mountpoint) node_filesystem_readonly == 0
+          for: 15m
+          labels:
+            severity: warning
+            category: storage
+          annotations:
+            summary: "Host disk may fill in 24h ({{ $labels.k8s_cluster_name }}/{{ $labels.instance }})"
+            description: "Mountpoint {{ $labels.mountpoint }} on {{ $labels.k8s_cluster_name }} is predicted to fill within 24h."
+
+        - alert: HostOomKillDetected
+          expr: sum by (k8s_cluster_name, instance) (increase(node_vmstat_oom_kill[30m])) > 0
+          for: 0m
+          labels:
+            severity: warning
+            category: memory
+          annotations:
+            summary: "Host OOM kill detected ({{ $labels.k8s_cluster_name }}/{{ $labels.instance }})"
+            description: "OOM kill detected on {{ $labels.instance }} ({{ $labels.k8s_cluster_name }}) in last 30m."
+
+        - alert: HostRebooted
+          expr: sum by (k8s_cluster_name, instance) (changes(node_boot_time_seconds[5m])) > 0
+          for: 0m
+          labels:
+            severity: warning
+            category: system
+          annotations:
+            summary: "Host rebooted ({{ $labels.k8s_cluster_name }}/{{ $labels.instance }})"
+            description: "Node {{ $labels.instance }} ({{ $labels.k8s_cluster_name }}) rebooted in the last 5m."
