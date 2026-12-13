@@ -60,8 +60,8 @@ spec:
                 - ALL
           args:
             - kubernetes
-            - --prometheus-url=http://thanos-query.monitoring.svc.cluster.local:9090
-            - --config-maps-only
+            # - --prometheus-url=http://thanos-query.monitoring.svc.cluster.local:9090
+            # - --config-maps-only
           resources:
             requests:
               cpu: 20m

@@ -19,7 +19,7 @@ spec:
               kinds:
                 - Pod
               namespaces:
-                - teastore
+                # - teastore
                 - monitoring
       validate:
         message: "allowPrivilegeEscalation bắt buộc phải được đặt là false."

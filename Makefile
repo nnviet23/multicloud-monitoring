@@ -69,7 +69,7 @@ sync-secrets:
 .PHONY: deploy-hub
 deploy-hub: env-setup ## Deploy complete Hub Observability Stack via Kustomize Overlay
 	@echo "--> Deploying Hub Observability Stack on $(HUB_CTX)..."
-	kubectl --context $(HUB_CTX) apply -k deploy/clusters/hub
+	kubectl --context $(HUB_CTX) apply --server-side --force-conflicts -k deploy/clusters/hub
 
 .PHONY: deploy-spokes
 deploy-spokes: ## Deploy TeaStore Workloads and Edge OTel Collectors on Spokes

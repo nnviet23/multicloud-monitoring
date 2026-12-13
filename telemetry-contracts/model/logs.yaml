@@ -1,0 +1,16 @@
+groups:
+  # Nhóm thuộc tính chuẩn áp dụng cho toàn bộ Log của các cluster
+  - id: log.cluster.application
+    type: event
+    name: cluster.application.log
+    brief: Quy chuẩn dữ liệu log ứng dụng thu thập từ các Kubernetes cluster.
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      # Thuộc tính riêng của tầng Log (không nằm trên Resource)
+      - ref: k8s.container.name
+      # Thuộc tính lỗi (nếu log là error/exception)
+      - ref: exception.type
+      - ref: exception.message
+      - ref: exception.stacktrace

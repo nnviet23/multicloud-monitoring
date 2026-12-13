@@ -1,0 +1,250 @@
+{
+  "resource": {
+    "attributes": [
+      {
+        "name": "service.name",
+        "value": "teastore-webui",
+        "type": "string"
+      },
+      {
+        "name": "k8s.cluster.name",
+        "value": "aws-k3d",
+        "type": "string"
+      },
+      {
+        "name": "cloud.provider",
+        "value": "aws",
+        "type": "string"
+      },
+      {
+        "name": "cloud.region",
+        "value": "us-east-1",
+        "type": "string"
+      },
+      {
+        "name": "deployment.environment.name",
+        "value": "production",
+        "type": "string"
+      },
+      {
+        "name": "k8s.pod.name",
+        "value": "teastore-webui-567849fb68-9rk64",
+        "type": "string"
+      },
+      {
+        "name": "k8s.namespace.name",
+        "value": "teastore",
+        "type": "string"
+      }
+    ]
+  },
+  "metric": {
+    "name": "http.server.request.duration",
+    "instrument": "histogram",
+    "unit": "s",
+    "data_points": [
+      {
+        "attributes": [
+          {
+            "name": "http.request.method",
+            "value": "GET",
+            "type": "string"
+          },
+          {
+            "name": "http.response.status_code",
+            "value": 200,
+            "type": "int"
+          }
+        ],
+        "count": 37,
+        "sum": 5.276455726000001,
+        "bucket_counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          19,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "explicit_bounds": [
+          0.005,
+          0.01,
+          0.025,
+          0.05,
+          0.075,
+          0.1,
+          0.25,
+          0.5,
+          0.75,
+          1.0,
+          2.5,
+          5.0,
+          7.5,
+          10.0
+        ],
+        "min": 0.075157898,
+        "max": 1.172346391,
+        "flags": 0,
+        "exemplars": [],
+        "start_time": "2026-12-07T07:05:41.776456+00:00",
+        "end_time": "2026-12-07T07:22:10.481124+00:00"
+      },
+      {
+        "attributes": [
+          {
+            "name": "http.request.method",
+            "value": "GET",
+            "type": "string"
+          },
+          {
+            "name": "http.response.status_code",
+            "value": 200,
+            "type": "int"
+          }
+        ],
+        "count": 38,
+        "sum": 7.918309794,
+        "bucket_counts": [
+          0,
+          0,
+          0,
+          12,
+          18,
+          4,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "explicit_bounds": [
+          0.005,
+          0.01,
+          0.025,
+          0.05,
+          0.075,
+          0.1,
+          0.25,
+          0.5,
+          0.75,
+          1.0,
+          2.5,
+          5.0,
+          7.5,
+          10.0
+        ],
+        "min": 0.037330797,
+        "max": 5.687202811,
+        "flags": 0,
+        "exemplars": [],
+        "start_time": "2026-12-07T07:05:41.776456+00:00",
+        "end_time": "2026-12-07T07:22:10.481124+00:00"
+      }
+    ]
+  },
+  "log": {
+    "event_name": "",
+    "severity_number": 0,
+    "severity_text": "",
+    "body": "StringValue(\"Total Host Memory = 11947904 KiB\")",
+    "attributes": [
+      {
+        "name": "time",
+        "value": "2026-12-07T07:32:07.232495738Z",
+        "type": "string"
+      },
+      {
+        "name": "stream",
+        "value": "stdout",
+        "type": "string"
+      },
+      {
+        "name": "log.file.path",
+        "value": "/var/log/pods/teastore_teastore-webui-567849fb68-9rk64_5eb6d9aa-556e-4d1a-b2d7-dae220f55a96/teastore-webui/4.log",
+        "type": "string"
+      },
+      {
+        "name": "logtag",
+        "value": "F",
+        "type": "string"
+      },
+      {
+        "name": "log.file.name",
+        "value": "4.log",
+        "type": "string"
+      }
+    ],
+    "trace_id": null,
+    "span_id": null,
+    "timestamp": "2026-12-07T07:32:07.428561317+00:00"
+  },
+  "span": {
+    "name": "PUT",
+    "kind": "client",
+    "status": {
+      "code": "unset",
+      "message": ""
+    },
+    "attributes": [
+      {
+        "name": "thread.name",
+        "value": "pool-8-thread-1",
+        "type": "string"
+      },
+      {
+        "name": "url.full",
+        "value": "http://teastore-registry.teastore.svc.cluster.local:8080/tools.descartes.teastore.registry/rest/services/tools.descartes.teastore.image/10.42.0.147:8080",
+        "type": "string"
+      },
+      {
+        "name": "server.port",
+        "value": 8080,
+        "type": "int"
+      },
+      {
+        "name": "thread.id",
+        "value": 200,
+        "type": "int"
+      },
+      {
+        "name": "http.response.status_code",
+        "value": 200,
+        "type": "int"
+      },
+      {
+        "name": "http.request.method",
+        "value": "PUT",
+        "type": "string"
+      },
+      {
+        "name": "network.protocol.version",
+        "value": "1.1",
+        "type": "string"
+      },
+      {
+        "name": "server.address",
+        "value": "teastore-registry.teastore.svc.cluster.local",
+        "type": "string"
+      }
+    ],
+    "span_events": [],
+    "span_links": [],
+    "trace_id": "fe938e7850bf413a833dd0f285e380b3",
+    "span_id": "d99f7407f0428b3d",
+    "start_time": "2026-12-07T07:19:46.141839+00:00",
+    "end_time": "2026-12-07T07:19:46.142820663+00:00"
+  }
+}

@@ -16,6 +16,9 @@ spec:
         app: otel-collector-spoke
     spec:
       serviceAccountName: otel-collector-spoke
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
       containers:
         - name: otel-collector
           image: otel/opentelemetry-collector-contrib:0.114.0
@@ -24,6 +27,8 @@ spec:
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
             capabilities:
               drop:
                 - ALL

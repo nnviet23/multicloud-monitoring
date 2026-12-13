@@ -60,11 +60,11 @@ spec:
                 - ALL
           env:
             - name: HOST_NAME
-              value: "k3d-azure-k3d-serverlb"
+              value: "k3d-azure-k3d-server-0"
             - name: SERVICE_PORT
               value: "31111"
             - name: REGISTRY_HOST
-              value: "k3d-aws-k3d-serverlb"
+              value: "k3d-aws-k3d-server-0"
             - name: REGISTRY_PORT
               value: "31112"
             - name: USE_POD_IP

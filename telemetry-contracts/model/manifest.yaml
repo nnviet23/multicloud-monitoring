@@ -1,0 +1,7 @@
+file_format: definition_manifest/2.0
+name: weaver-multicloud-monitoring
+description: Multi-cloud Observability Telemetry Contract (Spoke & Hub)
+schema_url: https://multicloud-monitoring.local/schemas/0.1.0
+dependencies:
+  - schema_url: https://opentelemetry.io/schemas/1.37.0
+    registry_path: https://github.com/open-telemetry/semantic-conventions/archive/refs/tags/v1.37.0.zip[model]

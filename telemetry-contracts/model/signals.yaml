@@ -1,0 +1,14 @@
+groups:
+  - id: span.cluster.http.client
+    type: span
+    stability: development
+    brief: Quy chuẩn dữ liệu Trace/Span cho các HTTP request nội bộ giữa các service trên cluster.
+    span_kind: client
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: http.request.method
+        requirement_level: required
+      - ref: server.address
+        requirement_level: required
+      - ref: http.response.status_code

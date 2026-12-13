@@ -10,7 +10,7 @@ spec:
         - name: otel-collector
           args:
             - --config=/etc/otelcol/config.yaml
-            - --config=/etc/otelcol/mysql.yaml
+            - --config=/etc/otelcol-mysql/mysql.yaml
           env:
             - name: CLUSTER_NAME
               value: "azure-k3d"
@@ -28,13 +28,13 @@ spec:
                   optional: false
           volumeMounts:
             - name: mysql-config
-              mountPath: /etc/otelcol/mysql.yaml
+              mountPath: /etc/otelcol-mysql/mysql.yaml
               subPath: mysql.yaml
               readOnly: true
       volumes:
         - name: certs
           secret:
-            secretName: azure-spoke-collector-tls
+            secretName: azure-spoke-client-tls
         - name: mysql-config
           configMap:
             name: otel-collector-azure-mysql-config

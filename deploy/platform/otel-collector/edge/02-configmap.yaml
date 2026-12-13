@@ -1,3 +1,7 @@
+# ==============================================================================
+# File nay duoc sinh tu dong boi OTel Weaver tu Multi-cloud Contract
+# KHONG SUA TRUC TIEP FILE NAY - Hay sua trong model/ va chay make generate-spoke
+# ==============================================================================
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -17,12 +21,13 @@ data:
         collection_interval: 15s
         scrapers:
           cpu:
-          load:
+            metrics:
+              system.cpu.utilization:
+                enabled: true
           memory:
-          paging:
-          disk:
-          filesystem:
-          network:
+            metrics:
+              system.memory.utilization:
+                enabled: true
 
       filelog:
         include:
@@ -42,25 +47,6 @@ data:
             id: move_body
             from: attributes.log
             to: body
-
-      prometheus/internal:
-        config:
-          scrape_configs:
-            - job_name: 'otel-collector-edge-internal'
-              scrape_interval: 10s
-              static_configs:
-                - targets: ['127.0.0.1:8888']
-
-      kubeletstats:
-        collection_interval: 10s
-        auth_type: "serviceAccount"
-        endpoint: "https://${env:K8S_NODE_NAME}:10250"
-        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
-        insecure_skip_verify: false
-        metric_groups:
-          - node
-          - pod
-          - container
 
     processors:
       memory_limiter:
@@ -132,7 +118,6 @@ data:
           log_record:
             - 'severity_number > 0 and severity_number < SEVERITY_NUMBER_INFO'
 
-
       groupbyattrs:
         keys:
           - container_name
@@ -153,24 +138,58 @@ data:
         log_statements:
           - context: resource
             statements:
-              - set(attributes["k8s.cluster.name"], "${CLUSTER_NAME}")
-              - set(attributes["cloud.provider"], "${CLOUD_PROVIDER}")
-              - set(attributes["cloud.region"], "${CLOUD_REGION}")
+              - set(attributes["k8s.cluster.name"], "${env:CLUSTER_NAME}")
+              - set(attributes["cloud.provider"], "${env:CLOUD_PROVIDER}")
+              - set(attributes["cloud.region"], "${env:CLOUD_REGION}")
               - set(attributes["deployment.environment.name"], "production")
         trace_statements:
           - context: resource
             statements:
-              - set(attributes["k8s.cluster.name"], "${CLUSTER_NAME}")
-              - set(attributes["cloud.provider"], "${CLOUD_PROVIDER}")
-              - set(attributes["cloud.region"], "${CLOUD_REGION}")
+              - set(attributes["k8s.cluster.name"], "${env:CLUSTER_NAME}")
+              - set(attributes["cloud.provider"], "${env:CLOUD_PROVIDER}")
+              - set(attributes["cloud.region"], "${env:CLOUD_REGION}")
               - set(attributes["deployment.environment.name"], "production")
         metric_statements:
           - context: resource
             statements:
-              - set(attributes["k8s.cluster.name"], "${CLUSTER_NAME}")
-              - set(attributes["cloud.provider"], "${CLOUD_PROVIDER}")
-              - set(attributes["cloud.region"], "${CLOUD_REGION}")
+              - set(attributes["k8s.cluster.name"], "${env:CLUSTER_NAME}")
+              - set(attributes["cloud.provider"], "${env:CLOUD_PROVIDER}")
+              - set(attributes["cloud.region"], "${env:CLOUD_REGION}")
               - set(attributes["deployment.environment.name"], "production")
+          - context: datapoint
+            statements:
+              - set(attributes["cpu.mode"], attributes["state"]) where metric.name == "system.cpu.utilization" and attributes["state"] != nil
+              - set(attributes["system.memory.state"], attributes["state"]) where metric.name == "system.memory.utilization" and attributes["state"] != nil
+
+      # CHAN 2: Chi giu lai cac metric co trong Contract (OTTL chuan v0.114+)
+      filter/allow_metrics:
+        error_mode: ignore
+        metrics:
+          metric:
+            - 'name != "http.server.request.duration" and name != "system.cpu.utilization" and name != "system.memory.utilization"'
+
+      # CHAN 4: Khoa chat schema 2 tang (Resource + DataPoint)
+      transform/enforce_contract:
+        error_mode: ignore
+        trace_statements:
+          - context: resource
+            statements:
+              - keep_keys(attributes, ["cloud.account.id", "cloud.platform", "cloud.provider", "cloud.region", "cloud.resource_id", "deployment.environment.name", "k8s.cluster.name", "k8s.namespace.name", "k8s.pod.name", "multicloud.cloud.identity.arn", "multicloud.entra.tenant_id", "multicloud.hub.received_time", "multicloud.network.security_group.id", "multicloud.network.subnet.id", "multicloud.network.vnet.id", "multicloud.network.vpc.id", "service.name"])
+        log_statements:
+          - context: resource
+            statements:
+              - keep_keys(attributes, ["cloud.account.id", "cloud.platform", "cloud.provider", "cloud.region", "cloud.resource_id", "deployment.environment.name", "k8s.cluster.name", "k8s.namespace.name", "k8s.pod.name", "multicloud.cloud.identity.arn", "multicloud.entra.tenant_id", "multicloud.hub.received_time", "multicloud.network.security_group.id", "multicloud.network.subnet.id", "multicloud.network.vnet.id", "multicloud.network.vpc.id", "service.name"])
+        metric_statements:
+          # 4a. Khoa tang Resource (da loai multicloud.hub.received_time)
+          - context: resource
+            statements:
+              - keep_keys(attributes, ["cloud.account.id", "cloud.platform", "cloud.provider", "cloud.region", "cloud.resource_id", "deployment.environment.name", "k8s.cluster.name", "k8s.namespace.name", "k8s.pod.name", "multicloud.cloud.identity.arn", "multicloud.entra.tenant_id", "multicloud.network.security_group.id", "multicloud.network.subnet.id", "multicloud.network.vnet.id", "multicloud.network.vpc.id", "service.name"])
+          # 4b. Khoa tang DataPoint theo tung metric cu the
+          - context: datapoint
+            statements:
+              - keep_keys(attributes, ["http.request.method", "http.response.status_code"]) where metric.name == "http.server.request.duration"
+              - keep_keys(attributes, ["cpu.mode"]) where metric.name == "system.cpu.utilization"
+              - keep_keys(attributes, ["system.memory.state"]) where metric.name == "system.memory.utilization"
 
       batch:
         send_batch_size: 512
@@ -187,9 +206,6 @@ data:
           min_version: "1.3"
           insecure_skip_verify: false
 
-      debug:
-        verbosity: basic
-
     service:
       telemetry:
         metrics:
@@ -197,13 +213,13 @@ data:
       pipelines:
         traces:
           receivers: [otlp]
-          processors: [memory_limiter, filter/drop_noise, tail_sampling, resourcedetection, k8sattributes, transform/cluster_id, batch]
-          exporters: [otlp/hub, debug]
+          processors: [memory_limiter, filter/drop_noise, tail_sampling, resourcedetection, k8sattributes, transform/cluster_id, transform/enforce_contract, batch]
+          exporters: [otlp/hub]
         logs:
           receivers: [otlp, filelog]
-          processors: [memory_limiter, filter/logs, filter/drop_noise, resourcedetection, k8sattributes, groupbyattrs, transform/logs, transform/cluster_id, batch]
-          exporters: [otlp/hub, debug]
+          processors: [memory_limiter, filter/logs, filter/drop_noise, resourcedetection, k8sattributes, groupbyattrs, transform/logs, transform/cluster_id, transform/enforce_contract, batch]
+          exporters: [otlp/hub]
         metrics:
-          receivers: [otlp, hostmetrics, kubeletstats, prometheus/internal]
-          processors: [memory_limiter, resourcedetection, k8sattributes, transform/cluster_id, batch]
-          exporters: [otlp/hub, debug]
+          receivers: [otlp, hostmetrics]
+          processors: [memory_limiter, filter/allow_metrics, resourcedetection, k8sattributes, transform/cluster_id, transform/enforce_contract, batch]
+          exporters: [otlp/hub]

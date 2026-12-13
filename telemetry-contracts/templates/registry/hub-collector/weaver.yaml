@@ -1,0 +1,5 @@
+templates:
+  - pattern: hub-configmap.yaml.j2
+    filter: "."
+    application_mode: single
+    file_name: 03-configmap.yaml

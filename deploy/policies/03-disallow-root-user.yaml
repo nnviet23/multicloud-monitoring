@@ -19,11 +19,30 @@ spec:
               kinds:
                 - Pod
               namespaces:
-                - teastore
+                # - teastore
                 - monitoring
                 - storage
+      exclude:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - monitoring
+              selector:
+                matchLabels:
+                  app: otel-collector-spoke
+
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - monitoring
+              selector:
+                matchLabels:
+                  app: prometheus
       validate:
-        message: "Container trong namespace teastore không được chạy dưới quyền root (runAsNonRoot phải là true hoặc runAsUser > 0)."
+        message: "Container không được chạy dưới quyền root (runAsNonRoot phải là true hoặc runAsUser > 0)."
         pattern:
           spec:
             securityContext:

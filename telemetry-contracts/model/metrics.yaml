@@ -1,0 +1,41 @@
+groups:
+  - id: metric.http.server.request.duration
+    type: metric
+    metric_name: http.server.request.duration
+    brief: Thời gian xử lý HTTP request trên server.
+    instrument: histogram
+    unit: s
+    stability: stable
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: http.request.method
+        requirement_level: required
+      - ref: http.response.status_code
+        requirement_level: required
+
+  - id: metric.system.cpu.utilization
+    type: metric
+    metric_name: system.cpu.utilization
+    brief: Tỷ lệ phần trăm CPU đang sử dụng trên node/cluster.
+    instrument: gauge
+    unit: "1"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: cpu.mode
+        requirement_level: recommended
+
+  - id: metric.system.memory.utilization
+    type: metric
+    metric_name: system.memory.utilization
+    brief: Tỷ lệ phần trăm RAM đang sử dụng trên node/cluster.
+    instrument: gauge
+    unit: "1"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: system.memory.state
+        requirement_level: recommended

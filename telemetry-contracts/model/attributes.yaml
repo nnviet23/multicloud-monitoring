@@ -1,0 +1,40 @@
+groups:
+  - id: registry.multicloud.custom_attributes
+    type: attribute_group
+    brief: "Cac thuoc tinh dac thu cho ha tang Multi-cloud va Hub"
+    attributes:
+      - id: multicloud.entra.tenant_id
+        type: string
+        stability: development
+        brief: "Tenant ID dinh danh cho cum Azure Spoke."
+        examples: ["72f988bf-86f1-41af-91ab-2d7cd011db47"]
+      - id: multicloud.network.vpc.id
+        type: string
+        stability: development
+        brief: "ID cua AWS VPC noi cum Spoke dang hoat dong."
+        examples: ["vpc-0f8a3c2b1e7d9a4f6"]
+      - id: multicloud.network.vnet.id
+        type: string
+        stability: development
+        brief: "ID cua Azure Virtual Network noi cum Spoke dang hoat dong."
+        examples: ["vnet-teastore-southasia"]
+      - id: multicloud.network.subnet.id
+        type: string
+        stability: development
+        brief: "ID cua Subnet trong mang Cloud."
+        examples: ["subnet-09a8b7c6d5e4f3a21", "snet-aks-nodepool-data"]
+      - id: multicloud.network.security_group.id
+        type: string
+        stability: development
+        brief: "ID cua Security Group (AWS) hoac NSG (Azure)."
+        examples: ["sg-01a2b3c4d5e6f7a8b", "nsg-aks-teastore-internal"]
+      - id: multicloud.cloud.identity.arn
+        type: string
+        stability: development
+        brief: "Dinh danh quyen truy cap IAM Role (AWS) hoac Managed Identity (Azure)."
+        examples: ["arn:aws:iam::851725492014:role/teastore-webui-irsa-role"]
+      - id: multicloud.hub.received_time
+        type: int
+        stability: development
+        brief: "Moc thoi gian (Unix milliseconds) khi Hub tiep nhan goi tin (chi dung cho Logs/Traces)."
+        examples: [1735689600000]
