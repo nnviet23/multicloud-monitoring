@@ -33,7 +33,7 @@ spec:
       volumes:
         - name: certs
           secret:
-            secretName: azure-spoke-client-tls
+            secretName: azure-spoke-collector-tls
         - name: mysql-config
           configMap:
             name: otel-collector-azure-mysql-config
