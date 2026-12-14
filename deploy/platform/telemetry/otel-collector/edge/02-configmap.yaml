@@ -1,3 +1,7 @@
+# ==============================================================================
+# File nay duoc sinh tu dong boi OTel Weaver tu Multi-cloud Contract
+# KHONG SUA TRUC TIEP FILE NAY - Hay sua trong model/ va chay make generate-spoke
+# ==============================================================================
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -17,8 +21,14 @@ data:
         collection_interval: 15s
         scrapers:
           cpu:
+            metrics:
+              system.cpu.utilization:
+                enabled: true
           load:
           memory:
+            metrics:
+              system.memory.utilization:
+                enabled: true
           paging:
           disk:
           filesystem:
@@ -140,7 +150,6 @@ data:
           log_record:
             - 'severity_number > 0 and severity_number < SEVERITY_NUMBER_INFO'
 
-
       groupbyattrs:
         keys:
           - container_name
@@ -196,6 +205,87 @@ data:
               - set(attributes["service.name"], attributes["k8s.statefulset.name"]) where attributes["service.name"] == nil and attributes["k8s.statefulset.name"] != nil
               - set(attributes["service.name"], attributes["k8s.container.name"]) where attributes["service.name"] == nil and attributes["k8s.container.name"] != nil
               - set(attributes["service.name"], "otel-collector-spoke") where attributes["service.name"] == nil
+          - context: datapoint
+            statements:
+              - set(attributes["cpu.mode"], attributes["state"]) where metric.name == "system.cpu.utilization" and attributes["state"] != nil
+              - set(attributes["system.memory.state"], attributes["state"]) where metric.name == "system.memory.utilization" and attributes["state"] != nil
+
+      # CHAN 2: Chi giu lai cac metric co trong Contract (OTTL IsMatch chuan v0.166.0)
+      filter/allow_metrics:
+        error_mode: ignore
+        metrics:
+          metric:
+            - 'not IsMatch(name, "^(http\\.server\\.request\\.duration|jvm\\.cpu\\.recent_utilization|jvm\\.gc\\.duration|jvm\\.memory\\.limit|jvm\\.memory\\.used|jvm\\.thread\\.count|k8s\\.container\\.ready|k8s\\.container\\.restarts|k8s\\.deployment\\.available|k8s\\.deployment\\.desired|k8s\\.node\\.condition_disk_pressure|k8s\\.node\\.condition_memory_pressure|k8s\\.node\\.condition_ready|k8s\\.node\\.cpu\\.usage|k8s\\.node\\.memory\\.working_set|k8s\\.pod\\.cpu\\.usage|k8s\\.pod\\.memory\\.working_set|k8s\\.pod\\.phase|k8s\\.statefulset\\.desired_pods|k8s\\.statefulset\\.ready_pods|k8s\\.volume\\.available|k8s\\.volume\\.capacity|mysql\\.buffer_pool\\.data_pages|mysql\\.buffer_pool\\.pages|mysql\\.handlers|mysql\\.locks|mysql\\.operations|mysql\\.sorts|mysql\\.threads|otelcol_exporter_enqueue_failed_spans|otelcol_exporter_queue_capacity|otelcol_exporter_queue_size|otelcol_exporter_send_failed_log_records|otelcol_exporter_send_failed_metric_points|otelcol_exporter_send_failed_spans|otelcol_process_runtime_heap_alloc_bytes|otelcol_process_runtime_total_sys_memory_bytes|otelcol_receiver_refused_log_records|otelcol_receiver_refused_metric_points|otelcol_receiver_refused_spans|system\\.cpu\\.time|system\\.cpu\\.utilization|system\\.disk\\.operations|system\\.filesystem\\.usage|system\\.memory\\.usage|system\\.memory\\.utilization|system\\.network\\.dropped|system\\.network\\.errors|system\\.network\\.io|system\\.paging\\.faults)$")'
+
+      # CHAN 4: Khoa chat schema 2 tang (Resource + DataPoint)
+      transform/enforce_contract:
+        error_mode: ignore
+        trace_statements:
+          - context: resource
+            statements:
+              - keep_keys(attributes, ["cloud.account.id", "cloud.platform", "cloud.provider", "cloud.region", "cloud.resource_id", "deployment.environment.name", "host.name", "k8s.cluster.name", "k8s.container.name", "k8s.daemonset.name", "k8s.deployment.name", "k8s.namespace.name", "k8s.node.name", "k8s.pod.name", "k8s.statefulset.name", "k8s.volume.name", "multicloud.cloud.identity.arn", "multicloud.entra.tenant_id", "multicloud.hub.received_time", "multicloud.network.security_group.id", "multicloud.network.subnet.id", "multicloud.network.vnet.id", "multicloud.network.vpc.id", "service.name", "service.namespace"])
+        log_statements:
+          - context: resource
+            statements:
+              - keep_keys(attributes, ["cloud.account.id", "cloud.platform", "cloud.provider", "cloud.region", "cloud.resource_id", "deployment.environment.name", "host.name", "k8s.cluster.name", "k8s.container.name", "k8s.daemonset.name", "k8s.deployment.name", "k8s.namespace.name", "k8s.node.name", "k8s.pod.name", "k8s.statefulset.name", "k8s.volume.name", "multicloud.cloud.identity.arn", "multicloud.entra.tenant_id", "multicloud.hub.received_time", "multicloud.network.security_group.id", "multicloud.network.subnet.id", "multicloud.network.vnet.id", "multicloud.network.vpc.id", "service.name", "service.namespace"])
+        metric_statements:
+          # 4a. Khoa tang Resource (da loai multicloud.hub.received_time)
+          - context: resource
+            statements:
+              - keep_keys(attributes, ["cloud.account.id", "cloud.platform", "cloud.provider", "cloud.region", "cloud.resource_id", "deployment.environment.name", "host.name", "k8s.cluster.name", "k8s.container.name", "k8s.daemonset.name", "k8s.deployment.name", "k8s.namespace.name", "k8s.node.name", "k8s.pod.name", "k8s.statefulset.name", "k8s.volume.name", "multicloud.cloud.identity.arn", "multicloud.entra.tenant_id", "multicloud.network.security_group.id", "multicloud.network.subnet.id", "multicloud.network.vnet.id", "multicloud.network.vpc.id", "service.name", "service.namespace"])
+          # 4b. Khoa tang DataPoint theo tung metric cu the
+          - context: datapoint
+            statements:
+              - keep_keys(attributes, ["http.request.method", "http.response.status_code"]) where metric.name == "http.server.request.duration"
+              - delete_matching_keys(attributes, ".*") where metric.name == "jvm.cpu.recent_utilization"
+              - keep_keys(attributes, ["jvm.gc.name"]) where metric.name == "jvm.gc.duration"
+              - keep_keys(attributes, ["jvm.memory.type"]) where metric.name == "jvm.memory.limit"
+              - keep_keys(attributes, ["jvm.memory.type"]) where metric.name == "jvm.memory.used"
+              - keep_keys(attributes, ["jvm.thread.state"]) where metric.name == "jvm.thread.count"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.container.ready"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.container.restarts"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.deployment.available"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.deployment.desired"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.node.condition_disk_pressure"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.node.condition_memory_pressure"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.node.condition_ready"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.node.cpu.usage"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.node.memory.working_set"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.pod.cpu.usage"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.pod.memory.working_set"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.pod.phase"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.statefulset.desired_pods"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.statefulset.ready_pods"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.volume.available"
+              - delete_matching_keys(attributes, ".*") where metric.name == "k8s.volume.capacity"
+              - keep_keys(attributes, ["status"]) where metric.name == "mysql.buffer_pool.data_pages"
+              - keep_keys(attributes, ["kind"]) where metric.name == "mysql.buffer_pool.pages"
+              - keep_keys(attributes, ["kind"]) where metric.name == "mysql.handlers"
+              - keep_keys(attributes, ["kind"]) where metric.name == "mysql.locks"
+              - keep_keys(attributes, ["operation"]) where metric.name == "mysql.operations"
+              - keep_keys(attributes, ["kind"]) where metric.name == "mysql.sorts"
+              - keep_keys(attributes, ["kind"]) where metric.name == "mysql.threads"
+              - keep_keys(attributes, ["exporter", "instance", "job"]) where metric.name == "otelcol_exporter_enqueue_failed_spans"
+              - keep_keys(attributes, ["data_type", "exporter", "instance", "job"]) where metric.name == "otelcol_exporter_queue_capacity"
+              - keep_keys(attributes, ["data_type", "exporter", "instance", "job"]) where metric.name == "otelcol_exporter_queue_size"
+              - keep_keys(attributes, ["exporter", "instance", "job"]) where metric.name == "otelcol_exporter_send_failed_log_records"
+              - keep_keys(attributes, ["exporter", "instance", "job"]) where metric.name == "otelcol_exporter_send_failed_metric_points"
+              - keep_keys(attributes, ["exporter", "instance", "job"]) where metric.name == "otelcol_exporter_send_failed_spans"
+              - keep_keys(attributes, ["instance", "job"]) where metric.name == "otelcol_process_runtime_heap_alloc_bytes"
+              - keep_keys(attributes, ["instance", "job"]) where metric.name == "otelcol_process_runtime_total_sys_memory_bytes"
+              - keep_keys(attributes, ["instance", "job", "receiver"]) where metric.name == "otelcol_receiver_refused_log_records"
+              - keep_keys(attributes, ["instance", "job", "receiver"]) where metric.name == "otelcol_receiver_refused_metric_points"
+              - keep_keys(attributes, ["instance", "job", "receiver"]) where metric.name == "otelcol_receiver_refused_spans"
+              - keep_keys(attributes, ["state"]) where metric.name == "system.cpu.time"
+              - keep_keys(attributes, ["cpu.mode"]) where metric.name == "system.cpu.utilization"
+              - keep_keys(attributes, ["direction"]) where metric.name == "system.disk.operations"
+              - keep_keys(attributes, ["mountpoint", "state"]) where metric.name == "system.filesystem.usage"
+              - keep_keys(attributes, ["state"]) where metric.name == "system.memory.usage"
+              - keep_keys(attributes, ["system.memory.state"]) where metric.name == "system.memory.utilization"
+              - keep_keys(attributes, ["direction"]) where metric.name == "system.network.dropped"
+              - keep_keys(attributes, ["direction"]) where metric.name == "system.network.errors"
+              - keep_keys(attributes, ["direction"]) where metric.name == "system.network.io"
+              - keep_keys(attributes, ["type"]) where metric.name == "system.paging.faults"
 
       batch:
         send_batch_size: 512
@@ -227,13 +317,13 @@ data:
       pipelines:
         traces:
           receivers: [otlp]
-          processors: [memory_limiter, filter/drop_noise, tail_sampling, resourcedetection, k8sattributes, transform/cluster_id, batch]
+          processors: [memory_limiter, filter/drop_noise, tail_sampling, resourcedetection, k8sattributes, transform/cluster_id, transform/enforce_contract, batch]
           exporters: [otlp/hub]
         logs:
           receivers: [otlp, filelog]
-          processors: [memory_limiter, filter/logs, filter/drop_noise, resourcedetection, k8sattributes, groupbyattrs, transform/logs, transform/cluster_id, batch]
+          processors: [memory_limiter, filter/logs, filter/drop_noise, resourcedetection, k8sattributes, groupbyattrs, transform/logs, transform/cluster_id, transform/enforce_contract, batch]
           exporters: [otlp/hub]
         metrics:
           receivers: [otlp, hostmetrics, kubeletstats, k8s_cluster, prometheus/internal]
-          processors: [memory_limiter, resourcedetection, k8sattributes, transform/cluster_id, batch]
+          processors: [memory_limiter, filter/allow_metrics, resourcedetection, k8sattributes, transform/cluster_id, transform/enforce_contract, batch]
           exporters: [otlp/hub]

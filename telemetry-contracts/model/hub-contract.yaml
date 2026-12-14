@@ -22,8 +22,24 @@ groups:
         requirement_level: required
       - ref: k8s.pod.name
         requirement_level: required
+      - ref: k8s.node.name
+        requirement_level: recommended
+      - ref: k8s.container.name
+        requirement_level: recommended
+      - ref: k8s.deployment.name
+        requirement_level: recommended
+      - ref: k8s.statefulset.name
+        requirement_level: recommended
+      - ref: k8s.daemonset.name
+        requirement_level: recommended
+      - ref: k8s.volume.name
+        requirement_level: recommended
+      - ref: host.name
+        requirement_level: recommended
       - ref: service.name
         requirement_level: required
+      - ref: service.namespace
+        requirement_level: recommended
       - ref: deployment.environment.name
         requirement_level: recommended
       # --- 2. Nhom thuoc tinh mo rong cua Multi-cloud Hub ---

@@ -1,0 +1,132 @@
+groups:
+  - id: metric.system.cpu.utilization
+    type: metric
+    metric_name: system.cpu.utilization
+    brief: Ty le phan tram CPU dang su dung tren node/cluster.
+    instrument: gauge
+    unit: "1"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: cpu.mode
+        requirement_level: recommended
+
+  - id: metric.system.memory.utilization
+    type: metric
+    metric_name: system.memory.utilization
+    brief: Ty le phan tram RAM dang su dung tren node/cluster.
+    instrument: gauge
+    unit: "1"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: system.memory.state
+        requirement_level: recommended
+
+  - id: metric.system.cpu.time
+    type: metric
+    metric_name: system.cpu.time
+    brief: Tong thoi gian CPU tieu thu theo trang thai (idle, wait, user, system).
+    instrument: counter
+    unit: s
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: state
+        requirement_level: recommended
+
+  - id: metric.system.memory.usage
+    type: metric
+    metric_name: system.memory.usage
+    brief: Luong bo nho RAM (bytes) theo trang thai (free, cached, buffered, used).
+    instrument: updowncounter
+    unit: By
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: state
+        requirement_level: recommended
+
+  - id: metric.system.paging.faults
+    type: metric
+    metric_name: system.paging.faults
+    brief: So lan page fault (major/minor) tren host.
+    instrument: counter
+    unit: "{fault}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: type
+        requirement_level: recommended
+
+  - id: metric.system.filesystem.usage
+    type: metric
+    metric_name: system.filesystem.usage
+    brief: Dung luong filesystem da dung / con trong theo mountpoint va trang thai.
+    instrument: updowncounter
+    unit: By
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: state
+        requirement_level: recommended
+      - ref: mountpoint
+        requirement_level: recommended
+
+  - id: metric.system.disk.operations
+    type: metric
+    metric_name: system.disk.operations
+    brief: Tong so thao tac doc/ghi o dia tren host.
+    instrument: counter
+    unit: "{operation}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: direction
+        requirement_level: recommended
+
+  - id: metric.system.network.io
+    type: metric
+    metric_name: system.network.io
+    brief: Luu luong mang (bytes) vao/ra tren host.
+    instrument: counter
+    unit: By
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: direction
+        requirement_level: recommended
+
+  - id: metric.system.network.errors
+    type: metric
+    metric_name: system.network.errors
+    brief: Tong so loi giao dien mang (tc/netem hoac interface errors) tren host.
+    instrument: counter
+    unit: "{error}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: direction
+        requirement_level: recommended
+
+  - id: metric.system.network.dropped
+    type: metric
+    metric_name: system.network.dropped
+    brief: Tong so goi tin mang bi drop (packet loss) tren host.
+    instrument: counter
+    unit: "{packet}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: direction
+        requirement_level: recommended

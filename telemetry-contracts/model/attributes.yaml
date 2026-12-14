@@ -38,3 +38,68 @@ groups:
         stability: development
         brief: "Moc thoi gian (Unix milliseconds) khi Hub tiep nhan goi tin (chi dung cho Logs/Traces)."
         examples: [1735689600000]
+
+  - id: registry.receiver.attributes
+    type: attribute_group
+    brief: "Cac datapoint attribute dac thu cua OTel Collector receivers (hostmetrics, mysql, prometheus/internal) khop voi PromQL dashboard va alert v2."
+    attributes:
+      - id: state
+        type: string
+        stability: development
+        brief: "Trang thai CPU, Memory hoac Filesystem tu hostmetrics receiver."
+        examples: ["idle", "wait", "free", "used", "cached", "buffered"]
+      - id: type
+        type: string
+        stability: development
+        brief: "Loai paging fault tu hostmetrics receiver."
+        examples: ["major", "minor"]
+      - id: direction
+        type: string
+        stability: development
+        brief: "Chieu I/O cua disk hoac network tu hostmetrics receiver."
+        examples: ["read", "write", "receive", "transmit"]
+      - id: mountpoint
+        type: string
+        stability: development
+        brief: "Diem gan ket filesystem tu hostmetrics receiver."
+        examples: ["/", "/var/lib/kubelet"]
+      - id: kind
+        type: string
+        stability: development
+        brief: "Phan loai thread, handler, lock, sort hoac buffer pool page tu mysql receiver."
+        examples: ["connected", "running", "waited", "scan", "free", "data"]
+      - id: operation
+        type: string
+        stability: development
+        brief: "Loai thao tac SQL tu mysql receiver."
+        examples: ["select", "insert", "update", "delete"]
+      - id: status
+        type: string
+        stability: development
+        brief: "Trang thai InnoDB buffer pool data pages tu mysql receiver."
+        examples: ["dirty", "clean"]
+      - id: exporter
+        type: string
+        stability: development
+        brief: "Ten exporter trong metric noi bo cua OTel Collector."
+        examples: ["otlp/hub"]
+      - id: receiver
+        type: string
+        stability: development
+        brief: "Ten receiver trong metric noi bo cua OTel Collector."
+        examples: ["otlp"]
+      - id: data_type
+        type: string
+        stability: development
+        brief: "Loai tin hieu (traces, metrics, logs) trong hang doi exporter cua OTel Collector."
+        examples: ["traces", "metrics", "logs"]
+      - id: job
+        type: string
+        stability: development
+        brief: "Ten Prometheus scrape job cho metric noi bo cua OTel Collector."
+        examples: ["otel-collector-edge-internal"]
+      - id: instance
+        type: string
+        stability: development
+        brief: "Dia chi target scrape cua OTel Collector."
+        examples: ["127.0.0.1:8888"]

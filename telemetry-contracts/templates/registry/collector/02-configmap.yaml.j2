@@ -29,10 +29,15 @@ data:
             metrics:
               system.cpu.utilization:
                 enabled: true
+          load:
           memory:
             metrics:
               system.memory.utilization:
                 enabled: true
+          paging:
+          disk:
+          filesystem:
+          network:
 
       filelog:
         include:
@@ -52,6 +57,33 @@ data:
             id: move_body
             from: attributes.log
             to: body
+
+      prometheus/internal:
+        config:
+          scrape_configs:
+            - job_name: 'otel-collector-edge-internal'
+              scrape_interval: 10s
+              static_configs:
+                - targets: ['127.0.0.1:8888']
+
+      kubeletstats:
+        collection_interval: 10s
+        auth_type: "serviceAccount"
+        endpoint: "https://${env:K8S_NODE_NAME}:10250"
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        insecure_skip_verify: false
+        metric_groups:
+          - node
+          - pod
+          - container
+
+      k8s_cluster:
+        auth_type: serviceAccount
+        collection_interval: 15s
+        node_conditions_to_report:
+          - Ready
+          - MemoryPressure
+          - DiskPressure
 
     processors:
       memory_limiter:
@@ -135,6 +167,7 @@ data:
           - context: resource
             statements:
               - set(attributes["service.name"], attributes["container_name"]) where attributes["service.name"] == nil and attributes["container_name"] != nil
+              - set(attributes["k8s.container.name"], attributes["container_name"]) where attributes["k8s.container.name"] == nil and attributes["container_name"] != nil
               - set(attributes["k8s.pod.name"], attributes["pod_name"]) where attributes["pod_name"] != nil
               - set(attributes["k8s.namespace.name"], attributes["namespace"]) where attributes["namespace"] != nil
 
@@ -147,6 +180,9 @@ data:
               - set(attributes["cloud.provider"], "${env:CLOUD_PROVIDER}")
               - set(attributes["cloud.region"], "${env:CLOUD_REGION}")
               - set(attributes["deployment.environment.name"], "production")
+              - set(attributes["service.namespace"], attributes["k8s.namespace.name"]) where attributes["service.namespace"] == nil and attributes["k8s.namespace.name"] != nil
+              - set(attributes["service.namespace"], "monitoring") where attributes["service.namespace"] == nil
+              - set(attributes["service.name"], "otel-collector-spoke") where attributes["service.name"] == nil
         trace_statements:
           - context: resource
             statements:
@@ -154,6 +190,8 @@ data:
               - set(attributes["cloud.provider"], "${env:CLOUD_PROVIDER}")
               - set(attributes["cloud.region"], "${env:CLOUD_REGION}")
               - set(attributes["deployment.environment.name"], "production")
+              - set(attributes["service.namespace"], attributes["k8s.namespace.name"]) where attributes["service.namespace"] == nil and attributes["k8s.namespace.name"] != nil
+              - set(attributes["service.namespace"], "teastore") where attributes["service.namespace"] == nil
         metric_statements:
           - context: resource
             statements:
@@ -161,17 +199,28 @@ data:
               - set(attributes["cloud.provider"], "${env:CLOUD_PROVIDER}")
               - set(attributes["cloud.region"], "${env:CLOUD_REGION}")
               - set(attributes["deployment.environment.name"], "production")
+              - set(attributes["service.name"], "teastore-db") where attributes["service.name"] == nil and attributes["mysql.instance.endpoint"] != nil
+              - set(attributes["service.namespace"], "teastore") where attributes["service.namespace"] == nil and attributes["mysql.instance.endpoint"] != nil
+              - set(attributes["k8s.namespace.name"], "teastore") where attributes["k8s.namespace.name"] == nil and attributes["mysql.instance.endpoint"] != nil
+              - set(attributes["k8s.pod.name"], "teastore-db-0") where attributes["k8s.pod.name"] == nil and attributes["mysql.instance.endpoint"] != nil
+              - set(attributes["service.namespace"], attributes["k8s.namespace.name"]) where attributes["service.namespace"] == nil and attributes["k8s.namespace.name"] != nil
+              - set(attributes["service.namespace"], "monitoring") where attributes["service.namespace"] == nil
+              - set(attributes["k8s.namespace.name"], "monitoring") where attributes["k8s.namespace.name"] == nil
+              - set(attributes["service.name"], attributes["k8s.deployment.name"]) where attributes["service.name"] == nil and attributes["k8s.deployment.name"] != nil
+              - set(attributes["service.name"], attributes["k8s.statefulset.name"]) where attributes["service.name"] == nil and attributes["k8s.statefulset.name"] != nil
+              - set(attributes["service.name"], attributes["k8s.container.name"]) where attributes["service.name"] == nil and attributes["k8s.container.name"] != nil
+              - set(attributes["service.name"], "otel-collector-spoke") where attributes["service.name"] == nil
           - context: datapoint
             statements:
               - set(attributes["cpu.mode"], attributes["state"]) where metric.name == "system.cpu.utilization" and attributes["state"] != nil
               - set(attributes["system.memory.state"], attributes["state"]) where metric.name == "system.memory.utilization" and attributes["state"] != nil
 
-      # CHAN 2: Chi giu lai cac metric co trong Contract (OTTL chuan v0.114+)
+      # CHAN 2: Chi giu lai cac metric co trong Contract (OTTL IsMatch chuan v0.166.0)
       filter/allow_metrics:
         error_mode: ignore
         metrics:
           metric:
-            - '{% for m in allowed_metrics %}name != "{{ m }}"{% if not loop.last %} and {% endif %}{% endfor %}'
+            - 'not IsMatch(name, "^({% for m in allowed_metrics %}{{ m | replace(".", "\\\\.") }}{% if not loop.last %}|{% endif %}{% endfor %})$")'
 
       # CHAN 4: Khoa chat schema 2 tang (Resource + DataPoint)
       transform/enforce_contract:
@@ -215,6 +264,9 @@ data:
           key_file: /etc/otelcol/certs/tls.key
           min_version: "1.3"
           insecure_skip_verify: false
+
+      debug:
+        verbosity: basic
 {%- if params.enable_weaver_live_check %}
 
       otlp/weaver:
@@ -227,7 +279,12 @@ data:
     service:
       telemetry:
         metrics:
-          address: 0.0.0.0:8888
+          readers:
+            - pull:
+                exporter:
+                  prometheus:
+                    host: "0.0.0.0"
+                    port: 8888
       pipelines:
         traces:
           receivers: [otlp]
@@ -238,6 +295,6 @@ data:
           processors: [memory_limiter, filter/logs, filter/drop_noise, resourcedetection, k8sattributes, groupbyattrs, transform/logs, transform/cluster_id, transform/enforce_contract, batch]
           exporters: [otlp/hub{% if params.enable_weaver_live_check %}, otlp/weaver{% endif %}]
         metrics:
-          receivers: [otlp, hostmetrics]
+          receivers: [otlp, hostmetrics, kubeletstats, k8s_cluster, prometheus/internal]
           processors: [memory_limiter, filter/allow_metrics, resourcedetection, k8sattributes, transform/cluster_id, transform/enforce_contract, batch]
           exporters: [otlp/hub{% if params.enable_weaver_live_check %}, otlp/weaver{% endif %}]

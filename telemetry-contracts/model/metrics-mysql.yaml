@@ -1,0 +1,91 @@
+groups:
+  - id: metric.mysql.threads
+    type: metric
+    metric_name: mysql.threads
+    brief: So luong thread hien tai cua MySQL (connected, running, cached, created).
+    instrument: updowncounter
+    unit: "{thread}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: kind
+        requirement_level: recommended
+
+  - id: metric.mysql.handlers
+    type: metric
+    metric_name: mysql.handlers
+    brief: Tong so lenh handler noi bo cua MySQL theo loai.
+    instrument: counter
+    unit: "{handler}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: kind
+        requirement_level: recommended
+
+  - id: metric.mysql.operations
+    type: metric
+    metric_name: mysql.operations
+    brief: Tong so thao tac SQL (select, insert, update, delete) cua MySQL.
+    instrument: counter
+    unit: "{operation}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: operation
+        requirement_level: recommended
+
+  - id: metric.mysql.locks
+    type: metric
+    metric_name: mysql.locks
+    brief: Tong so table locks (immediate, waited) cua MySQL.
+    instrument: counter
+    unit: "{lock}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: kind
+        requirement_level: recommended
+
+  - id: metric.mysql.sorts
+    type: metric
+    metric_name: mysql.sorts
+    brief: Tong so thao tac sort (scan, range, merge_passes, rows) cua MySQL.
+    instrument: counter
+    unit: "{sort}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: kind
+        requirement_level: recommended
+
+  - id: metric.mysql.buffer_pool.pages
+    type: metric
+    metric_name: mysql.buffer_pool.pages
+    brief: So luong InnoDB buffer pool pages theo loai (free, data, misc).
+    instrument: updowncounter
+    unit: "{page}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: kind
+        requirement_level: recommended
+
+  - id: metric.mysql.buffer_pool.data_pages
+    type: metric
+    metric_name: mysql.buffer_pool.data_pages
+    brief: So luong InnoDB buffer pool data pages theo trang thai (dirty, clean).
+    instrument: updowncounter
+    unit: "{page}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: status
+        requirement_level: recommended
