@@ -1,0 +1,4 @@
+templates:
+  - pattern: telemetry-contract.md.j2
+    filter: .
+    application_mode: single

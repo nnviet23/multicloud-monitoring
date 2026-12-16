@@ -1,0 +1,6 @@
+params:
+  enable_weaver_live_check: false
+templates:
+  - pattern: 02-configmap.yaml.j2
+    filter: .
+    application_mode: single

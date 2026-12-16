@@ -1,0 +1,63 @@
+groups:
+  - id: metric.jvm.memory.used
+    type: metric
+    metric_name: jvm.memory.used
+    brief: Luong bo nho JVM dang su dung (heap/non_heap).
+    instrument: updowncounter
+    unit: By
+    stability: stable
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: jvm.memory.type
+        requirement_level: recommended
+
+  - id: metric.jvm.memory.limit
+    type: metric
+    metric_name: jvm.memory.limit
+    brief: Gioi han bo nho toi da cua JVM (heap/non_heap).
+    instrument: updowncounter
+    unit: By
+    stability: stable
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: jvm.memory.type
+        requirement_level: recommended
+
+  - id: metric.jvm.gc.duration
+    type: metric
+    metric_name: jvm.gc.duration
+    brief: Thoi gian thuc hien Garbage Collection cua JVM.
+    instrument: histogram
+    unit: s
+    stability: stable
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: jvm.gc.name
+        requirement_level: recommended
+
+  - id: metric.jvm.cpu.recent_utilization
+    type: metric
+    metric_name: jvm.cpu.recent_utilization
+    brief: Ty le su dung CPU gan day cua tien trinh JVM.
+    instrument: gauge
+    unit: "1"
+    stability: stable
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.jvm.thread.count
+    type: metric
+    metric_name: jvm.thread.count
+    brief: So luong thread hien tai cua JVM theo trang thai.
+    instrument: updowncounter
+    unit: "{thread}"
+    stability: stable
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: jvm.thread.state
+        requirement_level: recommended

@@ -1,0 +1,187 @@
+groups:
+  - id: metric.otelcol.exporter.queue_size
+    type: metric
+    metric_name: otelcol_exporter_queue_size
+    brief: Kich thuoc hien tai cua hang doi exporter tren OTel Collector Spoke.
+    instrument: gauge
+    unit: "{item}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: exporter
+        requirement_level: recommended
+      - ref: data_type
+        requirement_level: recommended
+      - ref: job
+        requirement_level: recommended
+      - ref: instance
+        requirement_level: recommended
+
+  - id: metric.otelcol.exporter.queue_capacity
+    type: metric
+    metric_name: otelcol_exporter_queue_capacity
+    brief: Suc chua toi da cua hang doi exporter tren OTel Collector Spoke.
+    instrument: gauge
+    unit: "{item}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: exporter
+        requirement_level: recommended
+      - ref: data_type
+        requirement_level: recommended
+      - ref: job
+        requirement_level: recommended
+      - ref: instance
+        requirement_level: recommended
+
+  - id: metric.otelcol.exporter.send_failed_spans
+    type: metric
+    metric_name: otelcol_exporter_send_failed_spans
+    brief: So span gui that bai tu exporter cua OTel Collector Spoke.
+    instrument: counter
+    unit: "{span}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: exporter
+        requirement_level: recommended
+      - ref: job
+        requirement_level: recommended
+      - ref: instance
+        requirement_level: recommended
+
+  - id: metric.otelcol.exporter.enqueue_failed_spans
+    type: metric
+    metric_name: otelcol_exporter_enqueue_failed_spans
+    brief: So span dua vao hang doi that bai tren OTel Collector Spoke.
+    instrument: counter
+    unit: "{span}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: exporter
+        requirement_level: recommended
+      - ref: job
+        requirement_level: recommended
+      - ref: instance
+        requirement_level: recommended
+
+  - id: metric.otelcol.exporter.send_failed_metric_points
+    type: metric
+    metric_name: otelcol_exporter_send_failed_metric_points
+    brief: So metric point gui that bai tu exporter cua OTel Collector Spoke.
+    instrument: counter
+    unit: "{metric_point}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: exporter
+        requirement_level: recommended
+      - ref: job
+        requirement_level: recommended
+      - ref: instance
+        requirement_level: recommended
+
+  - id: metric.otelcol.exporter.send_failed_log_records
+    type: metric
+    metric_name: otelcol_exporter_send_failed_log_records
+    brief: So log record gui that bai tu exporter cua OTel Collector Spoke.
+    instrument: counter
+    unit: "{log_record}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: exporter
+        requirement_level: recommended
+      - ref: job
+        requirement_level: recommended
+      - ref: instance
+        requirement_level: recommended
+
+  - id: metric.otelcol.receiver.refused_spans
+    type: metric
+    metric_name: otelcol_receiver_refused_spans
+    brief: So span bi receiver tu choi tren OTel Collector Spoke.
+    instrument: counter
+    unit: "{span}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: receiver
+        requirement_level: recommended
+      - ref: job
+        requirement_level: recommended
+      - ref: instance
+        requirement_level: recommended
+
+  - id: metric.otelcol.receiver.refused_metric_points
+    type: metric
+    metric_name: otelcol_receiver_refused_metric_points
+    brief: So metric point bi receiver tu choi tren OTel Collector Spoke.
+    instrument: counter
+    unit: "{metric_point}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: receiver
+        requirement_level: recommended
+      - ref: job
+        requirement_level: recommended
+      - ref: instance
+        requirement_level: recommended
+
+  - id: metric.otelcol.receiver.refused_log_records
+    type: metric
+    metric_name: otelcol_receiver_refused_log_records
+    brief: So log record bi receiver tu choi tren OTel Collector Spoke.
+    instrument: counter
+    unit: "{log_record}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: receiver
+        requirement_level: recommended
+      - ref: job
+        requirement_level: recommended
+      - ref: instance
+        requirement_level: recommended
+
+  - id: metric.otelcol.process.runtime_heap_alloc_bytes
+    type: metric
+    metric_name: otelcol_process_runtime_heap_alloc_bytes
+    brief: Bo nho Go heap dang cap phat (bytes) cua OTel Collector Spoke.
+    instrument: gauge
+    unit: By
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: job
+        requirement_level: recommended
+      - ref: instance
+        requirement_level: recommended
+
+  - id: metric.otelcol.process.runtime_total_sys_memory_bytes
+    type: metric
+    metric_name: otelcol_process_runtime_total_sys_memory_bytes
+    brief: Tong bo nho he thong (bytes) cap cho Go runtime cua OTel Collector Spoke.
+    instrument: gauge
+    unit: By
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: job
+        requirement_level: recommended
+      - ref: instance
+        requirement_level: recommended

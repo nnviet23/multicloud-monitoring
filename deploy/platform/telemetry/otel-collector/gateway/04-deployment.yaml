@@ -26,6 +26,8 @@ spec:
             - "--config=/etc/otelcol/config.yaml"
             - "--feature-gates=-exporter.prometheus.DisableResourceToTelemetryConversion"
           securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
