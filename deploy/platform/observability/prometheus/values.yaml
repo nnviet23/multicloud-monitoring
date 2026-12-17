@@ -127,6 +127,16 @@ prometheus:
     retentionSize: 2GB
     walCompression: true
     enableRemoteWriteReceiver: true
+    enableOTLPReceiver: true
+    otlp:
+      promoteResourceAttributes:
+        - k8s.cluster.name
+        - cloud.provider
+        - deployment.environment.name
+        - service.name
+        - service.namespace
+    tsdb:
+      outOfOrderTimeWindow: 10m
 
     externalLabels:
       cluster: hub-k3d

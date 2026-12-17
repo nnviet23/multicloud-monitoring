@@ -64,8 +64,8 @@ tempo:
       query_backend_after: 15m
       max_duration: 24h
       concurrent_jobs: 8
-  retention: 24h
-  # Only enable local-blocks for TraceQL metrics; servicegraph & spanmetrics run on Hub OTel Gateway
+  retention: 72h
+  # Only enable local-blocks for TraceQL metrics; servicegraph runs on Hub Gateway & spanmetrics on Spoke Edge
   metricsGenerator:
     enabled: true
     remoteWriteUrl: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090/api/v1/write

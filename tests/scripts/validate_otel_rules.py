@@ -38,19 +38,95 @@ def extract_otel_yaml_from_configmap(configmap_path: Path, config_key: str = "co
 
 def validate_spoke_architecture(cfg: dict) -> list[str]:
     violations = []
+    connectors = cfg.get("connectors", {})
     processors = cfg.get("processors", {})
+    exporters = cfg.get("exporters", {})
     service_pipelines = cfg.get("service", {}).get("pipelines", {})
-    
-    # Rule 1: Validate edge trace sampling per Phương án A (tail_sampling with 100% errors, >=1500ms latency, 20% probabilistic)
+
+    # ADR §4.2: Metrics-before-Sampling — tail_sampling MUST NOT run at Spoke Edge
     if "tail_sampling" in processors:
-        ts_cfg = processors.get("tail_sampling", {})
+        violations.append("[Spoke Violation] 'tail_sampling' must run on Hub Gateway, not Spoke Edge (ADR §4.2).")
+    if "spanmetrics" not in connectors:
+        violations.append("[Spoke Violation] 'spanmetrics' connector missing on Spoke Edge (100% valid spans).")
+    if "redaction" not in processors:
+        violations.append("[Spoke Violation] 'redaction' PII processor missing on Spoke Edge.")
+
+    # Verify filter/drop_noise covers both url.path and http.target
+    drop_spans = processors.get("filter/drop_noise", {}).get("traces", {}).get("span", [])
+    drop_blob = "\n".join(drop_spans)
+    for attr in ('attributes["url.path"]', 'attributes["http.target"]'):
+        if attr not in drop_blob:
+            violations.append(f"[Spoke Violation] 'filter/drop_noise' missing span filter for {attr}.")
+
+    otlp_hub = exporters.get("otlp/hub", {})
+    if otlp_hub.get("compression") != "gzip":
+        violations.append("[Spoke Violation] 'otlp/hub' exporter must enable gzip compression.")
+    if otlp_hub.get("tls", {}).get("min_version") != "1.3":
+        violations.append("[Spoke Violation] 'otlp/hub' exporter must enforce TLS 1.3.")
+
+    traces_pipe = service_pipelines.get("traces", {})
+    if "spanmetrics" not in traces_pipe.get("exporters", []):
+        violations.append("[Spoke Violation] 'traces' pipeline must export 100% valid spans to 'spanmetrics'.")
+    if "redaction" not in traces_pipe.get("processors", []):
+        violations.append("[Spoke Violation] 'traces' pipeline must include 'redaction' processor.")
+
+    metrics_pipe = service_pipelines.get("metrics", {})
+    if "spanmetrics" not in metrics_pipe.get("receivers", []):
+        violations.append("[Spoke Violation] 'metrics' pipeline must receive from 'spanmetrics' connector.")
+
+    logs_pipe = service_pipelines.get("logs", {})
+    if "redaction" not in logs_pipe.get("processors", []):
+        violations.append("[Spoke Violation] 'logs' pipeline must include 'redaction' processor.")
+
+    for pipe_name, pipe_data in service_pipelines.items():
+        pipe_processors = pipe_data.get("processors", [])
+        if "tail_sampling" in pipe_processors:
+            violations.append(f"[Spoke Violation] Pipeline '{pipe_name}' must not contain 'tail_sampling'.")
+        if pipe_processors and pipe_processors[0] != "memory_limiter":
+            violations.append(
+                f"[Spoke Violation] Pipeline '{pipe_name}' does not start with 'memory_limiter' (found: {pipe_processors[0]})."
+            )
+
+    return violations
+
+
+def validate_hub_architecture(cfg: dict) -> list[str]:
+    violations = []
+    receivers = cfg.get("receivers", {})
+    connectors = cfg.get("connectors", {})
+    processors = cfg.get("processors", {})
+    exporters = cfg.get("exporters", {})
+    service_pipelines = cfg.get("service", {}).get("pipelines", {})
+
+    # ADR §4.2: servicegraph on 100% spans, tail_sampling (>=500ms) on Hub, no spanmetrics on Hub
+    if "spanmetrics" in connectors:
+        violations.append("[Hub Violation] 'spanmetrics' belongs on Spoke Edge (100% traffic), not Hub Gateway.")
+    if "servicegraph" not in connectors:
+        violations.append("[Hub Violation] 'servicegraph' connector missing on Hub Gateway.")
+    if "redaction" not in processors:
+        violations.append("[Hub Violation] 'redaction' PII processor missing on Hub Gateway.")
+
+    # mTLS 1.3 with client CA enforced on both :4317 and :4318
+    otlp_protocols = receivers.get("otlp", {}).get("protocols", {})
+    for proto in ("grpc", "http"):
+        tls = otlp_protocols.get(proto, {}).get("tls", {})
+        if tls.get("min_version") != "1.3" or not tls.get("client_ca_file"):
+            violations.append(f"[Hub Violation] OTLP {proto} receiver must enforce mTLS 1.3 with client_ca_file.")
+
+    # tail_sampling policy checks (100% ERROR, 100% >= 500ms, 20% normal, 5s, 2000)
+    ts_cfg = processors.get("tail_sampling")
+    if not isinstance(ts_cfg, dict):
+        violations.append("[Hub Violation] 'tail_sampling' processor missing on Hub Gateway.")
+    else:
+        if ts_cfg.get("decision_wait") != "5s" or int(ts_cfg.get("num_traces", 0)) != 2000:
+            violations.append("[Hub Violation] 'tail_sampling' must set decision_wait=5s and num_traces=2000.")
         policies = ts_cfg.get("policies", [])
         has_error = any(
             p.get("type") == "status_code" and "ERROR" in p.get("status_code", {}).get("status_codes", [])
             for p in policies if isinstance(p, dict)
         )
         has_latency = any(
-            p.get("type") == "latency" and float(p.get("latency", {}).get("threshold_ms", 0)) >= 1500
+            p.get("type") == "latency" and float(p.get("latency", {}).get("threshold_ms", 0)) == 500.0
             for p in policies if isinstance(p, dict)
         )
         has_prob = any(
@@ -58,45 +134,41 @@ def validate_spoke_architecture(cfg: dict) -> list[str]:
             for p in policies if isinstance(p, dict)
         )
         if not has_error:
-            violations.append("[Spoke Violation] 'tail_sampling' missing status_code policy preserving ERROR traces.")
+            violations.append("[Hub Violation] 'tail_sampling' missing status_code ERROR policy.")
         if not has_latency:
-            violations.append("[Spoke Violation] 'tail_sampling' missing latency policy (>= 1500ms).")
+            violations.append("[Hub Violation] 'tail_sampling' must set latency threshold_ms=500 (ADR §4.2).")
         if not has_prob:
-            violations.append("[Spoke Violation] 'tail_sampling' missing probabilistic policy with sampling_percentage=20.")
-    else:
-        violations.append(
-            "[Spoke Violation] 'tail_sampling' missing in processors. Spoke edge collector requires tail_sampling preserving errors, slow traces, and 20% baseline per Phương án A."
-        )
+            violations.append("[Hub Violation] 'tail_sampling' missing probabilistic policy sampling_percentage=20.")
+
+    # traces pipeline feeds 100% spans to servicegraph before tail_sampling in traces/storage
+    traces_pipe = service_pipelines.get("traces", {})
+    if "tail_sampling" in traces_pipe.get("processors", []):
+        violations.append("[Hub Violation] 'traces' pipeline must not run 'tail_sampling' before 'servicegraph'.")
+    if "servicegraph" not in traces_pipe.get("exporters", []):
+        violations.append("[Hub Violation] 'traces' pipeline must export to 'servicegraph'.")
+
+    storage_pipe = service_pipelines.get("traces/storage", {})
+    if "tail_sampling" not in storage_pipe.get("processors", []):
+        violations.append("[Hub Violation] 'traces/storage' pipeline must apply 'tail_sampling'.")
+
+    # S3 raw & normalized must enable gzip compression
+    for exp_name in ("awss3/raw", "awss3/normalized"):
+        if exporters.get(exp_name, {}).get("s3uploader", {}).get("compression") != "gzip":
+            violations.append(f"[Hub Violation] Exporter '{exp_name}' must enable s3uploader.compression=gzip.")
+
+    # Metrics pushed to Prometheus OTLP endpoint (/api/v1/otlp)
+    prom_otlp = exporters.get("otlphttp/prometheus", {})
+    if not str(prom_otlp.get("endpoint", "")).endswith("/api/v1/otlp"):
+        violations.append("[Hub Violation] Exporter 'otlphttp/prometheus' must target Prometheus '/api/v1/otlp'.")
+    if "otlphttp/prometheus" not in service_pipelines.get("metrics", {}).get("exporters", []):
+        violations.append("[Hub Violation] 'metrics' pipeline must export to 'otlphttp/prometheus'.")
 
     for pipe_name, pipe_data in service_pipelines.items():
         pipe_processors = pipe_data.get("processors", [])
-        if pipe_name == "traces":
-            if "tail_sampling" not in pipe_processors:
-                violations.append("[Spoke Violation] Traces pipeline missing 'tail_sampling' (required per Phương án A).")
-        elif "tail_sampling" in pipe_processors:
-            violations.append(f"[Spoke Violation] Pipeline '{pipe_name}' contains 'tail_sampling'. Sampling only allowed in traces pipeline.")
-        
-        # Rule 3: memory_limiter must be first
         if pipe_processors and pipe_processors[0] != "memory_limiter":
-            violations.append(f"[Spoke Violation] Pipeline '{pipe_name}' does not start with 'memory_limiter' (found: {pipe_processors[0]}).")
-
-    return violations
-
-def validate_hub_architecture(cfg: dict) -> list[str]:
-    violations = []
-    service_pipelines = cfg.get("service", {}).get("pipelines", {})
-    
-    # Rule 2: traces pipeline must not contain tail_sampling before servicegraph
-    if "traces" in service_pipelines:
-        sg_processors = service_pipelines["traces"].get("processors", [])
-        if "tail_sampling" in sg_processors:
-            violations.append("[Hub Violation] 'traces' pipeline contains 'tail_sampling'. Service graph connector MUST receive 100% trace topology before tail sampling drops traces (ADR-0014).")
-    
-    # Rule 3: memory_limiter must be first in all pipelines
-    for pipe_name, pipe_data in service_pipelines.items():
-        pipe_processors = pipe_data.get("processors", [])
-        if pipe_processors and pipe_processors[0] != "memory_limiter":
-            violations.append(f"[Hub Violation] Pipeline '{pipe_name}' does not start with 'memory_limiter' (found: {pipe_processors[0]}).")
+            violations.append(
+                f"[Hub Violation] Pipeline '{pipe_name}' does not start with 'memory_limiter' (found: {pipe_processors[0]})."
+            )
 
     return violations
 

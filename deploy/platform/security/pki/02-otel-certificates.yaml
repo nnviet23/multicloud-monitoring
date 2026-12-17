@@ -74,3 +74,27 @@ spec:
   issuerRef:
     name: otel-ca-issuer
     kind: ClusterIssuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: otel-cicd-client-tls
+  namespace: monitoring
+spec:
+  secretName: otel-cicd-client-tls
+  duration: 2160h
+  renewBefore: 360h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - client auth
+    - digital signature
+    - key encipherment
+  commonName: otel-cicd-client
+  dnsNames:
+    - otel-cicd-client.monitoring.svc
+  issuerRef:
+    name: otel-ca-issuer
+    kind: ClusterIssuer

@@ -70,6 +70,17 @@ data:
           - MemoryPressure
           - DiskPressure
 
+    connectors:
+      spanmetrics:
+        namespace: traces_spanmetrics
+        histogram:
+          unit: ms
+          explicit:
+            buckets: [5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1000ms, 2500ms, 5000ms]
+        dimensions:
+          - name: http.request.method
+        metrics_flush_interval: 15s
+
     processors:
       memory_limiter:
         check_interval: 1s
@@ -89,26 +100,23 @@ data:
           span:
             - 'IsMatch(attributes["url.path"], ".*/isready.*")'
             - 'IsMatch(attributes["url.path"], ".*/finished.*")'
+            - 'IsMatch(attributes["url.path"], ".*/status.*")'
+            - 'IsMatch(attributes["http.target"], ".*/isready.*")'
+            - 'IsMatch(attributes["http.target"], ".*/finished.*")'
             - 'IsMatch(attributes["http.target"], ".*/status.*")'
         logs:
           log_record:
             - 'IsMatch(body, ".*GET /ready/isready.*200.*")'
             - 'IsMatch(body, ".*GET /image/finished.*200.*")'
 
-      tail_sampling:
-        decision_wait: 5s
-        num_traces: 2000
-        expected_new_traces_per_sec: 100
-        policies:
-          - name: errors-policy
-            type: status_code
-            status_code: { status_codes: [ERROR] }
-          - name: high-latency-policy
-            type: latency
-            latency: { threshold_ms: 1500 }
-          - name: normal-probabilistic-policy
-            type: probabilistic
-            probabilistic: { sampling_percentage: 20 }
+      redaction:
+        allow_all_keys: true
+        blocked_keys:
+          - "(?i).*(authorization|cookie|set-cookie|password|passwd|secret|token|api[_-]?key).*"
+        blocked_values:
+          - "(?i)Bearer\\s+[A-Za-z0-9._~+/=-]+"
+          - "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}"
+        summary: info
 
       resourcedetection:
         detectors: [env, system]
@@ -237,13 +245,13 @@ data:
       pipelines:
         traces:
           receivers: [otlp]
-          processors: [memory_limiter, resourcedetection, k8sattributes, tail_sampling, filter/drop_noise, transform/cluster_id, batch]
-          exporters: [otlp/hub]
+          processors: [memory_limiter, filter/drop_noise, resourcedetection, k8sattributes, transform/cluster_id, redaction, batch]
+          exporters: [spanmetrics, otlp/hub]
         logs:
           receivers: [otlp, filelog]
-          processors: [memory_limiter, filter/logs, filter/drop_noise, groupbyattrs, transform/logs, resourcedetection, k8sattributes, transform/cluster_id, batch]
+          processors: [memory_limiter, filter/logs, filter/drop_noise, groupbyattrs, transform/logs, resourcedetection, k8sattributes, transform/cluster_id, redaction, batch]
           exporters: [otlp/hub]
         metrics:
-          receivers: [otlp, hostmetrics, kubeletstats, k8s_cluster, prometheus/internal]
+          receivers: [otlp, spanmetrics, hostmetrics, kubeletstats, k8s_cluster, prometheus/internal]
           processors: [memory_limiter, filter/metrics, resourcedetection, k8sattributes, transform/cluster_id, batch]
           exporters: [otlp/hub]
