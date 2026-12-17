@@ -10,9 +10,15 @@ import yaml
 
 
 def extract_prom_rules(rules_dir: pathlib.Path, out_dir: pathlib.Path) -> None:
-    """Extract .spec from PrometheusRule CRDs for promtool check rules."""
+    """Extract .spec from active PrometheusRule CRDs listed in kustomization.yaml for promtool."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    files = sorted(p for p in rules_dir.glob("*.yaml") if p.name != "kustomization.yaml")
+    kust = rules_dir / "kustomization.yaml"
+    if kust.is_file():
+        res = yaml.safe_load(kust.read_text(encoding="utf-8")).get("resources") or []
+        files = [rules_dir / name for name in res]
+    else:
+        files = sorted(p for p in rules_dir.glob("*.yaml") if p.name != "kustomization.yaml")
+
     if not files:
         raise FileNotFoundError(f"No rule files found in {rules_dir}")
     for rule_file in files:
@@ -39,35 +45,24 @@ def extract_alertmanager(values_file: pathlib.Path, out_file: pathlib.Path) -> N
 
 
 def check_secrets(deploy_dir: pathlib.Path) -> None:
-    """Validate SealedSecret manifests and forbid plaintext K8s Secrets in deploy/."""
-    sealed_files = sorted((deploy_dir / "clusters").glob("*/sealed-secrets.yaml"))
-    if not sealed_files:
-        raise FileNotFoundError("No sealed-secrets.yaml files found under deploy/clusters/")
-
-    total_sealed = 0
-    for sf in sealed_files:
-        docs = [d for d in yaml.safe_load_all(sf.read_text(encoding="utf-8")) if d]
-        if not docs:
-            raise ValueError(f"{sf} contains no SealedSecret documents")
-        for doc in docs:
-            if doc.get("apiVersion") != "bitnami.com/v1alpha1" or doc.get("kind") != "SealedSecret":
-                raise ValueError(f"{sf}: unexpected resource {doc.get('apiVersion')}/{doc.get('kind')}")
-            enc = doc.get("spec", {}).get("encryptedData", {})
-            if not isinstance(enc, dict) or not enc:
-                raise ValueError(f"{sf}: SealedSecret '{doc.get('metadata', {}).get('name')}' has empty encryptedData")
-            total_sealed += 1
-
+    """Forbid plaintext Kubernetes Secrets and legacy SealedSecrets inside deploy/ (ADR §3.1 SOPS-only)."""
     plaintext_secrets: list[str] = []
+    legacy_sealed: list[str] = []
     for yf in sorted(list(deploy_dir.rglob("*.yaml")) + list(deploy_dir.rglob("*.yml"))):
         for doc in yaml.safe_load_all(yf.read_text(encoding="utf-8")):
-            if isinstance(doc, dict) and doc.get("kind") == "Secret":
-                if doc.get("data") or doc.get("stringData"):
-                    plaintext_secrets.append(str(yf))
+            if not isinstance(doc, dict):
+                continue
+            if doc.get("kind") == "Secret" and (doc.get("data") or doc.get("stringData")):
+                plaintext_secrets.append(str(yf))
+            if doc.get("kind") == "SealedSecret":
+                legacy_sealed.append(str(yf))
 
     if plaintext_secrets:
         raise ValueError("Plaintext Kubernetes Secret manifests forbidden in deploy/: " + ", ".join(plaintext_secrets))
+    if legacy_sealed:
+        raise ValueError("Legacy SealedSecret manifests forbidden in deploy/ (use SOPS RAM): " + ", ".join(legacy_sealed))
 
-    print(f"[OK] Verified {total_sealed} SealedSecret(s) across {len(sealed_files)} files; 0 plaintext Secrets in {deploy_dir}")
+    print(f"[OK] Verified 0 plaintext Secrets and 0 legacy SealedSecrets in {deploy_dir}")
 
 
 def main() -> int:

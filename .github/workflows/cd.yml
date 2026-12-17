@@ -1,0 +1,133 @@
+name: CD — Staging Deploy, Production Approval & Dry-Run Promote (3 Stages)
+
+on:
+  workflow_run:
+    workflows: ["CI — Fail-Fast Validation, Security & Immutable Bundle (7 Stages)"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: "Immutable bundle commit SHA to deploy / promote"
+        required: true
+        type: string
+      run_production_dry_run:
+        description: "Run Stage 10 Production dry-run (kubectl diff) after approval"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: cd-multicloud-platform
+  cancel-in-progress: false
+
+jobs:
+  # Stage 8: Deploy Staging (k3d) + Publish SARIF to Loki (90d) + Post-Staging E2E & Smoke
+  deploy-staging:
+    name: "8. Deploy Staging (Self-Hosted Runner) + E2E"
+    runs-on: [self-hosted, linux]
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      )
+    outputs:
+      target_sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      - name: Resolve target commit SHA
+        id: resolve
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "sha=${{ inputs.commit_sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout exact immutable commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.resolve.outputs.sha }}
+          persist-credentials: false
+
+      - name: Download & verify immutable bundle SHA-256
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: platform-bundle-${{ steps.resolve.outputs.sha }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: .out/cd-bundle
+
+      - name: Verify bundle checksum & extract
+        run: |
+          cd .out/cd-bundle
+          sha256sum -c "platform-bundle-${{ steps.resolve.outputs.sha }}.tar.gz.sha256"
+          mkdir -p extracted
+          tar -xzf "platform-bundle-${{ steps.resolve.outputs.sha }}.tar.gz" -C extracted
+
+      - name: Publish SARIF findings to Loki (90d) & Hub OTel :4318 (mTLS)
+        run: |
+          python3 infra/scripts/publish_security_reports.py \
+            --reports-dir .out/cd-bundle/extracted/reports \
+            --commit-sha "${{ steps.resolve.outputs.sha }}" \
+            --run-id "${{ github.run_id }}" \
+            --branch main
+
+      - name: Deploy to 3 Staging k3d clusters (Python CD + SOPS RAM + --server-side)
+        run: |
+          python3 -m infra.cli deploy \
+            --hub-context k3d-hub-k3d \
+            --aws-context k3d-aws-k3d \
+            --azure-context k3d-azure-k3d \
+            --env-file .env.enc
+
+      - name: Run Post-Staging E2E, Negative NetworkPolicy & Runtime SemConv Smoke Checks
+        run: |
+          pytest tests/e2e/ -v
+
+  # Stage 9: Production Approval Gate (GitHub Environment Required Reviewers)
+  approve-production:
+    name: "9. Approve Production (Required Reviewers)"
+    runs-on: ubuntu-24.04
+    needs: [deploy-staging]
+    environment: production
+    steps:
+      - name: Record Production Approval Audit Trail
+        run: |
+          echo "Approved immutable artifact commit SHA: ${{ needs.deploy-staging.outputs.target_sha }}"
+          echo "Review Grafana Row 3 Governance & E2E results before approving."
+
+  # Stage 10: Deploy Production (Promote SAME artifact <commit-sha> — dry-run kubectl diff only)
+  deploy-production:
+    name: "10. Deploy Production (Promote Same Bundle — Dry-Run)"
+    runs-on: [self-hosted, linux]
+    needs: [deploy-staging, approve-production]
+    if: github.event_name == 'workflow_dispatch' && inputs.run_production_dry_run == true
+    environment: production
+    steps:
+      - name: Download SAME immutable bundle (<commit-sha>)
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: platform-bundle-${{ needs.deploy-staging.outputs.target_sha }}
+          path: .out/prod-bundle
+
+      - name: Verify SHA-256 checksum & run kubectl diff dry-run (never targets k3d Staging)
+        env:
+          PROD_KUBECONFIG: ${{ vars.PROD_KUBECONFIG_PATH }}
+        run: |
+          set -euo pipefail
+          cd .out/prod-bundle
+          sha256sum -c "platform-bundle-${{ needs.deploy-staging.outputs.target_sha }}.tar.gz.sha256"
+          mkdir -p extracted
+          tar -xzf "platform-bundle-${{ needs.deploy-staging.outputs.target_sha }}.tar.gz" -C extracted
+          if [ -z "${PROD_KUBECONFIG:-}" ] || [ ! -f "${PROD_KUBECONFIG}" ]; then
+            echo "[INFO] Production AWS EKS / Azure AKS kubeconfig not provisioned yet; dry-run template verified for SHA ${{ needs.deploy-staging.outputs.target_sha }}."
+            ls -la extracted/kustomize extracted/helm
+            exit 0
+          fi
+          KUBECONFIG="${PROD_KUBECONFIG}" kubectl diff --server-side -f extracted/kustomize/ || true

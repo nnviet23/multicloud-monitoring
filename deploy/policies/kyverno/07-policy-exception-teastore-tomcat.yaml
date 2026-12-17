@@ -5,14 +5,29 @@ metadata:
   namespace: teastore
   annotations:
     policies.kyverno.io/description: >-
-      Upstream descartesresearch/teastore-*:1.4.1 Tomcat entrypoint writes /usr/local/tomcat/bin/setenv.sh
-      and conf/context.xml as root at container startup. Scoped solely to TeaStore Java workloads.
+      Accepted Risk (ADR §3.3): Upstream descartesresearch/teastore-*:1.4.1 Apache Tomcat entrypoint
+      writes setenv.sh and conf/context.xml as root at container startup. Strictly scoped by
+      namespace=teastore, matchLabels (app/tier), and pinned @sha256 digests while enforcing
+      allowPrivilegeEscalation: false, capabilities.drop: [ALL], and seccompProfile: RuntimeDefault.
 spec:
   policyRefs:
     - name: disallow-root-user
       kind: ValidatingPolicy
   matchConditions:
-    - name: "teastore-java-workloads"
+    - name: "teastore-java-pinned-scope"
       expression: >-
         object.metadata.namespace == 'teastore' &&
-        object.metadata.name.matches('^teastore-(webui|registry|auth|image|recommender|persistence)(-[a-z0-9]+-[a-z0-9]+)?$')
+        has(object.metadata.labels) &&
+        object.metadata.labels['app'] in ['teastore-webui', 'teastore-registry', 'teastore-auth', 'teastore-image', 'teastore-recommender', 'teastore-persistence'] &&
+        object.metadata.labels['tier'] in ['compute', 'data'] &&
+        (object.kind == 'Pod' ? object.spec.containers : object.spec.template.spec.containers).all(
+          c,
+          c.image.contains('@sha256:') && (
+            c.image.endsWith('@sha256:a0e4a2e64810319ee4b3531a653acb573dac40824fe98065f11d92ad5bea32a8') ||
+            c.image.endsWith('@sha256:14c96516f74e1245e3200d54f94eb385a6e5420882edc5f224bc3fc95c8582c3') ||
+            c.image.endsWith('@sha256:ac0714096a0e30ade3451f64ddbeca736994b1e0325e884e934ac2338320b006') ||
+            c.image.endsWith('@sha256:49ebe25cf9404b4a1970459e8eb31865cb7d22cd3060fa49af0b05de44562f') ||
+            c.image.endsWith('@sha256:d428d51d5429639fcb49662a6b24ded3a7916e6a25ce09d7500b98eff43e65b8') ||
+            c.image.endsWith('@sha256:dbf74dc44679755d72167305e54785e1982af3ee924142b6320c21f9e4d4982c')
+          )
+        )

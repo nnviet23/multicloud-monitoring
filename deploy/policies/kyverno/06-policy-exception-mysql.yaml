@@ -1,12 +1,27 @@
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
-  name: teastore-mysql-privilege-escalation-exception
+  name: teastore-mysql-nonroot-exception
   namespace: teastore
+  annotations:
+    policies.kyverno.io/description: >-
+      Accepted Risk (ADR §3.3): Official descartesresearch/teastore-db:1.4.1 MySQL image uses a
+      root base image USER before dropping to UID 999. Privilege escalation is STRICTLY enforced
+      (allowPrivilegeEscalation: false, capabilities.drop: [ALL], seccompProfile: RuntimeDefault);
+      this exception is narrowed to disallow-root-user, namespace teastore, matchLabels, and pinned @sha256.
 spec:
   policyRefs:
-    - name: disallow-privilege-escalation
+    - name: disallow-root-user
       kind: ValidatingPolicy
   matchConditions:
-    - name: "teastore-db-pod"
-      expression: "object.metadata.namespace == 'teastore' && object.metadata.name.matches('^teastore-db(-[0-9]+)?$')"
+    - name: "teastore-db-pinned-scope"
+      expression: >-
+        object.metadata.namespace == 'teastore' &&
+        has(object.metadata.labels) &&
+        object.metadata.labels['app'] == 'teastore-db' &&
+        object.metadata.labels['tier'] == 'data' &&
+        (object.kind == 'Pod' ? object.spec.containers : object.spec.template.spec.containers).all(
+          c,
+          c.image == 'descartesresearch/teastore-db@sha256:5272db9431be077e7bef27d224bc29c07cf839dc0051b0aab4975b7233b13878' ||
+          c.image == 'descartesresearch/teastore-db:1.4.1@sha256:5272db9431be077e7bef27d224bc29c07cf839dc0051b0aab4975b7233b13878'
+        )

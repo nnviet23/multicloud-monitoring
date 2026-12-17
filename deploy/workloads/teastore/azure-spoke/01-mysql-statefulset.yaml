@@ -20,10 +20,14 @@ spec:
     spec:
       securityContext:
         fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: teastore-db
           image: descartesresearch/teastore-db:1.4.1
           imagePullPolicy: IfNotPresent
+          args:
+            - --innodb-buffer-pool-size=256M
           env:
             - name: MYSQL_ROOT_PASSWORD
               valueFrom:
@@ -34,7 +38,7 @@ spec:
             - containerPort: 3306
               name: mysql
           securityContext:
-            allowPrivilegeEscalation: true
+            allowPrivilegeEscalation: false
             runAsUser: 999
             capabilities:
               drop:
@@ -42,10 +46,10 @@ spec:
           resources:
             requests:
               cpu: 50m
-              memory: 256Mi
+              memory: 384Mi
             limits:
               cpu: 500m
-              memory: 512Mi
+              memory: 640Mi
           startupProbe:
             tcpSocket:
               port: 3306

@@ -71,8 +71,10 @@ spec:
               value: "teastore-db.teastore.svc.cluster.local"
             - name: DB_PORT
               value: "3306"
-            - name: CATALINA_OPTS
-              value: "-javaagent:/otel-auto-instrumentation/javaagent.jar -Dkieker.monitoring.skipDefaultAOPConfiguration=true -Xms64m -Xmx192m -XX:+UseSerialGC"
+            - name: JAVA_TOOL_OPTIONS
+              value: "-javaagent:/otel-auto-instrumentation/javaagent.jar -Dkieker.monitoring.skipDefaultAOPConfiguration=true -XX:MaxRAMPercentage=65.0 -XX:+UseSerialGC"
+            - name: OTEL_SEMCONV_STABILITY_OPT_IN
+              value: "http"
             - name: OTEL_SERVICE_NAME
               value: "teastore-persistence"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT

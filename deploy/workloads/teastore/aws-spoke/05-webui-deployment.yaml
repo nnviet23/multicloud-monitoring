@@ -65,8 +65,10 @@ spec:
               value: "8080"
             - name: USE_POD_IP
               value: "true"
-            - name: CATALINA_OPTS
-              value: "-javaagent:/otel-auto-instrumentation/javaagent.jar -Dkieker.monitoring.skipDefaultAOPConfiguration=true -Xms64m -Xmx192m -XX:+UseSerialGC"
+            - name: JAVA_TOOL_OPTIONS
+              value: "-javaagent:/otel-auto-instrumentation/javaagent.jar -Dkieker.monitoring.skipDefaultAOPConfiguration=true -XX:MaxRAMPercentage=65.0 -XX:+UseSerialGC"
+            - name: OTEL_SEMCONV_STABILITY_OPT_IN
+              value: "http"
             - name: OTEL_SERVICE_NAME
               value: "teastore-webui"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
@@ -85,7 +87,7 @@ spec:
               memory: 192Mi
             limits:
               cpu: 500m
-              memory: 768Mi
+              memory: 512Mi
           volumeMounts:
             - name: otel-auto-instrumentation
               mountPath: /otel-auto-instrumentation

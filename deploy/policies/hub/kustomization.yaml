@@ -12,7 +12,7 @@ patches:
       apiVersion: policies.kyverno.io/v1
       kind: PolicyException
       metadata:
-        name: teastore-mysql-privilege-escalation-exception
+        name: teastore-mysql-nonroot-exception
         namespace: teastore
   - patch: |-
       $patch: delete

@@ -1,0 +1,150 @@
+"""Unit tests verifying ADR alignment for OTel, Storage, Dashboard, Alerts, Pyrra, Robusta, TeaStore & Kyverno."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import yaml
+
+from infra.scripts.generate_command_center_dashboard import build_dashboard, validate_dashboard
+from tests.scripts.validate_otel_rules import (
+    HUB_CONFIG_PATH,
+    SPOKE_CONFIG_PATH,
+    extract_otel_yaml_from_configmap,
+    validate_hub_architecture,
+    validate_spoke_architecture,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_otel_split_pipeline_conforms_to_adr() -> None:
+    spoke = extract_otel_yaml_from_configmap(SPOKE_CONFIG_PATH)
+    hub = extract_otel_yaml_from_configmap(HUB_CONFIG_PATH)
+    assert validate_spoke_architecture(spoke) == []
+    assert validate_hub_architecture(hub) == []
+
+    azure_patch = yaml.safe_load(
+        (REPO_ROOT / "deploy/clusters/azure/patches/01-configmap-mysql-receiver.yaml").read_text(encoding="utf-8")
+    )
+    mysql_cfg = yaml.safe_load(azure_patch["data"]["mysql.yaml"])
+    assert "spanmetrics" in mysql_cfg["service"]["pipelines"]["metrics"]["receivers"]
+    assert "mysql" in mysql_cfg["service"]["pipelines"]["metrics"]["receivers"]
+
+
+def test_prometheus_loki_tempo_storage_config() -> None:
+    prom = yaml.safe_load((REPO_ROOT / "deploy/platform/observability/prometheus/values.yaml").read_text(encoding="utf-8"))
+    ps = prom["prometheus"]["prometheusSpec"]
+    assert ps["disableCompaction"] is True
+    assert ps["enableOTLPReceiver"] is True
+    assert ps["tsdb"]["outOfOrderTimeWindow"] == "10m"
+    for attr in ("k8s.cluster.name", "cloud.provider", "deployment.environment.name"):
+        assert attr in ps["otlp"]["promoteResourceAttributes"]
+
+    loki = yaml.safe_load((REPO_ROOT / "deploy/platform/observability/loki/values.yaml").read_text(encoding="utf-8"))
+    lc = loki["loki"]["limits_config"]
+    assert lc["retention_period"] == "168h"
+    assert any(
+        s["period"] == "2160h" and "cicd-security" in s["selector"] and "alertmanager-history" in s["selector"]
+        for s in lc["retention_stream"]
+    )
+
+    tempo = yaml.safe_load((REPO_ROOT / "deploy/platform/observability/tempo/values.yaml").read_text(encoding="utf-8"))
+    assert tempo["tempo"]["retention"] == "72h"
+    assert tempo["tempo"]["storage"]["trace"]["block"]["version"] == "vParquet4"
+
+
+def test_single_master_dashboard_with_collapsed_rows() -> None:
+    kust = yaml.safe_load(
+        (REPO_ROOT / "deploy/platform/observability/grafana/dashboards/kustomization.yaml").read_text(encoding="utf-8")
+    )
+    files = [f for g in kust["configMapGenerator"] for f in g["files"]]
+    assert files == ["01-command-center.json"]
+
+    committed = json.loads(
+        (REPO_ROOT / "deploy/platform/observability/grafana/dashboards/01-command-center.json").read_text(encoding="utf-8")
+    )
+    assert validate_dashboard(committed) == []
+    assert committed == build_dashboard()
+
+
+def test_paging_alerts_count_and_pyrra_single_user_pair() -> None:
+    rules_dir = REPO_ROOT / "deploy/platform/observability/prometheus/rules"
+    kust = yaml.safe_load((rules_dir / "kustomization.yaml").read_text(encoding="utf-8"))
+    docs = [yaml.safe_load((rules_dir / f).read_text(encoding="utf-8")) for f in kust["resources"]]
+
+    crit = [
+        r["alert"]
+        for d in docs
+        for g in d["spec"]["groups"]
+        for r in g["rules"]
+        if r.get("alert") and r.get("labels", {}).get("severity") == "critical"
+    ]
+    assert 6 <= len(crit) <= 10, f"Expected 6-10 static critical alerts (+2 Pyrra = 8-12), got {crit}"
+    for required in (
+        "OTelCollectorDown",
+        "HubGatewayDroppedSpansHigh",
+        "PrometheusTargetDown",
+        "ThanosSidecarUploadFailed",
+        "CertificateExpiringSoon",
+        "CrossClusterReachabilityDown",
+        "MySQLDown",
+    ):
+        assert required in crit
+
+    pyrra_docs = [
+        d for d in yaml.safe_load_all((REPO_ROOT / "deploy/platform/slo/pyrra/slos/teastore-slos.yaml").read_text(encoding="utf-8")) if d
+    ]
+    enabled = [d["metadata"]["name"] for d in pyrra_docs if not d["spec"].get("alerting", {}).get("disabled", False)]
+    assert enabled == ["teastore-webui-availability", "teastore-webui-latency"]
+
+
+def test_alertmanager_and_robusta_readonly_hardening() -> None:
+    am = yaml.safe_load((REPO_ROOT / "deploy/platform/alerting/alertmanager/values.yaml").read_text(encoding="utf-8"))["config"]
+    recv_names = {r["name"] for r in am["receivers"]}
+    assert {"loki-history", "robusta-webhook", "null"} <= recv_names
+    warning_routes = [r for r in am["route"]["routes"] if "warning" in str(r.get("matchers"))]
+    assert warning_routes and all(r["receiver"] == "null" for r in warning_routes)
+
+    rob = yaml.safe_load((REPO_ROOT / "deploy/platform/alerting/robusta/values.yaml").read_text(encoding="utf-8"))
+    assert rob["kubewatch"]["enabled"] is False
+    assert rob["runner"]["rbac"]["disableCreateFromServiceAccount"] is True
+    forbidden_verbs = {"create", "update", "patch", "delete", "deletecollection", "*"}
+    for rule in rob["runner"]["overrideClusterRoles"]:
+        assert not (set(rule["verbs"]) & forbidden_verbs)
+        assert "secrets" not in rule["resources"]
+
+
+def test_teastore_jvm_mysql_and_policy_exceptions() -> None:
+    expected_mem = {
+        "aws-spoke/01-registry-deployment.yaml": "512Mi",
+        "aws-spoke/02-auth-deployment.yaml": "512Mi",
+        "aws-spoke/03-image-deployment.yaml": "640Mi",
+        "aws-spoke/04-recommender-deployment.yaml": "768Mi",
+        "aws-spoke/05-webui-deployment.yaml": "512Mi",
+        "azure-spoke/02-persistence-deployment.yaml": "512Mi",
+    }
+    for rel, mem_limit in expected_mem.items():
+        doc = yaml.safe_load((REPO_ROOT / "deploy/workloads/teastore" / rel).read_text(encoding="utf-8"))
+        c = doc["spec"]["template"]["spec"]["containers"][0]
+        envs = {e["name"]: e.get("value", "") for e in c["env"]}
+        assert "CATALINA_OPTS" not in envs
+        assert "-XX:MaxRAMPercentage=65.0" in envs["JAVA_TOOL_OPTIONS"]
+        assert "-Xmx192m" not in envs["JAVA_TOOL_OPTIONS"]
+        assert c["resources"]["limits"]["memory"] == mem_limit
+
+    mysql = yaml.safe_load((REPO_ROOT / "deploy/workloads/teastore/azure-spoke/01-mysql-statefulset.yaml").read_text(encoding="utf-8"))
+    pod_spec = mysql["spec"]["template"]["spec"]
+    assert pod_spec["securityContext"]["seccompProfile"]["type"] == "RuntimeDefault"
+    mc = pod_spec["containers"][0]
+    assert "--innodb-buffer-pool-size=256M" in mc["args"]
+    assert mc["securityContext"]["allowPrivilegeEscalation"] is False
+
+    ex_mysql = yaml.safe_load((REPO_ROOT / "deploy/policies/kyverno/06-policy-exception-mysql.yaml").read_text(encoding="utf-8"))
+    policy_names = [p["name"] for p in ex_mysql["spec"]["policyRefs"]]
+    assert "disallow-privilege-escalation" not in policy_names
+    assert "@sha256:" in ex_mysql["spec"]["matchConditions"][0]["expression"]
+
+    ex_tomcat = yaml.safe_load((REPO_ROOT / "deploy/policies/kyverno/07-policy-exception-teastore-tomcat.yaml").read_text(encoding="utf-8"))
+    assert "@sha256:" in ex_tomcat["spec"]["matchConditions"][0]["expression"]
+    assert "object.metadata.labels['app']" in ex_tomcat["spec"]["matchConditions"][0]["expression"]

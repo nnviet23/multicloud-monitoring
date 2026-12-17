@@ -3,7 +3,6 @@ kind: Kustomization
 
 resources:
   - ../../platform/telemetry/otel-collector/edge
-  - sealed-secrets.yaml
   - patches/01-configmap-mysql-receiver.yaml
 
 patches:

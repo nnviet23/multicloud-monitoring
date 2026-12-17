@@ -1,29 +1,37 @@
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 
-# Pinned Image Tag & Digest - Managed via ADR-0001 & ADR-0002
+# Pinned by immutable upstream SHA-256 digests synchronized with infra/versions.yaml
 images:
   - name: descartesresearch/teastore-auth
     newName: descartesresearch/teastore-auth
     newTag: "1.4.1"
+    digest: sha256:ac0714096a0e30ade3451f64ddbeca736994b1e0325e884e934ac2338320b006
   - name: descartesresearch/teastore-image
     newName: descartesresearch/teastore-image
     newTag: "1.4.1"
+    digest: sha256:49ebe25cf9404b4a1970459e8eb31865cb7d22cd3060fa49af0b05de44562f
   - name: descartesresearch/teastore-recommender
     newName: descartesresearch/teastore-recommender
     newTag: "1.4.1"
+    digest: sha256:d428d51d5429639fcb49662a6b24ded3a7916e6a25ce09d7500b98eff43e65b8
   - name: descartesresearch/teastore-registry
     newName: descartesresearch/teastore-registry
     newTag: "1.4.1"
+    digest: sha256:14c96516f74e1245e3200d54f94eb385a6e5420882edc5f224bc3fc95c8582c3
   - name: descartesresearch/teastore-webui
     newName: descartesresearch/teastore-webui
     newTag: "1.4.1"
+    digest: sha256:a0e4a2e64810319ee4b3531a653acb573dac40824fe98065f11d92ad5bea32a8
   - name: descartesresearch/teastore-persistence
     newName: descartesresearch/teastore-persistence
     newTag: "1.4.1"
+    digest: sha256:dbf74dc44679755d72167305e54785e1982af3ee924142b6320c21f9e4d4982c
   - name: descartesresearch/teastore-db
     newName: descartesresearch/teastore-db
     newTag: "1.4.1"
+    digest: sha256:5272db9431be077e7bef27d224bc29c07cf839dc0051b0aab4975b7233b13878
   - name: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java
     newName: ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java
     newTag: "2.34.0"
+    digest: sha256:9e32040d5521bc5771c1290e7757131f7f4032fb3ecdece37781a5f118d4ae64
