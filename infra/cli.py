@@ -2,11 +2,14 @@
 """Multi-Cloud Monitoring Platform Infrastructure CLI.
 
 Native, cross-platform CLI tool managing k3d multi-cluster lifecycle,
-WAN emulation, PKI certificates, SealedSecrets sealing, and DNS synchronization.
+declarative push-based deployment, PKI certificates, SOPS RAM secret delivery,
+and DNS synchronization.
 """
 
 from __future__ import annotations
 
+import base64
+from datetime import datetime, timezone
 import json
 import os
 import shutil
@@ -21,6 +24,8 @@ import yaml
 from rich.console import Console
 from rich.table import Table
 
+from infra.deploy import VERSIONS_FILE, deploy_platform, load_versions
+
 app = typer.Typer(
     name="platform-cli",
     help="Multi-Cloud Monitoring Platform Infrastructure Management CLI",
@@ -30,7 +35,10 @@ console = Console()
 
 NETWORK_NAME = "mc-monitoring-net"
 NETWORK_SUBNET = "172.28.0.0/16"
-K3S_IMAGE_DEFAULT = "rancher/k3s:v1.37.2-k3s1"
+
+_VERSIONS = load_versions(VERSIONS_FILE)
+K3S_IMAGE_DEFAULT: str = _VERSIONS["host_runtime"]["k3s_image"]
+LOCUST_IMAGE_DEFAULT: str = _VERSIONS["images"]["locust"]
 
 CLUSTER_CONFIGS = {
     "hub-k3d": {
@@ -58,52 +66,10 @@ CLUSTER_CONFIGS = {
     },
 }
 
-PINNED_IMAGES = {
-    "aws-k3d": [
-        "descartesresearch/teastore-webui:1.4.1",
-        "descartesresearch/teastore-registry:1.4.1",
-        "descartesresearch/teastore-auth:1.4.1",
-        "descartesresearch/teastore-image:1.4.1",
-        "descartesresearch/teastore-recommender:1.4.1",
-        "ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.34.0",
-        "otel/opentelemetry-collector-contrib:0.166.0",
-        "bitnami/sealed-secrets-controller:0.41.2",
-    ],
-    "azure-k3d": [
-        "descartesresearch/teastore-persistence:1.4.1",
-        "descartesresearch/teastore-db:1.4.1",
-        "ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.34.0",
-        "otel/opentelemetry-collector-contrib:0.166.0",
-        "bitnami/sealed-secrets-controller:0.41.2",
-    ],
-    "hub-k3d": [
-        "otel/opentelemetry-collector-contrib:0.166.0",
-        "cgr.dev/chainguard/minio@sha256:37919418497f2f8ac6ef5c18760fcd01d1c8f2d17d36723fae0cb2fae67d8093",
-        "cgr.dev/chainguard/minio-client@sha256:7ef91570af4952075a0443f8f936a6e4360066a78f022ab12b4d27a2004bb44b",
-        "prom/prometheus:v3.16.0",
-        "prom/alertmanager:v0.35.1",
-        "quay.io/thanos/thanos:v0.42.0",
-        "grafana/loki:3.7.11",
-        "grafana/tempo:2.9.0",
-        "grafana/grafana:13.3.2",
-        "kiwigrid/k8s-sidecar:2.14.3",
-        "ghcr.io/pyrra-dev/pyrra:v0.10.2",
-        "robustadev/robusta-runner:0.53.0",
-        "robustadev/kubewatch:v2.16.1",
-        "bitnami/sealed-secrets-controller:0.41.2",
-        "quay.io/jetstack/cert-manager-controller:v1.21.3",
-        "quay.io/jetstack/cert-manager-webhook:v1.21.3",
-        "quay.io/jetstack/cert-manager-cainjector:v1.21.3",
-    ],
+PINNED_IMAGES: dict[str, list[str]] = {
+    cluster: [_VERSIONS["images"][key] for key in keys]
+    for cluster, keys in _VERSIONS["cluster_preload_images"].items()
 }
-
-KYVERNO_IMAGES = [
-    "ghcr.io/kyverno/kyverno:v1.20.0",
-    "ghcr.io/kyverno/kyvernopre:v1.20.0",
-    "ghcr.io/kyverno/background-controller:v1.20.0",
-    "ghcr.io/kyverno/cleanup-controller:v1.20.0",
-    "ghcr.io/kyverno/reports-controller:v1.20.0",
-]
 
 
 def run_cmd(
@@ -170,6 +136,8 @@ def up_cmd(
             network_name,
             "--agents",
             "0",
+            "--k3s-arg",
+            "--secrets-encryption@server:*",
             "--k3s-arg",
             "--disable=traefik@server:0",
             "--k3s-arg",
@@ -262,48 +230,6 @@ def down_cmd(
     console.print("[bold green]Teardown complete.[/bold green]")
 
 
-@app.command("wan")
-def wan_cmd(
-    latency: Annotated[str, typer.Option("--latency", help="Base WAN latency (e.g. 10ms)")] = "10ms",
-    jitter: Annotated[str, typer.Option("--jitter", help="Latency jitter (e.g. 2ms)")] = "2ms",
-    loss: Annotated[str, typer.Option("--loss", help="Packet loss percentage (e.g. 0.1%)")] = "0.1%",
-    reset: Annotated[bool, typer.Option("--reset", help="Reset WAN emulation to default (remove qdisc)")] = False,
-) -> None:
-    """Emulate or reset cross-cloud WAN network characteristics (latency & loss)."""
-    spoke_containers = ["k3d-aws-k3d-server-0", "k3d-azure-k3d-server-0"]
-    for container in spoke_containers:
-        if reset:
-            console.print(f"[bold yellow]>>> Resetting WAN netem on {container}...[/bold yellow]")
-            tc_cmd = [
-                "docker", "run", "--rm", "--cap-add=NET_ADMIN", f"--net=container:{container}",
-                "nicolaka/netshoot:v0.13", "tc", "qdisc", "del", "dev", "eth0", "root",
-            ]
-        else:
-            console.print(
-                f"[bold cyan]>>> Applying WAN netem on {container} (delay {latency} {jitter} loss {loss})...[/bold cyan]"
-            )
-            tc_cmd = [
-                "docker", "run", "--rm", "--cap-add=NET_ADMIN", f"--net=container:{container}",
-                "nicolaka/netshoot:v0.13", "tc", "qdisc", "replace", "dev", "eth0", "root",
-                "netem", "delay", latency, jitter, "loss", loss,
-            ]
-
-        res = run_cmd(tc_cmd)
-        if res.returncode != 0:
-            console.print(f"[red][ERROR] Failed to configure WAN netem on {container}: {res.stderr.strip()}[/red]")
-            raise typer.Exit(code=1)
-
-        # Display current qdisc
-        show_cmd = [
-            "docker", "run", "--rm", "--cap-add=NET_ADMIN", f"--net=container:{container}",
-            "nicolaka/netshoot:v0.13", "tc", "qdisc", "show", "dev", "eth0",
-        ]
-        status_res = run_cmd(show_cmd)
-        console.print(f"    - {container}: {status_res.stdout.strip() or res.stdout.strip()}")
-
-    console.print("[bold green]WAN network emulation updated successfully.[/bold green]")
-
-
 def _make_k8s_secret(name: str, namespace: str, string_data: dict[str, str]) -> dict[str, object]:
     """Build an in-memory Kubernetes Opaque Secret manifest."""
     return {
@@ -353,6 +279,7 @@ def _build_cluster_secrets(secrets_dict: dict[str, str]) -> dict[str, list[dict[
         ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "ROBUSTA_SIGNING_KEY", "GITHUB_REPO", "GITHUB_PAT"],
         "robusta-secrets",
     )
+    robusta_data["TELEGRAM_ALLOWED_USER_IDS"] = secrets_dict.get("TELEGRAM_ALLOWED_USER_IDS", "0")
     mysql_pw = _require_secret_keys(secrets_dict, ["MYSQL_ROOT_PASSWORD"], "teastore-mysql-secret")[
         "MYSQL_ROOT_PASSWORD"
     ]
@@ -380,29 +307,10 @@ def _build_cluster_secrets(secrets_dict: dict[str, str]) -> dict[str, list[dict[
     }
 
 
-@app.command("seal-secrets")
-def seal_secrets_cmd(
-    env_file: Annotated[Path, typer.Option("--env-file", help="Path to SOPS-encrypted .env.enc file")] = Path(".env.enc"),
-    cert_dir: Annotated[
-        Optional[Path],
-        typer.Option("--cert-dir", help="Optional directory containing offline sealed-secrets-{hub,azure}.crt files"),
-    ] = None,
-    target_cluster: Annotated[
-        Optional[str],
-        typer.Option("--cluster", help="Optional single cluster to seal (hub or azure); default seals both"),
-    ] = None,
-) -> None:
-    """Decrypt .env.enc in memory via SOPS and seal per-cluster Secrets using kubeseal."""
-    import tempfile
-
-    console.print(f"[bold cyan]>>> Decrypting {env_file} in memory via SOPS...[/bold cyan]")
-    sops_res = run_cmd(["sops", "-d", str(env_file)])
-    if sops_res.returncode != 0:
-        console.print(f"[red][ERROR] Failed to decrypt {env_file}: {sops_res.stderr.strip()}[/red]")
-        raise typer.Exit(code=1)
-
+def _parse_dotenv_lines(raw_text: str) -> dict[str, str]:
+    """Parse KEY=VALUE dotenv text decrypted in RAM without writing to disk."""
     secrets_dict: dict[str, str] = {}
-    for raw_line in sops_res.stdout.splitlines():
+    for raw_line in raw_text.splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
@@ -413,7 +321,25 @@ def seal_secrets_cmd(
             val = val[1:-1]
         if key:
             secrets_dict[key] = val
+    return secrets_dict
 
+
+@app.command("apply-secrets")
+def apply_secrets_cmd(
+    env_file: Annotated[Path, typer.Option("--env-file", help="Path to SOPS-encrypted .env.enc file")] = Path(".env.enc"),
+    target_cluster: Annotated[
+        Optional[str],
+        typer.Option("--cluster", help="Optional single cluster to apply (hub or azure); default applies both"),
+    ] = None,
+) -> None:
+    """Decrypt .env.enc strictly in RAM via SOPS and pipe Secrets with kubectl apply --server-side."""
+    console.print(f"[bold cyan]>>> Decrypting {env_file} in memory via SOPS...[/bold cyan]")
+    sops_res = run_cmd(["sops", "-d", str(env_file)])
+    if sops_res.returncode != 0:
+        console.print(f"[red][ERROR] Failed to decrypt {env_file}: {sops_res.stderr.strip()}[/red]")
+        raise typer.Exit(code=1)
+
+    secrets_dict = _parse_dotenv_lines(sops_res.stdout)
     if not secrets_dict:
         console.print(f"[red][ERROR] No KEY=VALUE pairs found in {env_file}.[/red]")
         raise typer.Exit(code=1)
@@ -424,68 +350,62 @@ def seal_secrets_cmd(
         console.print(f"[red][ERROR] {exc}[/red]")
         raise typer.Exit(code=1)
 
-    console.print("[blue][INFO] Skipping aws-k3d (no runtime SealedSecrets required).[/blue]")
+    console.print("[blue][INFO] Skipping aws-k3d (no runtime Secrets required beyond synced mTLS cert).[/blue]")
 
     if target_cluster is not None:
         if target_cluster not in cluster_secrets_map:
-            console.print(f"[red][ERROR] Invalid --cluster '{target_cluster}'. Expected one of: {', '.join(cluster_secrets_map.keys())}[/red]")
+            console.print(
+                f"[red][ERROR] Invalid --cluster '{target_cluster}'. Expected one of: {', '.join(cluster_secrets_map.keys())}[/red]"
+            )
             raise typer.Exit(code=1)
         cluster_secrets_map = {target_cluster: cluster_secrets_map[target_cluster]}
 
     for cluster, secrets_list in cluster_secrets_map.items():
         ctx = f"k3d-{cluster}-k3d"
+        namespaces = sorted({str(sec["metadata"]["namespace"]) for sec in secrets_list})  # type: ignore[index]
+        for ns in namespaces:
+            ns_check = run_cmd(["kubectl", "--context", ctx, "get", "namespace", ns])
+            if ns_check.returncode != 0:
+                run_cmd(["kubectl", "--context", ctx, "create", "namespace", ns])
+
         secrets_yaml = yaml.safe_dump_all(secrets_list, sort_keys=False)
-
-        offline_cert = cert_dir / f"sealed-secrets-{cluster}.crt" if cert_dir else None
-        temp_cert_path: str | None = None
-        if offline_cert and offline_cert.is_file():
-            console.print(f"[bold cyan]>>> Using offline SealedSecrets cert {offline_cert} for {cluster}...[/bold cyan]")
-            cert_path = str(offline_cert)
-        else:
-            console.print(f"[bold cyan]>>> Fetching SealedSecrets cert for {cluster} ({ctx})...[/bold cyan]")
-            cert_res = run_cmd([
-                "kubeseal",
-                "--fetch-cert",
-                "--controller-name=sealed-secrets-controller",
-                "--controller-namespace=kube-system",
-                f"--context={ctx}",
-            ])
-            if cert_res.returncode != 0 or not cert_res.stdout.strip():
-                console.print(f"[red][ERROR] Failed to fetch kubeseal cert for {ctx}: {cert_res.stderr.strip()}[/red]")
-                raise typer.Exit(code=1)
-
-            with tempfile.NamedTemporaryFile(mode="w", suffix=".crt", delete=False, encoding="utf-8") as cert_tmp:
-                cert_tmp.write(cert_res.stdout)
-                temp_cert_path = cert_tmp.name
-            cert_path = temp_cert_path
-
-        try:
-            seal_res = run_cmd(
-                ["kubeseal", "--format=yaml", f"--cert={cert_path}"],
-                stdin_data=secrets_yaml,
-            )
-        finally:
-            if temp_cert_path:
-                try:
-                    Path(temp_cert_path).unlink(missing_ok=True)
-                except OSError:
-                    pass
-
-        if seal_res.returncode != 0:
-            console.print(f"[red][ERROR] Failed to seal secrets for {cluster}: {seal_res.stderr.strip()}[/red]")
+        apply_res = run_cmd(
+            ["kubectl", "--context", ctx, "apply", "--server-side", "--force-conflicts", "-f", "-"],
+            stdin_data=secrets_yaml,
+        )
+        if apply_res.returncode != 0:
+            console.print(f"[red][ERROR] Failed to apply Secrets on {ctx}: {apply_res.stderr.strip()}[/red]")
             raise typer.Exit(code=1)
+        console.print(
+            f"[green][OK] Applied {len(secrets_list)} Secrets via Server-Side Apply on {ctx} (RAM only).[/green]"
+        )
 
-        cleaned_lines = [
-            line for line in seal_res.stdout.splitlines() if line.strip() != "creationTimestamp: null"
-        ]
-        cleaned_yaml = "\n".join(cleaned_lines) + "\n"
+    console.print("[bold green]All cluster Secrets applied safely via SOPS RAM + Server-Side Apply.[/bold green]")
 
-        out_path = Path(f"deploy/clusters/{cluster}/sealed-secrets.yaml")
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(cleaned_yaml, encoding="utf-8")
-        console.print(f"[green][OK] Rendered {out_path} ({len(secrets_list)} SealedSecrets)[/green]")
 
-    console.print("[bold green]All cluster SealedSecrets rendered successfully.[/bold green]")
+@app.command("deploy")
+def deploy_cmd(
+    hub_context: Annotated[str, typer.Option("--hub-context", help="Hub kubectl context")] = os.getenv("HUB_CTX", "k3d-hub-k3d"),
+    aws_context: Annotated[str, typer.Option("--aws-context", help="AWS Spoke kubectl context")] = os.getenv("AWS_CTX", "k3d-aws-k3d"),
+    azure_context: Annotated[str, typer.Option("--azure-context", help="Azure Spoke kubectl context")] = os.getenv("AZURE_CTX", "k3d-azure-k3d"),
+    env_file: Annotated[Path, typer.Option("--env-file", help="Path to SOPS-encrypted .env.enc file")] = Path(".env.enc"),
+    skip_secrets: Annotated[bool, typer.Option("--skip-secrets", help="Skip SOPS apply-secrets (use existing cluster Secrets)")] = False,
+) -> None:
+    """Execute ordered push-based platform deployment across Hub, AWS, and Azure k3d clusters."""
+    try:
+        deploy_platform(
+            hub_ctx=hub_context,
+            aws_ctx=aws_context,
+            azure_ctx=azure_context,
+            env_file=env_file,
+            run_cmd=run_cmd,
+            apply_secrets_fn=apply_secrets_cmd,
+            sync_certs_fn=sync_certs_cmd,
+            skip_secrets=skip_secrets,
+        )
+    except Exception as exc:
+        console.print(f"[red][ERROR] Deployment failed: {exc}[/red]")
+        raise typer.Exit(code=1)
 
 
 @app.command("sync-certs")
@@ -502,6 +422,7 @@ def sync_certs_cmd(
         "hub-otel-gateway-tls",
         "aws-spoke-collector-tls",
         "azure-spoke-collector-tls",
+        "otel-cicd-client-tls",
     ]
     spoke_targets = [
         ("aws-spoke-collector-tls", aws_context),
@@ -578,7 +499,7 @@ def sync_certs_cmd(
                 raise typer.Exit(code=1)
 
         apply_res = run_cmd(
-            ["kubectl", "--context", spoke_ctx, "-n", namespace, "apply", "-f", "-"],
+            ["kubectl", "--context", spoke_ctx, "-n", namespace, "apply", "--server-side", "--force-conflicts", "-f", "-"],
             stdin_data=yaml.safe_dump(clean_secret, sort_keys=False),
         )
         if apply_res.returncode != 0:
@@ -699,7 +620,7 @@ def pull_images_cmd(
 ) -> None:
     """Pre-pull all version-pinned container images onto the local Docker daemon."""
     clusters_to_process = [target_cluster] if target_cluster else list(PINNED_IMAGES.keys())
-    unique_images: list[str] = [K3S_IMAGE_DEFAULT, "nicolaka/netshoot:v0.13", "locustio/locust:2.24.0"]
+    unique_images: list[str] = [K3S_IMAGE_DEFAULT, LOCUST_IMAGE_DEFAULT]
     for cluster in clusters_to_process:
         for img in PINNED_IMAGES.get(cluster, []):
             if img not in unique_images:
@@ -720,21 +641,17 @@ def pull_images_cmd(
 @app.command("preload-images")
 def preload_images_cmd(
     target_cluster: Annotated[Optional[str], typer.Option("--cluster", help="Target cluster name (default: all)")] = None,
-    include_kyverno: Annotated[bool, typer.Option("--include-kyverno", help="Also preload Kyverno controller images")] = False,
 ) -> None:
     """Preload/import container images into k3d clusters' containerd runtime."""
     clusters_to_process = [target_cluster] if target_cluster else list(PINNED_IMAGES.keys())
 
     for cluster in clusters_to_process:
         images = list(PINNED_IMAGES.get(cluster, []))
-        if include_kyverno and cluster in PINNED_IMAGES:
-            images.extend(KYVERNO_IMAGES)
         if not images:
             console.print(f"[yellow]No pinned images defined for cluster {cluster}[/yellow]")
             continue
 
         console.print(f"[bold cyan]>>> Importing {len(images)} images into {cluster}...[/bold cyan]")
-        # k3d image import <images> -c <cluster>
         cmd = ["k3d", "image", "import"] + images + ["-c", cluster]
         res = run_cmd(cmd)
         if res.returncode == 0:
@@ -746,9 +663,54 @@ def preload_images_cmd(
     console.print("[bold green]Image preload process completed.[/bold green]")
 
 
+def _parse_x509_not_after(pem_bytes: bytes) -> datetime | None:
+    """Extract UTC notAfter timestamp from PEM certificate via cryptography or openssl fallback."""
+    try:
+        from cryptography import x509  # type: ignore[import-not-found]
+
+        cert = x509.load_pem_x509_certificate(pem_bytes)
+        not_after = getattr(cert, "not_valid_after_utc", None) or cert.not_valid_after
+        if not_after.tzinfo is None:
+            not_after = not_after.replace(tzinfo=timezone.utc)
+        return not_after
+    except Exception:
+        pass
+
+    res = run_cmd(["openssl", "x509", "-noout", "-enddate"], stdin_data=pem_bytes.decode("utf-8", errors="ignore"))
+    if res.returncode == 0 and "=" in res.stdout:
+        raw = res.stdout.strip().split("=", 1)[1].strip()
+        for fmt in ("%b %d %H:%M:%S %Y %Z", "%b  %d %H:%M:%S %Y %Z"):
+            try:
+                return datetime.strptime(raw, fmt).replace(tzinfo=timezone.utc)
+            except ValueError:
+                continue
+    return None
+
+
+def inspect_mtls_cert_expiry(context: str, secret_name: str, namespace: str = "monitoring") -> tuple[str, float | None]:
+    """Inspect mounted TLS Secret certificate expiration on a live cluster."""
+    sec_res = run_cmd(["kubectl", "--context", context, "-n", namespace, "get", "secret", secret_name, "-o", "json"])
+    if sec_res.returncode != 0 or not sec_res.stdout.strip():
+        return ("missing/unreachable", None)
+    try:
+        payload = json.loads(sec_res.stdout)
+        tls_b64 = (payload.get("data") or {}).get("tls.crt", "")
+        if not tls_b64:
+            return ("no tls.crt", None)
+        pem_bytes = base64.b64decode(tls_b64)
+        not_after = _parse_x509_not_after(pem_bytes)
+        if not_after is None:
+            return ("unparseable x509", None)
+        days_left = (not_after - datetime.now(timezone.utc)).total_seconds() / 86400.0
+        state = "EXPIRING SOON (<7d)" if days_left < 7.0 else "OK"
+        return (f"{state} ({days_left:.1f}d, expires {not_after.strftime('%Y-%m-%d')})", days_left)
+    except Exception as exc:
+        return (f"error: {exc}", None)
+
+
 @app.command("status")
 def status_cmd() -> None:
-    """Inspect and display k3d cluster status, nodes, and WAN latency status."""
+    """Inspect k3d clusters, node health, and mounted mTLS certificate expiry on Hub & Spokes."""
     console.print("[bold cyan]======================================================================[/bold cyan]")
     console.print("[bold cyan] Multi-Cloud Platform Status Inspection[/bold cyan]")
     console.print("[bold cyan]======================================================================[/bold cyan]")
@@ -784,16 +746,22 @@ def status_cmd() -> None:
 
     console.print(table)
 
-    # 3. WAN Netem Status
-    console.print("\n[bold]3. WAN Latency Emulation (tc netem):[/bold]")
-    for container in ["k3d-aws-k3d-server-0", "k3d-azure-k3d-server-0"]:
-        show_cmd = [
-            "docker", "run", "--rm", "--cap-add=NET_ADMIN", f"--net=container:{container}",
-            "nicolaka/netshoot:v0.13", "tc", "qdisc", "show", "dev", "eth0",
-        ]
-        tc_res = run_cmd(show_cmd)
-        console.print(f"  - [bold]{container}[/bold]: {tc_res.stdout.strip() if tc_res.returncode == 0 else 'unreachable'}")
+    # 3. Mounted mTLS 1.3 Certificate Expiry on Hub & Spokes (ADR §3.2)
+    cert_table = Table(title="mTLS 1.3 Certificate Expiry (Hub & Spokes)")
+    cert_table.add_column("Cluster", style="cyan")
+    cert_table.add_column("Secret", style="magenta")
+    cert_table.add_column("Validity", style="green")
 
+    for cluster_name, secret_name in (
+        ("hub-k3d", "hub-otel-gateway-tls"),
+        ("aws-k3d", "aws-spoke-collector-tls"),
+        ("azure-k3d", "azure-spoke-collector-tls"),
+    ):
+        summary, days_left = inspect_mtls_cert_expiry(f"k3d-{cluster_name}", secret_name)
+        style = "bold red" if (days_left is not None and days_left < 7.0) else "green"
+        cert_table.add_row(cluster_name, secret_name, f"[{style}]{summary}[/{style}]")
+
+    console.print(cert_table)
     console.print("\n[bold green]Status inspection complete.[/bold green]")
 
 

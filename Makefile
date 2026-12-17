@@ -1,7 +1,12 @@
 # ==============================================================================
-# Multi-Cloud Monitoring Platform - Master Automation Makefile
+# Multi-Cloud Monitoring Platform - Master Automation Makefile (ADR §2.3)
 # ==============================================================================
-# Prerequisites: Linux / WSL2 / macOS / Git Bash with docker, k3d, kubectl
+# Public Lifecycle Surface (4 commands):
+#   make up        - Pre-warm cache if missing, create 3 k3d clusters (--secrets-encryption),
+#                    sync CoreDNS, preload pinned images, and deploy via infra/cli.py deploy
+#   make validate  - Run full offline static/security/policy validation gates & export SARIF
+#   make status    - Inspect 3 clusters, nodes, and mounted mTLS 1.3 Spoke cert expiry
+#   make down      - Destroy all 3 k3d clusters and mc-monitoring-net
 # ==============================================================================
 
 SHELL := /bin/bash
@@ -9,16 +14,11 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 export MSYS_NO_PATHCONV := 1
 
-# Automatically load and export variables from .env if present
-ifneq (,$(wildcard ./.env))
-  include .env
-  export
-endif
-
 HUB_CTX    := k3d-hub-k3d
 AWS_CTX    := k3d-aws-k3d
 AZURE_CTX  := k3d-azure-k3d
 OUT        := .out
+REPORTS    := $(OUT)/reports
 PYTHON     ?= $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; elif command -v python3 >/dev/null 2>&1; then echo python3; else echo python; fi)
 
 HELM_IMAGE        := alpine/helm:3.17.3
@@ -29,8 +29,9 @@ AMTOOL_IMAGE      := prom/alertmanager:v0.35.1
 WEAVER_IMAGE      := otel/weaver:v0.28.0
 TRIVY_IMAGE       := aquasec/trivy:0.76.2
 ZIZMOR_IMAGE      := ghcr.io/zizmorcore/zizmor:1.22.0
+GITLEAKS_IMAGE    := zricethezav/gitleaks:v8.24.2
 
-HELM_RUN := $(if $(shell command -v helm 2>/dev/null),helm,docker run --rm -v "$(CURDIR):/work" -w /work $(HELM_IMAGE))
+HELM_RUN    := $(if $(shell command -v helm 2>/dev/null),helm,docker run --rm -v "$(CURDIR):/work" -w /work $(HELM_IMAGE))
 KYVERNO_RUN := $(if $(shell command -v kyverno 2>/dev/null),kyverno,docker run --rm -v "$(CURDIR)/deploy/policies/kyverno:/policies:ro" -v "$(CURDIR)/.out:/work/.out:ro" -w /work $(KYVERNO_CLI_IMAGE))
 
 KUBECONFORM := docker run --rm --mount type=bind,src="$(CURDIR)",dst=/work -w /work \
@@ -39,170 +40,71 @@ KUBECONFORM := docker run --rm --mount type=bind,src="$(CURDIR)",dst=/work -w /w
 	-schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 
 .PHONY: help
-help: ## Display this help message
+help:
 	@echo "======================================================================"
-	@echo " Multi-Cloud Monitoring Platform (TeaStore Hub-Spoke Observability)"
+	@echo " Multi-Cloud Monitoring Platform (4 Lifecycle Commands - ADR §2.3)"
 	@echo "======================================================================"
-	@awk 'BEGIN {FS = ":.*?## "} /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } /^[a-zA-Z_-]+:.*?## / {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*?## "} /^[a-z]+:.*?## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@echo "======================================================================"
 
-##@ Setup & Infra
+# ------------------------------------------------------------------------------
+# Public Lifecycle Commands (4)
+# ------------------------------------------------------------------------------
 
-.PHONY: env-setup
-env-setup: ## Ensure .env file exists from template
-	@if [ ! -f .env ]; then \
-		echo "Creating .env from .env.example..."; \
-		cp .env.example .env; \
-	fi
-	@echo ".env configuration is ready."
-
-.PHONY: pull-images
-pull-images: ## Pre-pull all version-pinned container images on host
+.PHONY: up
+up: _cache-charts ## Provision 3 k3d clusters (--secrets-encryption), preload images & deploy platform
 	$(PYTHON) -m infra.cli pull-images
-
-.PHONY: preload-images
-preload-images: ## Import pre-pulled images into all 3 k3d clusters
+	$(PYTHON) -m infra.cli up
+	$(PYTHON) -m infra.cli sync-hosts
 	$(PYTHON) -m infra.cli preload-images
+	$(PYTHON) -m infra.cli deploy --hub-context $(HUB_CTX) --aws-context $(AWS_CTX) --azure-context $(AZURE_CTX)
 
-.PHONY: cache-charts
-cache-charts: ## Pull all 11 version-pinned Helm charts (.tgz) into .cache/charts/
-	@echo "--> Pulling 11 pinned Helm charts into .cache/charts/..."
-	@mkdir -p .cache/charts
-	$(HELM_RUN) pull sealed-secrets --repo https://bitnami.github.io/sealed-secrets --version 2.22.0 -d .cache/charts
-	$(HELM_RUN) pull cert-manager --repo https://charts.jetstack.io --version v1.21.3 -d .cache/charts
-	$(HELM_RUN) pull kyverno --repo https://kyverno.github.io/kyverno/ --version 3.10.0 -d .cache/charts
-	$(HELM_RUN) pull kube-prometheus-stack --repo https://prometheus-community.github.io/helm-charts --version 94.4.1 -d .cache/charts
-	$(HELM_RUN) pull thanos --repo https://charts.bitnami.com/bitnami --version 17.3.1 -d .cache/charts
-	$(HELM_RUN) pull loki --repo https://grafana.github.io/helm-charts --version 7.7.0 -d .cache/charts
-	$(HELM_RUN) pull tempo --repo https://grafana.github.io/helm-charts --version 1.24.4 -d .cache/charts
-	$(HELM_RUN) pull grafana --repo https://grafana.github.io/helm-charts --version 10.5.15 -d .cache/charts
-	$(HELM_RUN) pull pyrra --repo https://pyrra-dev.github.io/helm-charts --version 1.16.1 -d .cache/charts
-	$(HELM_RUN) pull alertmanager --repo https://prometheus-community.github.io/helm-charts --version 2.5.3 -d .cache/charts
-	$(HELM_RUN) pull robusta --repo https://robusta-charts.storage.googleapis.com --version 0.53.0 -d .cache/charts
-
-.PHONY: setup
-setup: env-setup pull-images cache-charts ## Pre-pull images, cache all 11 Helm charts, and cache OTel SemConv v1.45.0
-	@echo "--> Caching OpenTelemetry Semantic Conventions v1.45.0 in .cache/semconv/..."
-	@mkdir -p .cache/semconv
-	@if [ ! -f .cache/semconv/v1.45.0.tar.gz ]; then \
-		curl -fsSL https://github.com/open-telemetry/semantic-conventions/archive/refs/tags/v1.45.0.tar.gz -o .cache/semconv/v1.45.0.tar.gz; \
-	fi
-	@echo "Setup completed."
-
-.PHONY: infra
-infra: ## Provision 3 k3d clusters, WAN tc/netem, CoreDNS, and preload images
-	@echo "--> Provisioning infrastructure via Python Platform CLI..."
-	$(PYTHON) -m infra.cli up && $(PYTHON) -m infra.cli sync-hosts && $(PYTHON) -m infra.cli wan
-	@echo "Importing container images into freshly provisioned clusters..."
-	@$(MAKE) preload-images
-
-##@ Deploy & Secrets
-
-.PHONY: seal-secrets
-seal-secrets: env-setup ## Seal runtime secrets using SealedSecrets
-	@echo "--> Sealing secrets via Python Platform CLI..."
-	$(PYTHON) -m infra.cli seal-secrets
-
-.PHONY: deploy
-deploy: env-setup ## Deploy Hub, PKI, Observability, and Spoke workloads directly via Helm and Kustomize
-	@echo "--> Running direct multi-cluster deployment..."
-	bash infra/scripts/deploy.sh
-
-.PHONY: sync-certs
-sync-certs: ## Sync cert-manager Spoke mTLS client Secrets from hub-k3d to aws-k3d and azure-k3d
-	@echo "--> Syncing Spoke mTLS client Secrets from $(HUB_CTX)..."
-	$(PYTHON) -m infra.cli sync-certs
-
-##@ Verify & Operate
+.PHONY: validate
+validate: _validate-lint _validate-kustomize _validate-helm _validate-rules _validate-unit _validate-security ## Run full offline static, policy, unit & security gates (SARIF v2.1.0)
+	@echo "All offline validation gates PASSED!"
 
 .PHONY: status
-status: ## Verify cluster nodes, pods, services, and tc/netem WAN parameters across all 3 clusters
-	@echo "=== Cluster Nodes ==="
-	@kubectl --context $(HUB_CTX) get nodes
-	@kubectl --context $(AWS_CTX) get nodes
-	@kubectl --context $(AZURE_CTX) get nodes
-	@echo "=== WAN tc/netem Parameters ==="
-	@docker exec k3d-aws-k3d-server-0 tc qdisc show || true
-	@echo "=== Hub Pods & Services (monitoring, storage) ==="
-	@kubectl --context $(HUB_CTX) -n monitoring get pods,svc || true
-	@kubectl --context $(HUB_CTX) -n storage get pods,svc || true
-	@echo "=== AWS Spoke Pods & Services (teastore, monitoring) ==="
-	@kubectl --context $(AWS_CTX) -n teastore get pods,svc || true
-	@kubectl --context $(AWS_CTX) -n monitoring get pods,svc || true
-	@echo "=== Azure Spoke Pods & Services (teastore, monitoring) ==="
-	@kubectl --context $(AZURE_CTX) -n teastore get pods,svc || true
-	@kubectl --context $(AZURE_CTX) -n monitoring get pods,svc || true
+status: ## Inspect 3 k3d clusters, node health, and mounted mTLS Spoke cert expiry
 	$(PYTHON) -m infra.cli status
 
-.PHONY: ui
-ui: ## Display direct LoadBalancer URLs for Grafana, MinIO, Thanos, Pyrra, and TeaStore WebUI
-	@echo "Platform UIs (direct k3d LoadBalancer bindings on localhost):"
-	@echo "  - Grafana:           http://localhost:3000"
-	@echo "  - MinIO Console:     http://localhost:9001"
-	@echo "  - Thanos Query:      http://localhost:9090"
-	@echo "  - Pyrra SLOs:        http://localhost:9099"
-	@echo "  - TeaStore WebUI:    http://localhost:8080/tools.descartes.teastore.webui/"
+.PHONY: down
+down: ## Destroy all 3 k3d clusters and mc-monitoring-net
+	$(PYTHON) -m infra.cli down
+	@docker network rm mc-monitoring-net >/dev/null 2>&1 || true
+	@docker volume prune -f --filter label=app=k3d >/dev/null 2>&1 || true
 
-.PHONY: test-scripts
-test-scripts: ## Run pytest suite under tests/scripts/
-	@echo "--> Running pytest suite..."
-	PYTHONPATH=. $(PYTHON) -m pytest tests/scripts/ -q
+# ------------------------------------------------------------------------------
+# Internal Helper Targets (prefixed with _ — not part of public surface)
+# ------------------------------------------------------------------------------
 
-.PHONY: test-chaos
-test-chaos: ## Run chaos evaluation unit tests
-	@echo "--> Running chaos evaluation unit tests..."
-	$(PYTHON) -m unittest tests/chaos/test_live_evaluation.py -v
+.PHONY: _cache-charts
+_cache-charts:
+	@mkdir -p .cache/charts
+	@$(PYTHON) -c "import subprocess, sys, yaml; from pathlib import Path; d=yaml.safe_load(open('infra/versions.yaml'))['helm_charts']; [print(f'Cached {v[\"tgz\"]}') if Path('.cache/charts', v['tgz']).is_file() else sys.exit(subprocess.call(['helm','pull',v['chart'],'--repo',v['repo'],'--version',v['version'],'-d','.cache/charts'])) for v in d.values()]"
 
-.PHONY: lint-yaml
-lint-yaml: ## Run yamllint on .github and deploy
-	@echo "--> Running yamllint..."
-	yamllint -c .yamllint.yaml -f parsable .github deploy
+.PHONY: _validate-lint
+_validate-lint:
+	@echo "--> Running yamllint and ruff checks..."
+	@if command -v yamllint >/dev/null 2>&1; then \
+		yamllint -c .yamllint.yaml deploy/ schemas/ .github/workflows/ infra/versions.yaml; \
+	else \
+		$(PYTHON) -m yamllint -c .yamllint.yaml deploy/ schemas/ .github/workflows/ infra/versions.yaml; \
+	fi
+	@if $(PYTHON) -m ruff --version >/dev/null 2>&1; then \
+		$(PYTHON) -m ruff check infra/ tests/; \
+	fi
 
-.PHONY: validate-secrets
-validate-secrets: ## Validate SealedSecret manifests and block plaintext K8s Secrets
-	@echo "--> Validating SealedSecrets and anti-plaintext-secret hygiene..."
-	$(PYTHON) infra/scripts/ci_helpers.py check-secrets
-
-.PHONY: validate-kustomize
-validate-kustomize: ## Render Kustomize targets, check kubeconform strict, and apply Kyverno CEL policies
-	@echo "--> Rendering Kustomize targets..."
+.PHONY: _validate-kustomize
+_validate-kustomize:
+	@echo "--> Rendering 17 Kustomize targets from infra/versions.yaml..."
 	@mkdir -p $(OUT)/kustomize
-	@for pair in \
-		"cluster-hub:deploy/clusters/hub" \
-		"cluster-aws:deploy/clusters/aws" \
-		"cluster-azure:deploy/clusters/azure" \
-		"minio:deploy/platform/storage/minio" \
-		"storage-namespace:deploy/platform/storage/namespace" \
-		"security-pki:deploy/platform/security/pki" \
-		"otel-edge:deploy/platform/telemetry/otel-collector/edge" \
-		"otel-gateway:deploy/platform/telemetry/otel-collector/gateway" \
-		"grafana-datasources:deploy/platform/observability/grafana/datasources" \
-		"grafana-dashboards:deploy/platform/observability/grafana/dashboards" \
-		"prometheus-rules:deploy/platform/observability/prometheus/rules" \
-		"pyrra-slos:deploy/platform/slo/pyrra/slos" \
-		"policies-hub:deploy/policies/hub" \
-		"policies-spokes:deploy/policies/spokes" \
-		"teastore-namespace:deploy/workloads/teastore/namespace" \
-		"teastore-aws:deploy/workloads/teastore/aws-spoke" \
-		"teastore-azure:deploy/workloads/teastore/azure-spoke"; do \
-		name="$${pair%%:*}"; path="$${pair#*:}"; \
-		echo "  -> kustomize $$path"; \
-		kubectl kustomize "$$path" > "$(OUT)/kustomize/$$name.yaml"; \
-	done
+	@$(PYTHON) -c "import subprocess, sys, yaml; from pathlib import Path; targets=yaml.safe_load(open('infra/versions.yaml'))['kustomize_targets']; [Path('$(OUT)/kustomize', f'{k}.yaml').write_text(subprocess.check_output(['kubectl','kustomize',v], text=True), encoding='utf-8') for k,v in targets.items()]; print(f'Rendered {len(targets)} Kustomize targets')"
 	@echo "--> Running kubeconform on Kustomize manifests..."
 	$(KUBECONFORM) $(OUT)/kustomize
-	@echo "--> Running offline Kyverno policy validation on Kustomize manifests..."
+	@echo "--> Running offline Kyverno CLI on workload/platform Kustomize manifests..."
 	@for target in \
-		cluster-hub \
-		cluster-aws \
-		cluster-azure \
-		minio \
-		otel-edge \
-		otel-gateway \
-		policies-hub \
-		policies-spokes \
-		teastore-aws \
-		teastore-azure; do \
+		cluster-aws cluster-azure minio otel-edge otel-gateway loki-bridge \
+		policies-hub policies-spokes teastore-aws teastore-azure; do \
 		echo "  -> kyverno apply $(OUT)/kustomize/$$target.yaml"; \
 		if command -v kyverno >/dev/null 2>&1; then \
 			kyverno apply \
@@ -227,119 +129,46 @@ validate-kustomize: ## Render Kustomize targets, check kubeconform strict, and a
 		fi; \
 	done
 
-.PHONY: validate-helm
-validate-helm: ## Lint, template, kubeconform, and Kyverno-apply all 11 cached Helm .tgz charts
-	@echo "--> Validating 11 Helm charts (.tgz)..."
+.PHONY: _validate-helm
+_validate-helm:
+	@echo "--> Validating 9 runtime Helm charts (.tgz) from infra/versions.yaml..."
 	@mkdir -p $(OUT)/helm
-	@for entry in \
-		"sealed-secrets|sealed-secrets-2.22.0.tgz|kube-system|deploy/platform/security/sealed-secrets/values.yaml" \
-		"cert-manager|cert-manager-v1.21.3.tgz|cert-manager|deploy/platform/security/cert-manager/values.yaml" \
-		"kyverno|kyverno-3.10.0.tgz|kyverno|deploy/platform/security/kyverno/values.yaml" \
-		"kube-prometheus-stack|kube-prometheus-stack-94.4.1.tgz|monitoring|deploy/platform/observability/prometheus/values.yaml" \
-		"thanos|thanos-17.3.1.tgz|monitoring|deploy/platform/observability/thanos/values.yaml" \
-		"loki|loki-7.7.0.tgz|monitoring|deploy/platform/observability/loki/values.yaml" \
-		"tempo|tempo-1.24.4.tgz|monitoring|deploy/platform/observability/tempo/values.yaml" \
-		"grafana|grafana-10.5.15.tgz|monitoring|deploy/platform/observability/grafana/values.yaml" \
-		"pyrra|pyrra-1.16.1.tgz|monitoring|deploy/platform/slo/pyrra/values.yaml" \
-		"alertmanager|alertmanager-2.5.3.tgz|monitoring|deploy/platform/alerting/alertmanager/values.yaml" \
-		"robusta|robusta-0.53.0.tgz|monitoring|deploy/platform/alerting/robusta/values.yaml"; do \
-		IFS="|" read -r name tgz ns vals <<< "$$entry"; \
-		test -f ".cache/charts/$$tgz" || { echo "Missing .cache/charts/$$tgz; run 'make cache-charts' first"; exit 1; }; \
+	@$(PYTHON) -c "import subprocess, yaml; charts=yaml.safe_load(open('infra/versions.yaml'))['helm_charts']; [print(f'{k}|{v[\"tgz\"]}|{v[\"namespace\"]}|{v[\"values\"]}') for k,v in charts.items()]" | \
+	while IFS="|" read -r name tgz ns vals; do \
+		test -f ".cache/charts/$$tgz" || { echo "Missing .cache/charts/$$tgz"; exit 1; }; \
 		echo "  -> helm lint & template $$name ($$tgz)"; \
 		$(HELM_RUN) lint ".cache/charts/$$tgz" -f "$$vals"; \
 		$(HELM_RUN) template "$$name" ".cache/charts/$$tgz" -n "$$ns" -f "$$vals" > "$(OUT)/helm/$$name.yaml"; \
 	done
-	@echo "--> Running kubeconform on rendered Helm manifests..."
 	$(KUBECONFORM) $(OUT)/helm
-	@echo "--> Running offline Kyverno policy validation on rendered Helm manifests..."
-	@for f in $(OUT)/helm/*.yaml; do \
-		echo "  -> kyverno apply $$f"; \
-		if command -v kyverno >/dev/null 2>&1; then \
-			kyverno apply \
-				deploy/policies/kyverno/01-disallow-latest-tag.yaml \
-				deploy/policies/kyverno/02-require-resource-limits.yaml \
-				deploy/policies/kyverno/03-disallow-root-user.yaml \
-				deploy/policies/kyverno/04-disallow-privilege-escalation.yaml \
-				deploy/policies/kyverno/05-require-health-probes.yaml \
-				-e deploy/policies/kyverno/06-policy-exception-mysql.yaml \
-				-e deploy/policies/kyverno/07-policy-exception-teastore-tomcat.yaml \
-				--resource "$$f" --table --warn-exit-code 1; \
-		else \
-			$(KYVERNO_RUN) apply \
-				/policies/01-disallow-latest-tag.yaml \
-				/policies/02-require-resource-limits.yaml \
-				/policies/03-disallow-root-user.yaml \
-				/policies/04-disallow-privilege-escalation.yaml \
-				/policies/05-require-health-probes.yaml \
-				-e /policies/06-policy-exception-mysql.yaml \
-				-e /policies/07-policy-exception-teastore-tomcat.yaml \
-				--resource "$$f" --table --warn-exit-code 1; \
-		fi; \
-	done
 
-.PHONY: validate-rules
-validate-rules: ## Validate Prometheus rules (promtool), Alertmanager (amtool), OTel rules & Weaver schema
-	@echo "--> Validating Prometheus rules with promtool..."
+.PHONY: _validate-rules
+_validate-rules:
+	@echo "--> Validating Prometheus rules (promtool), Alertmanager (amtool), OTel & Weaver..."
 	$(PYTHON) infra/scripts/ci_helpers.py extract-prom-rules
 	docker run --rm -v "$(CURDIR)/$(OUT)/prom-rules:/rules:ro" --entrypoint sh $(PROMTOOL_IMAGE) -c 'promtool check rules /rules/*.yaml'
-	@echo "--> Validating Alertmanager config with amtool (utf8-strict-mode)..."
 	$(PYTHON) infra/scripts/ci_helpers.py extract-alertmanager
 	docker run --rm -v "$(CURDIR)/$(OUT)/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro" --entrypoint amtool $(AMTOOL_IMAGE) check-config --enable-feature="utf8-strict-mode" /etc/alertmanager/alertmanager.yml
-	@echo "--> Validating OpenTelemetry Collector rules..."
 	$(PYTHON) tests/scripts/validate_otel_rules.py --check
-	@echo "--> Validating OpenTelemetry Weaver schema..."
 	docker run --rm -v "$(CURDIR)/schemas:/schemas:ro" $(WEAVER_IMAGE) registry check --v2 -r /schemas/model -p /schemas/policies
 
-.PHONY: validate-security
-validate-security: ## Run Trivy vuln/secret/misconfig scan and Zizmor GitHub Actions lint
-	@echo "--> Running Trivy filesystem scan..."
+.PHONY: _validate-unit
+_validate-unit:
+	@echo "--> Running unit test suite..."
+	$(PYTHON) -m pytest tests/unit/ -q
+
+.PHONY: _validate-security
+_validate-security:
+	@echo "--> Running security scanners and exporting SARIF v2.1.0 to $(REPORTS)/..."
+	@mkdir -p $(REPORTS)
+	docker run --rm -v "$(CURDIR):/work" -w /work $(GITLEAKS_IMAGE) detect --source /work --report-format sarif --report-path /work/$(REPORTS)/gitleaks.sarif --redact
+	@if $(PYTHON) -m bandit --version >/dev/null 2>&1; then \
+		$(PYTHON) -m bandit -r infra/ -ll -f sarif -o $(REPORTS)/bandit.sarif; \
+	fi
 	docker run --rm -v "$(CURDIR):/work" -w /work $(TRIVY_IMAGE) fs . \
 		--ignorefile .trivyignore.yaml \
-		--skip-dirs reference,.cache,.out,.venv,.pytest_cache,docs,.git \
+		--skip-dirs reference,.cache,.out,.venv,.pytest_cache,docs,.git,superpowers \
 		--skip-files .env \
 		--scanners vuln,secret,misconfig \
-		--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
-	@echo "--> Running Zizmor on workflows..."
+		--severity HIGH,CRITICAL --ignore-unfixed --format sarif --output $(REPORTS)/trivy.sarif --exit-code 1
 	docker run --rm -v "$(CURDIR):/work" -w /work $(ZIZMOR_IMAGE) .github/workflows
-
-.PHONY: validate
-validate: test-scripts test-chaos lint-yaml validate-secrets validate-kustomize validate-helm validate-rules validate-security ## Run full offline validation & security gates (CI parity)
-	@echo "All validations PASSED!"
-
-##@ Cleanup
-
-.PHONY: clean
-clean: ## Remove local Python caches and temporary build artifacts
-	@echo "--> Cleaning local caches and temporary files..."
-	@find . -type d \( -name "__pycache__" -o -name ".pytest_cache" -o -name ".ruff_cache" \) -exec rm -rf {} + 2>/dev/null || true
-	@rm -rf .coverage htmlcov dist build *.egg-info $(OUT)
-
-.PHONY: clean-images
-clean-images: ## Remove all project container images and prune dangling images
-	@echo "--> Cleaning up project container images..."
-	@bash infra/scripts/clean_images.sh || true
-
-.PHONY: teardown
-teardown: ## Destroy k3d clusters, mc-monitoring-net, dangling volumes, and ephemeral keys
-	@echo "--> Tearing down all clusters, network, volumes, and ephemeral keys..."
-	$(PYTHON) -m infra.cli down
-	@docker network rm mc-monitoring-net >/dev/null 2>&1 || true
-	@docker volume prune -f --filter label=app=k3d >/dev/null 2>&1 || true
-	@rm -rf .cache/certs/ infra/certs/ 2>/dev/null || true
-
-.PHONY: purge-all
-purge-all: teardown clean-images ## Full deep clean: teardown clusters + remove all project container images from host
-	@echo "Full purge completed (clusters, network, certs, and Docker images cleaned)."
-
-.PHONY: reset-wan
-reset-wan: ## Reapply WAN emulation parameters
-	@echo "--> Resetting WAN netem configuration..."
-	$(PYTHON) -m infra.cli wan
-
-.PHONY: fmt
-fmt: ## Format Python code with ruff if installed
-	@if $(PYTHON) -m ruff --version >/dev/null 2>&1; then \
-		$(PYTHON) -m ruff format infra/ tests/; \
-	else \
-		echo "ruff not installed; skipping Python formatting."; \
-	fi

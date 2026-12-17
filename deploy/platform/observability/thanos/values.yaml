@@ -1,9 +1,10 @@
-# Thanos Helm values (bitnami/thanos)
-# Pinned to quay.io/thanos/thanos:v0.42.0 per infra/README.md
+# Thanos Helm values (bitnami/thanos 17.3.1, appVersion 0.39.2)
+# Pinned to quay.io/thanos/thanos:v0.39.2 per infra/versions.yaml
 # Tuned for 20 GB RAM local k3d workstation
 
 global:
   security:
+    # Required by bitnami/thanos 17.3.1 when overriding registry to quay.io/thanos/thanos
     allowInsecureImages: true
 
 # Locks Service DNS to thanos-query.monitoring.svc.cluster.local:9090 ([1.1])
@@ -12,10 +13,10 @@ fullnameOverride: thanos
 image:
   registry: quay.io
   repository: thanos/thanos
-  tag: v0.42.0
+  tag: v0.39.2
   pullPolicy: IfNotPresent
 
-# Reference SealedSecret in monitoring namespace (deploy/clusters/hub/sealed-secrets.yaml)
+# Reference Secret applied via SOPS RAM + server-side apply in monitoring namespace
 existingObjstoreSecret: thanos-s3-creds
 
 # Enabled components: query, storegateway, compactor

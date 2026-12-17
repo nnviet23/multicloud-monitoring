@@ -1,0 +1,171 @@
+# Single Source of Truth for Platform Versions (Helm Charts, Container Images, Tooling)
+# Referenced by infra/cli.py, infra/deploy.py, Makefile, CI/CD workflows, and tests/unit/test_version_matrix.py.
+# Policy: Zero floating tags (:latest/:stable). Align image versions with cached chart appVersion where applicable.
+
+schema_version: "1.0"
+
+host_runtime:
+  k3s_version: "v1.37.2+k3s1"
+  k3s_image: "rancher/k3s:v1.37.2-k3s1"
+  k3d_version: "v5.6.0"
+
+standards:
+  otel_semconv: "v1.45.0"
+  otel_weaver: "0.28.0"
+  kyverno_cli: "v1.20.0"
+  kustomize: "v5.3.0"
+
+# 9 runtime Helm charts cached in .cache/charts/ (SealedSecrets and live Kyverno chart removed per ADR)
+helm_charts:
+  cert-manager:
+    repo: "https://charts.jetstack.io"
+    chart: "cert-manager"
+    version: "v1.21.3"
+    app_version: "v1.21.3"
+    tgz: "cert-manager-v1.21.3.tgz"
+    namespace: "cert-manager"
+    values: "deploy/platform/security/cert-manager/values.yaml"
+  kube-prometheus-stack:
+    repo: "https://prometheus-community.github.io/helm-charts"
+    chart: "kube-prometheus-stack"
+    version: "94.4.1"
+    app_version: "v0.95.2"
+    tgz: "kube-prometheus-stack-94.4.1.tgz"
+    namespace: "monitoring"
+    values: "deploy/platform/observability/prometheus/values.yaml"
+  thanos:
+    repo: "https://charts.bitnami.com/bitnami"
+    chart: "thanos"
+    version: "17.3.1"
+    app_version: "0.39.2"
+    tgz: "thanos-17.3.1.tgz"
+    namespace: "monitoring"
+    values: "deploy/platform/observability/thanos/values.yaml"
+  loki:
+    repo: "https://grafana.github.io/helm-charts"
+    chart: "loki"
+    version: "7.7.0"
+    app_version: "3.6.20"
+    tgz: "loki-7.7.0.tgz"
+    namespace: "monitoring"
+    values: "deploy/platform/observability/loki/values.yaml"
+  tempo:
+    repo: "https://grafana.github.io/helm-charts"
+    chart: "tempo"
+    version: "1.24.4"
+    app_version: "2.9.0"
+    tgz: "tempo-1.24.4.tgz"
+    namespace: "monitoring"
+    values: "deploy/platform/observability/tempo/values.yaml"
+  grafana:
+    repo: "https://grafana.github.io/helm-charts"
+    chart: "grafana"
+    version: "10.5.15"
+    app_version: "12.3.1"
+    tgz: "grafana-10.5.15.tgz"
+    namespace: "monitoring"
+    values: "deploy/platform/observability/grafana/values.yaml"
+  pyrra:
+    repo: "https://pyrra-dev.github.io/helm-charts"
+    chart: "pyrra"
+    version: "1.16.1"
+    app_version: "v0.10.2"
+    tgz: "pyrra-1.16.1.tgz"
+    namespace: "monitoring"
+    values: "deploy/platform/slo/pyrra/values.yaml"
+  alertmanager:
+    repo: "https://prometheus-community.github.io/helm-charts"
+    chart: "alertmanager"
+    version: "2.5.3"
+    app_version: "v0.35.1"
+    tgz: "alertmanager-2.5.3.tgz"
+    namespace: "monitoring"
+    values: "deploy/platform/alerting/alertmanager/values.yaml"
+  robusta:
+    repo: "https://robusta-charts.storage.googleapis.com"
+    chart: "robusta"
+    version: "0.53.0"
+    app_version: "0.53.0"
+    tgz: "robusta-0.53.0.tgz"
+    namespace: "monitoring"
+    values: "deploy/platform/alerting/robusta/values.yaml"
+
+# 17 Kustomize targets validated offline by Makefile & CI
+kustomize_targets:
+  cluster-aws: "deploy/clusters/aws"
+  cluster-azure: "deploy/clusters/azure"
+  minio: "deploy/platform/storage/minio"
+  storage-namespace: "deploy/platform/storage/namespace"
+  security-pki: "deploy/platform/security/pki"
+  otel-edge: "deploy/platform/telemetry/otel-collector/edge"
+  otel-gateway: "deploy/platform/telemetry/otel-collector/gateway"
+  loki-bridge: "deploy/platform/alerting/loki-bridge"
+  grafana-datasources: "deploy/platform/observability/grafana/datasources"
+  grafana-dashboards: "deploy/platform/observability/grafana/dashboards"
+  prometheus-rules: "deploy/platform/observability/prometheus/rules"
+  pyrra-slos: "deploy/platform/slo/pyrra/slos"
+  policies-hub: "deploy/policies/hub"
+  policies-spokes: "deploy/policies/spokes"
+  teastore-namespace: "deploy/workloads/teastore/namespace"
+  teastore-aws: "deploy/workloads/teastore/aws-spoke"
+  teastore-azure: "deploy/workloads/teastore/azure-spoke"
+
+# Pinned images with verified upstream SHA-256 digests where required by PolicyException / supply-chain rules
+images:
+  otel_collector: "otel/opentelemetry-collector-contrib:0.166.0"
+  otel_java_agent: "ghcr.io/open-telemetry/opentelemetry-operator/autoinstrumentation-java:2.34.0@sha256:9e32040d5521bc5771c1290e7757131f7f4032fb3ecdece37781a5f118d4ae64"
+  minio: "cgr.dev/chainguard/minio@sha256:37919418497f2f8ac6ef5c18760fcd01d1c8f2d17d36723fae0cb2fae67d8093"
+  minio_client: "cgr.dev/chainguard/minio-client@sha256:7ef91570af4952075a0443f8f936a6e4360066a78f022ab12b4d27a2004bb44b"
+  prometheus: "prom/prometheus:v3.16.0"
+  alertmanager: "prom/alertmanager:v0.35.1"
+  thanos: "quay.io/thanos/thanos:v0.39.2"
+  loki: "grafana/loki:3.6.20"
+  tempo: "grafana/tempo:2.9.0"
+  grafana: "grafana/grafana:12.3.1"
+  k8s_sidecar: "kiwigrid/k8s-sidecar:2.14.3"
+  pyrra: "ghcr.io/pyrra-dev/pyrra:v0.10.2"
+  robusta_runner: "robustadev/robusta-runner:0.53.0"
+  python_alpine: "python:3.12-alpine@sha256:cacea6413405af7efdaae645a67f890109dc8a3b5f138162491a2e56e87306a8"
+  cert_manager_controller: "quay.io/jetstack/cert-manager-controller:v1.21.3"
+  cert_manager_webhook: "quay.io/jetstack/cert-manager-webhook:v1.21.3"
+  cert_manager_cainjector: "quay.io/jetstack/cert-manager-cainjector:v1.21.3"
+  teastore_webui: "descartesresearch/teastore-webui:1.4.1@sha256:a0e4a2e64810319ee4b3531a653acb573dac40824fe98065f11d92ad5bea32a8"
+  teastore_registry: "descartesresearch/teastore-registry:1.4.1@sha256:14c96516f74e1245e3200d54f94eb385a6e5420882edc5f224bc3fc95c8582c3"
+  teastore_auth: "descartesresearch/teastore-auth:1.4.1@sha256:ac0714096a0e30ade3451f64ddbeca736994b1e0325e884e934ac2338320b006"
+  teastore_image: "descartesresearch/teastore-image:1.4.1@sha256:49ebe25cf9404b4a1970459e8eb31865cb7d22cd3060fa49af0b05de44562f"
+  teastore_recommender: "descartesresearch/teastore-recommender:1.4.1@sha256:d428d51d5429639fcb49662a6b24ded3a7916e6a25ce09d7500b98eff43e65b8"
+  teastore_persistence: "descartesresearch/teastore-persistence:1.4.1@sha256:dbf74dc44679755d72167305e54785e1982af3ee924142b6320c21f9e4d4982c"
+  teastore_db: "descartesresearch/teastore-db:1.4.1@sha256:5272db9431be077e7bef27d224bc29c07cf839dc0051b0aab4975b7233b13878"
+  locust: "locustio/locust:2.24.0"
+
+cluster_preload_images:
+  aws-k3d:
+    - teastore_webui
+    - teastore_registry
+    - teastore_auth
+    - teastore_image
+    - teastore_recommender
+    - otel_java_agent
+    - otel_collector
+  azure-k3d:
+    - teastore_persistence
+    - teastore_db
+    - otel_java_agent
+    - otel_collector
+  hub-k3d:
+    - otel_collector
+    - minio
+    - minio_client
+    - prometheus
+    - alertmanager
+    - thanos
+    - loki
+    - tempo
+    - grafana
+    - k8s_sidecar
+    - pyrra
+    - robusta_runner
+    - python_alpine
+    - cert_manager_controller
+    - cert_manager_webhook
+    - cert_manager_cainjector

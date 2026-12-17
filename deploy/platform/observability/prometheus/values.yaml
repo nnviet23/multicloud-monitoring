@@ -156,7 +156,7 @@ prometheus:
 
     # Thanos Sidecar for long-term S3 archival & Querier federation
     thanos:
-      image: quay.io/thanos/thanos:v0.42.0
+      image: quay.io/thanos/thanos:v0.39.2
       objectStorageConfig:
         existingSecret:
           name: thanos-s3-creds

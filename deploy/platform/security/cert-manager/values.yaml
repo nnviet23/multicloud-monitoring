@@ -1,5 +1,6 @@
-# Helm values for cert-manager (pinned to v1.21.3 per infra/README.md)
-installCRDs: true
+# Helm values for cert-manager (pinned to v1.21.3 per infra/versions.yaml)
+crds:
+  enabled: true
 
 image:
   repository: quay.io/jetstack/cert-manager-controller

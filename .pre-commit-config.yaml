@@ -1,0 +1,9 @@
+# Pre-commit Layer 1 Secret Defense (ADR §7.1)
+# Install once: pip install pre-commit && pre-commit install
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.2
+    hooks:
+      - id: gitleaks
+        name: gitleaks (staged diff secret scan)
+        args: ["protect", "--staged", "--redact", "--verbose"]
