@@ -24,7 +24,6 @@ CLEANUP_REPOS=(
   "rancher/k3*"
   "ghcr.io/k3d-io/k3d-*"
   "prom/alertmanager"
-  "bitnami/sealed-secrets-controller"
   "alpine/helm"
   "ghcr.io/yannh/kubeconform"
   "ghcr.io/kyverno/*"

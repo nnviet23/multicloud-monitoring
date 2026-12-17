@@ -34,8 +34,7 @@
         "cgr.dev/chainguard/minio",
         "prom/prometheus",
         "prom/alertmanager",
-        "otel/opentelemetry-collector-contrib",
-        "bitnami/sealed-secrets-controller"
+        "otel/opentelemetry-collector-contrib"
       ],
       "commitMessageTopic": "platform {{depName}}",
       "labels": ["dependencies", "platform-core"]
