@@ -1,0 +1,87 @@
+# Tier 2 — Dashboard Recording Rules & Info-Level Non-Paging Diagnostics (ADR §6.1)
+# severity: info alerts are recorded in Loki Alert History & Grafana Row 2, NEVER paged to Telegram.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: multicloud-recording-and-info-rules
+  namespace: monitoring
+  labels:
+    prometheus: k8s
+    role: alert-rules
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: multicloud.recording.rules
+      interval: 30s
+      rules:
+        - record: cluster:cpu_utilization:avg5m
+          expr: avg by (k8s_cluster_name) (avg_over_time(k8s_node_cpu_utilization[5m]))
+        - record: cluster:memory_working_set_gb:sum
+          expr: sum by (k8s_cluster_name) (k8s_node_memory_working_set_bytes) / 1073741824
+        - record: teastore:request_rate:5m
+          expr: sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total[5m]))
+        - record: teastore:error_ratio:5m
+          expr: >
+            sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{status_code="STATUS_CODE_ERROR"}[5m]))
+            / clamp_min(sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total[5m])), 1e-6)
+        - record: teastore:latency_p95_ms:5m
+          expr: >
+            histogram_quantile(
+              0.95,
+              sum by (k8s_cluster_name, service_name, le) (rate(traces_spanmetrics_duration_milliseconds_bucket[5m]))
+            )
+
+    - name: multicloud.info.diagnostics
+      rules:
+        - alert: HostHighMemoryUsage
+          expr: cluster:memory_working_set_gb:sum > 16
+          for: 5m
+          labels:
+            severity: info
+            tier: dashboard
+          annotations:
+            summary: "Cluster RAM nearing 20 GB budget"
+            description: "Memory usage in {{ $labels.k8s_cluster_name }} exceeded 16 GB."
+
+        - alert: KubernetesPodCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total{namespace=~"teastore|monitoring"}[15m]) > 3
+          for: 3m
+          labels:
+            severity: info
+            tier: dashboard
+          annotations:
+            summary: "Pod restarting repeatedly ({{ $labels.namespace }}/{{ $labels.pod }})"
+            description: "Pod {{ $labels.pod }} restarted {{ $value }} times in 15m."
+
+        - alert: KubernetesPodNotHealthy
+          expr: kube_pod_status_phase{namespace=~"teastore|monitoring",phase=~"Pending|Unknown|Failed"} > 0
+          for: 5m
+          labels:
+            severity: info
+            tier: dashboard
+          annotations:
+            summary: "Pod not healthy ({{ $labels.namespace }}/{{ $labels.pod }})"
+            description: "Pod {{ $labels.pod }} remained in phase {{ $labels.phase }} for >5m."
+
+        - alert: JvmHeapUsageHigh
+          expr: >
+            sum by (k8s_cluster_name, service_name) (jvm_memory_used_bytes{jvm_memory_type="heap"})
+            / clamp_min(sum by (k8s_cluster_name, service_name) (jvm_memory_limit_bytes{jvm_memory_type="heap"}), 1) > 0.85
+          for: 5m
+          labels:
+            severity: info
+            tier: dashboard
+          annotations:
+            summary: "JVM Heap > 85% ({{ $labels.service_name }})"
+            description: "Service {{ $labels.service_name }} heap ratio exceeded 85% for 5m."
+
+        - alert: MysqlHighLockWaits
+          expr: rate(mysql_locks_total[5m]) > 5
+          for: 5m
+          labels:
+            severity: info
+            tier: dashboard
+            k8s_cluster_name: azure-k3d
+          annotations:
+            summary: "MySQL lock waits elevated"
+            description: "MySQL lock wait rate exceeded 5/s on azure-k3d."

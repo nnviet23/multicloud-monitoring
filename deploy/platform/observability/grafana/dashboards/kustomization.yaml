@@ -11,27 +11,6 @@ generatorOptions:
     grafana_folder: "Multi-Cloud Observability"
 
 configMapGenerator:
-  - name: grafana-dashboard-01-overview
+  - name: grafana-dashboard-01-command-center
     files:
-      - 01-overview.json
-  - name: grafana-dashboard-02-topology
-    files:
-      - 02-topology.json
-  - name: grafana-dashboard-03-slos
-    files:
-      - 03-slos.json
-  - name: grafana-dashboard-04-slo-detail
-    files:
-      - 04-slo-detail.json
-  - name: grafana-dashboard-05-metrics
-    files:
-      - 05-metrics.json
-  - name: grafana-dashboard-06-events
-    files:
-      - 06-events.json
-  - name: grafana-dashboard-07-network
-    files:
-      - 07-network.json
-  - name: grafana-dashboard-08-database
-    files:
-      - 08-database.json
+      - 01-command-center.json

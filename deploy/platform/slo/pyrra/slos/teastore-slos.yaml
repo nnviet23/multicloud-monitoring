@@ -1,12 +1,13 @@
 # ==============================================================================
-# Pattern A — Per-(cluster, service) SLOs for Grafana 03-slos & 04-slo-detail
-# Uses --generic-rules without `grouping`; alerting disabled to avoid duplicate
-# alerts and missing k8s_cluster_name/service_name labels ([3.3]).
+# Pyrra SLO-as-Code (ADR §6.1)
+# Exactly 1 user-facing SLO pair (teastore-webui-availability & teastore-webui-latency)
+# has alerting enabled to prevent duplicate ErrorBudgetBurn paging.
+# Secondary tier SLOs keep alerting.disabled: true for dashboard visibility only.
 # ==============================================================================
 apiVersion: pyrra.dev/v1alpha1
 kind: ServiceLevelObjective
 metadata:
-  name: teastore-webui-aws-availability
+  name: teastore-webui-availability
   namespace: monitoring
   labels:
     prometheus: k8s
@@ -18,8 +19,8 @@ spec:
   target: "99.5"
   window: 28d
   alerting:
-    disabled: true
-  description: "TeaStore WebUI availability on aws-k3d (>= 99.5% over 28d)."
+    disabled: false
+  description: "TeaStore WebUI user-facing availability >= 99.5% over 28d (Fast Burn paging enabled)."
   indicator:
     ratio:
       errors:
@@ -30,7 +31,7 @@ spec:
 apiVersion: pyrra.dev/v1alpha1
 kind: ServiceLevelObjective
 metadata:
-  name: teastore-webui-aws-latency
+  name: teastore-webui-latency
   namespace: monitoring
   labels:
     prometheus: k8s
@@ -42,8 +43,8 @@ spec:
   target: "95"
   window: 28d
   alerting:
-    disabled: true
-  description: "TeaStore WebUI 95% of requests on aws-k3d complete within 500ms over 28d."
+    disabled: false
+  description: "TeaStore WebUI 95% of requests complete within 500ms over 28d (Fast Burn paging enabled)."
   indicator:
     latency:
       success:
@@ -67,7 +68,7 @@ spec:
   window: 28d
   alerting:
     disabled: true
-  description: "TeaStore Persistence availability on azure-k3d (>= 99.5% over 28d)."
+  description: "TeaStore Persistence availability on azure-k3d (>= 99.5% over 28d, dashboard-only)."
   indicator:
     ratio:
       errors:
@@ -91,59 +92,10 @@ spec:
   window: 28d
   alerting:
     disabled: true
-  description: "TeaStore Persistence 95% of requests on azure-k3d complete within 500ms over 28d."
+  description: "TeaStore Persistence latency < 500ms on azure-k3d (95% over 28d, dashboard-only)."
   indicator:
     latency:
       success:
         metric: traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name="azure-k3d",service_name="teastore-persistence",le="500"}
       total:
         metric: traces_spanmetrics_duration_milliseconds_count{k8s_cluster_name="azure-k3d",service_name="teastore-persistence"}
----
-# ==============================================================================
-# Pattern B — Multi-Cluster Grouped SLOs for ErrorBudgetBurn Alerting & Pyrra UI
-# Uses grouping: [k8s_cluster_name, service_name] to preserve cluster/service
-# labels in Alertmanager and Robusta deep-links.
-# ==============================================================================
-apiVersion: pyrra.dev/v1alpha1
-kind: ServiceLevelObjective
-metadata:
-  name: teastore-mesh-availability-grouped
-  namespace: monitoring
-  labels:
-    prometheus: k8s
-    role: alert-rules
-spec:
-  target: "99.5"
-  window: 28d
-  description: "Multi-cluster TeaStore request availability must be >= 99.5% per (k8s_cluster_name, service_name)."
-  indicator:
-    ratio:
-      grouping:
-        - k8s_cluster_name
-        - service_name
-      errors:
-        metric: traces_spanmetrics_calls_total{service_name=~"teastore-.*",status_code="STATUS_CODE_ERROR"}
-      total:
-        metric: traces_spanmetrics_calls_total{service_name=~"teastore-.*"}
----
-apiVersion: pyrra.dev/v1alpha1
-kind: ServiceLevelObjective
-metadata:
-  name: teastore-mesh-latency-grouped
-  namespace: monitoring
-  labels:
-    prometheus: k8s
-    role: alert-rules
-spec:
-  target: "95"
-  window: 28d
-  description: "95% of multi-cluster TeaStore requests must complete within 500ms per (k8s_cluster_name, service_name)."
-  indicator:
-    latency:
-      grouping:
-        - k8s_cluster_name
-        - service_name
-      success:
-        metric: traces_spanmetrics_duration_milliseconds_bucket{service_name=~"teastore-.*",le="500"}
-      total:
-        metric: traces_spanmetrics_duration_milliseconds_count{service_name=~"teastore-.*"}

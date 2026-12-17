@@ -1,0 +1,103 @@
+# Tier 1 — Core Paging Alerts (ADR §6.1: 8 static + 2 Pyrra Fast Burn = 10 Paging Alerts total)
+# Only severity: critical routes to Robusta/Telegram via Alertmanager.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: multicloud-paging-alerts
+  namespace: monitoring
+  labels:
+    prometheus: k8s
+    role: alert-rules
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: multicloud.paging.core
+      rules:
+        - alert: OTelCollectorDown
+          expr: up{job=~".*otel-collector.*"} == 0
+          for: 1m
+          labels:
+            severity: critical
+            tier: paging
+          annotations:
+            summary: "OTel Collector down ({{ $labels.k8s_cluster_name }})"
+            description: "OpenTelemetry Collector target {{ $labels.instance }} in {{ $labels.k8s_cluster_name }} has been unreachable for >1m."
+
+        - alert: HubGatewayDroppedSpansHigh
+          expr: >
+            sum by (k8s_cluster_name) (
+              rate(otelcol_exporter_send_failed_spans_total{k8s_cluster_name="hub-k3d"}[5m])
+              + rate(otelcol_processor_refused_spans_total{k8s_cluster_name="hub-k3d"}[5m])
+            ) > 1
+          for: 2m
+          labels:
+            severity: critical
+            tier: paging
+          annotations:
+            summary: "Hub OTel Gateway dropping spans"
+            description: "Hub OTel Gateway is failing/refusing spans at {{ $value | humanize }}/s for >2m."
+
+        - alert: PrometheusTargetDown
+          expr: up{job=~"kube-prometheus-stack.*|thanos.*|loki.*|tempo.*|alertmanager.*"} == 0
+          for: 2m
+          labels:
+            severity: critical
+            tier: paging
+          annotations:
+            summary: "Core observability target down ({{ $labels.job }})"
+            description: "Prometheus scrape target {{ $labels.job }} ({{ $labels.instance }}) is down for >2m."
+
+        - alert: ThanosSidecarUploadFailed
+          expr: increase(thanos_shipper_upload_failures_total[15m]) > 0
+          for: 2m
+          labels:
+            severity: critical
+            tier: paging
+          annotations:
+            summary: "Thanos Sidecar S3 upload failed"
+            description: "Thanos Sidecar failed to upload TSDB blocks to MinIO bucket 'thanos' ({{ $value }} failures in 15m)."
+
+        - alert: CertificateExpiringSoon
+          expr: (certmanager_certificate_expiration_timestamp_seconds - time()) < 7 * 86400
+          for: 5m
+          labels:
+            severity: critical
+            tier: paging
+          annotations:
+            summary: "mTLS certificate expiring < 7 days ({{ $labels.name }})"
+            description: "Certificate {{ $labels.name }} expires in {{ $value | humanizeDuration }}. Run sync-certs and verify cert-manager renewal."
+
+        - alert: CrossClusterReachabilityDown
+          expr: absent(up{k8s_cluster_name="aws-k3d"}) or absent(up{k8s_cluster_name="azure-k3d"})
+          for: 2m
+          labels:
+            severity: critical
+            tier: paging
+          annotations:
+            summary: "Spoke cluster heartbeat absent"
+            description: "No telemetry/heartbeat received from aws-k3d or azure-k3d for >2m."
+
+        - alert: MySQLDown
+          expr: mysql_up == 0 or absent(mysql_up)
+          for: 45s
+          labels:
+            severity: critical
+            tier: paging
+            k8s_cluster_name: azure-k3d
+            service_name: teastore-db
+          annotations:
+            summary: "TeaStore MySQL database is down (azure-k3d)"
+            description: "MySQL receiver reports teastore-db unreachable on azure-k3d for >45s."
+
+        - alert: PodOOMKilled
+          expr: >
+            sum by (k8s_cluster_name, namespace, pod) (
+              increase(kube_pod_container_status_last_terminated_reason{reason="OOMKilled",namespace=~"teastore|monitoring"}[5m])
+            ) > 0
+          for: 30s
+          labels:
+            severity: critical
+            tier: paging
+          annotations:
+            summary: "Pod OOMKilled ({{ $labels.namespace }}/{{ $labels.pod }})"
+            description: "Container in {{ $labels.k8s_cluster_name }} {{ $labels.namespace }}/{{ $labels.pod }} terminated with OOMKilled."

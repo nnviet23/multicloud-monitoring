@@ -1,5 +1,7 @@
 # Alertmanager Helm Values (prometheus-community/alertmanager v2.5.3)
-# Pinned image per infra/README.md
+# Pinned image per infra/versions.yaml
+# ADR §6.1 & §6.2: Archive ALL non-Watchdog alerts to Loki via alertmanager-loki-bridge (90d),
+# and route ONLY Tier 1 Paging Alerts (severity: critical) to Robusta -> Telegram.
 image:
   repository: prom/alertmanager
   tag: "v0.35.1"
@@ -35,14 +37,23 @@ config:
     group_wait: 30s
     group_interval: 5m
     repeat_interval: 4h
-    receiver: "robusta-webhook"
+    receiver: "null"
     routes:
-      # Drop dead-man-switch & inhibitor metadata
+      # 1. Drop dead-man-switch & inhibitor metadata
       - matchers:
           - 'alertname =~ "Watchdog|InfoInhibitor"'
         receiver: "null"
 
-      # Urgent alerts: Pyrra ErrorBudgetBurn, Node/MySQL/OTel critical (60s cooldown)
+      # 2. Archive ALL real alerts (firing + resolved) into Loki (job="alertmanager-history", 90d)
+      - matchers:
+          - 'alertname !~ "Watchdog|InfoInhibitor"'
+        receiver: "loki-history"
+        continue: true
+        group_wait: 10s
+        group_interval: 1m
+        repeat_interval: 4h
+
+      # 3. Tier 1 Paging ONLY (severity=critical: 8-12 Core & Pyrra Fast Burn) -> Robusta -> Telegram
       - matchers:
           - 'severity = "critical"'
         receiver: "robusta-webhook"
@@ -50,46 +61,49 @@ config:
         group_interval: 1m
         repeat_interval: 1h
 
-      # Standard warning alerts
+      # 4. Tier 2 Info/Warning: already recorded in Loki History above; NEVER page Telegram
       - matchers:
-          - 'severity = "warning"'
-        receiver: "robusta-webhook"
-        group_wait: 30s
-        group_interval: 5m
-        repeat_interval: 4h
+          - 'severity =~ "warning|info"'
+        receiver: "null"
 
   inhibit_rules:
-    # 1. Critical inhibits warning for same alert/cluster/service
+    # 1. Critical inhibits warning/info for same alert/cluster/service
     - source_matchers:
         - 'severity = "critical"'
       target_matchers:
-        - 'severity = "warning"'
+        - 'severity =~ "warning|info"'
       equal: ["alertname", "k8s_cluster_name", "service_name"]
 
-    # 2. Node NotReady inhibits Pod/Deployment cascade alerts on the same cluster ([4.1])
+    # 2. Cross-cluster reachability loss inhibits dependent Spoke pod/service noise
     - source_matchers:
-        - 'alertname = "KubernetesNodeNotReady"'
+        - 'alertname = "CrossClusterReachabilityDown"'
         - 'severity = "critical"'
       target_matchers:
-        - 'alertname =~ "KubernetesPodCrashLooping|KubernetesPodNotHealthy|KubernetesDeploymentReplicasMismatch"'
+        - 'alertname =~ "KubernetesPodCrashLooping|KubernetesPodNotHealthy|JvmHeapUsageHigh"'
       equal: ["k8s_cluster_name"]
 
-    # 3. MySQL Down inhibits dependent MySQL threshold alerts
+    # 3. MySQLDown inhibits dependent MySQL alerts AND downstream Pod/Deployment cascade alerts (E2E-02)
     - source_matchers:
-        - 'alertname = "MysqlDown"'
+        - 'alertname = "MySQLDown"'
+        - 'severity = "critical"'
       target_matchers:
-        - 'alertname =~ "MysqlTooManyConnections|MysqlHighThreadsRunning|MysqlSlowQueries|MysqlHighLockWaits|MysqlInnodbBufferPoolFull"'
+        - 'alertname =~ "Mysql.*|KubernetesPodCrashLooping|KubernetesPodNotHealthy|KubernetesDeploymentReplicasMismatch"'
       equal: ["k8s_cluster_name"]
 
-    # 4. OTel Collector Down inhibits queue/dropped/refused alerts for same instance
+    # 4. OTelCollectorDown inhibits dropped-spans alerts for same cluster
     - source_matchers:
-        - 'alertname = "OpentelemetryCollectorDown"'
+        - 'alertname = "OTelCollectorDown"'
+        - 'severity = "critical"'
       target_matchers:
-        - 'alertname =~ "OtelCollectorQueueIsFillingUp|OtelCollectorDataDropped|OtelCollectorReceiverRefusedData"'
-      equal: ["k8s_cluster_name", "instance"]
+        - 'alertname = "HubGatewayDroppedSpansHigh"'
+      equal: ["k8s_cluster_name"]
 
   receivers:
     - name: "null"
+    - name: "loki-history"
+      webhook_configs:
+        - url: "http://alertmanager-loki-bridge.monitoring.svc.cluster.local:8080/webhook"
+          send_resolved: true
     - name: "robusta-webhook"
       webhook_configs:
         # Service port is 80 (targetPort 5000); omit :5000 on Service URL
@@ -111,7 +125,7 @@ configmapReload:
       cpu: 10m
       memory: 32Mi
     limits:
-      cpu: 50m
+      cpu: 100m
       memory: 64Mi
 
 serviceMonitor:

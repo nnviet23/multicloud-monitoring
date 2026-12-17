@@ -1,0 +1,123 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-loki-bridge-script
+  namespace: monitoring
+data:
+  bridge.py: |
+    #!/usr/bin/env python3
+    """Minimal stdlib Alertmanager Webhook -> Loki /loki/api/v1/push micro-bridge.
+
+    Handles batched Alertmanager alerts (both firing and resolved), assigns
+    strictly low-cardinality stream labels, uses str(time.time_ns()) as stream
+    timestamp, and preserves startsAt/endsAt/annotations/labels in JSON body.
+    """
+    from __future__ import annotations
+
+    import json
+    import os
+    import time
+    import urllib.error
+    import urllib.request
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    LOKI_PUSH_URL = os.environ.get(
+        "LOKI_PUSH_URL", "http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push"
+    )
+    PORT = int(os.environ.get("PORT", "8080"))
+
+
+    def build_loki_payload(webhook_body: dict, now_ns_fn=time.time_ns) -> dict:
+        """Transform Alertmanager webhook JSON into Loki push streams payload."""
+        alerts = webhook_body.get("alerts") or []
+        grouped: dict[tuple[str, str], list[list[str]]] = {}
+        base_ns = int(now_ns_fn())
+
+        for idx, alert in enumerate(alerts):
+            labels = alert.get("labels") or {}
+            annotations = alert.get("annotations") or {}
+            severity = str(labels.get("severity", "unknown")).lower()
+            status = str(alert.get("status", webhook_body.get("status", "unknown"))).lower()
+            key = (severity, status)
+
+            record = {
+                "alertname": labels.get("alertname", "unknown"),
+                "status": status,
+                "severity": severity,
+                "cluster": labels.get("k8s_cluster_name", "unknown"),
+                "service": labels.get("service_name", labels.get("namespace", "unknown")),
+                "startsAt": alert.get("startsAt", ""),
+                "endsAt": alert.get("endsAt", ""),
+                "annotations": annotations,
+                "labels": labels,
+                "fingerprint": alert.get("fingerprint", ""),
+            }
+            ts_ns = str(base_ns + idx)
+            grouped.setdefault(key, []).append([ts_ns, json.dumps(record, ensure_ascii=False)])
+
+        streams = [
+            {
+                "stream": {
+                    "job": "alertmanager-history",
+                    "severity": severity,
+                    "status": status,
+                },
+                "values": values,
+            }
+            for (severity, status), values in grouped.items()
+        ]
+        return {"streams": streams}
+
+
+    def push_to_loki(payload: dict, url: str = LOKI_PUSH_URL, timeout: float = 5.0) -> int:
+        if not payload.get("streams"):
+            return 204
+        data = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=data,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return int(resp.status)
+
+
+    class BridgeHandler(BaseHTTPRequestHandler):
+        def log_message(self, fmt: str, *args) -> None:
+            print(f"[loki-bridge] {self.address_string()} - {fmt % args}", flush=True)
+
+        def do_GET(self) -> None:  # noqa: N802
+            if self.path == "/healthz":
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"ok\n")
+                return
+            self.send_response(404)
+            self.end_headers()
+
+        def do_POST(self) -> None:  # noqa: N802
+            if self.path not in ("/webhook", "/"):
+                self.send_response(404)
+                self.end_headers()
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length)
+                body = json.loads(raw.decode("utf-8"))
+                payload = build_loki_payload(body)
+                status = push_to_loki(payload)
+                self.send_response(200 if status < 300 else 502)
+                self.end_headers()
+                self.wfile.write(b"forwarded\n")
+            except (ValueError, urllib.error.URLError, OSError) as exc:
+                self.log_message("forward error: %s", exc)
+                self.send_response(502)
+                self.end_headers()
+                self.wfile.write(str(exc).encode("utf-8"))
+
+
+    if __name__ == "__main__":
+        server = ThreadingHTTPServer(("0.0.0.0", PORT), BridgeHandler)
+        print(f"[loki-bridge] Listening on :{PORT} -> {LOKI_PUSH_URL}", flush=True)
+        server.serve_forever()

@@ -1,0 +1,73 @@
+name: ChatOps Human-in-the-Loop Remediation
+
+on:
+  workflow_dispatch:
+    inputs:
+      cluster:
+        description: "Target spoke cluster"
+        required: true
+        type: choice
+        options:
+          - aws-k3d
+          - azure-k3d
+      deployment:
+        description: "TeaStore Deployment name in namespace teastore"
+        required: true
+        type: choice
+        options:
+          - teastore-webui
+          - teastore-auth
+          - teastore-image
+          - teastore-recommender
+          - teastore-registry
+          - teastore-persistence
+      action:
+        description: "Approved remediation action"
+        required: true
+        type: choice
+        options:
+          - rollout-restart
+          - dry-run-status
+      telegram_user_id:
+        description: "Approver Telegram numeric User ID (checked against TELEGRAM_ALLOWED_USER_IDS)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  remediate:
+    name: Execute Approved Remediation (Least-Privilege RBAC)
+    runs-on: [self-hosted, linux]
+    environment: staging-remediation
+    steps:
+      - name: Verify Telegram Approver Allowlist
+        env:
+          ALLOWED_IDS: ${{ secrets.TELEGRAM_ALLOWED_USER_IDS }}
+          REQUESTED_ID: ${{ inputs.telegram_user_id }}
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          allowed = {x.strip() for x in os.environ.get("ALLOWED_IDS", "").split(",") if x.strip() and x.strip() != "0"}
+          req = os.environ.get("REQUESTED_ID", "").strip()
+          if not allowed or req not in allowed:
+              print(f"[DENIED] telegram_user_id '{req}' is not in TELEGRAM_ALLOWED_USER_IDS allowlist.", file=sys.stderr)
+              sys.exit(1)
+          print(f"[OK] Approver telegram_user_id '{req}' verified.")
+          PY
+
+      - name: Run Scoped Remediation Action (namespace teastore only)
+        env:
+          KUBECONFIG: ${{ vars.REMEDIATION_KUBECONFIG_PATH }}
+          TARGET_CTX: k3d-${{ inputs.cluster }}
+          TARGET_DEP: ${{ inputs.deployment }}
+          ACTION: ${{ inputs.action }}
+        run: |
+          set -euo pipefail
+          if [ "${ACTION}" = "rollout-restart" ]; then
+            kubectl --context "${TARGET_CTX}" -n teastore rollout restart "deployment/${TARGET_DEP}"
+            kubectl --context "${TARGET_CTX}" -n teastore rollout status "deployment/${TARGET_DEP}" --timeout=180s
+          else
+            kubectl --context "${TARGET_CTX}" -n teastore get "deployment/${TARGET_DEP}" -o wide
+          fi
