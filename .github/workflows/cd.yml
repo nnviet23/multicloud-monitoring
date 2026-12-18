@@ -1,6 +1,7 @@
 name: CD — Staging Deploy, Production Approval & Dry-Run Promote (3 Stages)
 
 on:
+  # zizmor: ignore[dangerous-triggers] Guarded by conclusion=='success', event=='push', head_branch=='main', and head_repository==github.repository
   workflow_run:
     workflows: ["CI — Fail-Fast Validation, Security & Immutable Bundle (7 Stages)"]
     types: [completed]
@@ -43,11 +44,15 @@ jobs:
     steps:
       - name: Resolve target commit SHA
         id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_COMMIT_SHA: ${{ inputs.commit_sha }}
+          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "sha=${{ inputs.commit_sha }}" >> "$GITHUB_OUTPUT"
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            echo "sha=${INPUT_COMMIT_SHA}" >> "$GITHUB_OUTPUT"
           else
-            echo "sha=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT"
+            echo "sha=${WORKFLOW_RUN_SHA}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Checkout exact immutable commit
@@ -65,18 +70,23 @@ jobs:
           path: .out/cd-bundle
 
       - name: Verify bundle checksum & extract
+        env:
+          TARGET_SHA: ${{ steps.resolve.outputs.sha }}
         run: |
           cd .out/cd-bundle
-          sha256sum -c "platform-bundle-${{ steps.resolve.outputs.sha }}.tar.gz.sha256"
+          sha256sum -c "platform-bundle-${TARGET_SHA}.tar.gz.sha256"
           mkdir -p extracted
-          tar -xzf "platform-bundle-${{ steps.resolve.outputs.sha }}.tar.gz" -C extracted
+          tar -xzf "platform-bundle-${TARGET_SHA}.tar.gz" -C extracted
 
       - name: Publish SARIF findings to Loki (90d) & Hub OTel :4318 (mTLS)
+        env:
+          TARGET_SHA: ${{ steps.resolve.outputs.sha }}
+          RUN_ID: ${{ github.run_id }}
         run: |
           python3 infra/scripts/publish_security_reports.py \
             --reports-dir .out/cd-bundle/extracted/reports \
-            --commit-sha "${{ steps.resolve.outputs.sha }}" \
-            --run-id "${{ github.run_id }}" \
+            --commit-sha "${TARGET_SHA}" \
+            --run-id "${RUN_ID}" \
             --branch main
 
       - name: Deploy to 3 Staging k3d clusters (Python CD + SOPS RAM + --server-side)
@@ -100,8 +110,10 @@ jobs:
       contents: read
     steps:
       - name: Record Production Approval Audit Trail
+        env:
+          TARGET_SHA: ${{ needs.deploy-staging.outputs.target_sha }}
         run: |
-          echo "Approved immutable artifact commit SHA: ${{ needs.deploy-staging.outputs.target_sha }}"
+          echo "Approved immutable artifact commit SHA: ${TARGET_SHA}"
           echo "Review Grafana Row 3 Governance & E2E results before approving."
 
   # Stage 10: Deploy Production (Promote SAME artifact <commit-sha> — dry-run kubectl diff only)
@@ -124,14 +136,15 @@ jobs:
       - name: Verify SHA-256 checksum & run kubectl diff dry-run (never targets k3d Staging)
         env:
           PROD_KUBECONFIG: ${{ vars.PROD_KUBECONFIG_PATH }}
+          TARGET_SHA: ${{ needs.deploy-staging.outputs.target_sha }}
         run: |
           set -euo pipefail
           cd .out/prod-bundle
-          sha256sum -c "platform-bundle-${{ needs.deploy-staging.outputs.target_sha }}.tar.gz.sha256"
+          sha256sum -c "platform-bundle-${TARGET_SHA}.tar.gz.sha256"
           mkdir -p extracted
-          tar -xzf "platform-bundle-${{ needs.deploy-staging.outputs.target_sha }}.tar.gz" -C extracted
+          tar -xzf "platform-bundle-${TARGET_SHA}.tar.gz" -C extracted
           if [ -z "${PROD_KUBECONFIG:-}" ] || [ ! -f "${PROD_KUBECONFIG}" ]; then
-            echo "[INFO] Production AWS EKS / Azure AKS kubeconfig not provisioned yet; dry-run template verified for SHA ${{ needs.deploy-staging.outputs.target_sha }}."
+            echo "[INFO] Production AWS EKS / Azure AKS kubeconfig not provisioned yet; dry-run template verified for SHA ${TARGET_SHA}."
             ls -la extracted/kustomize extracted/helm
             # TODO(prod): switch to exit 1 and reject k3d-* contexts once real EKS/AKS exists
             exit 0
