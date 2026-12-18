@@ -188,6 +188,7 @@ def deploy_platform(
     env_file: Path | None = None,
     repo_root: Path = REPO_ROOT,
     versions_path: Path = VERSIONS_FILE,
+    charts_dir: Path | None = None,
     run_cmd: Callable[..., subprocess.CompletedProcess[str]] = default_run_cmd,
     apply_secrets_fn: Callable[..., None] | None = None,
     sync_certs_fn: Callable[..., None] | None = None,
@@ -196,7 +197,7 @@ def deploy_platform(
     """Execute ordered declarative push-based deployment across Hub, AWS, and Azure k3d clusters."""
     versions = load_versions(versions_path)
     helm_charts: dict[str, dict] = versions["helm_charts"]
-    charts_dir = repo_root / ".cache" / "charts"
+    resolved_charts_dir = charts_dir or (repo_root / ".cache" / "charts")
     resolved_env = env_file or (repo_root / ".env.enc")
 
     console.print("=" * 70)
@@ -209,9 +210,9 @@ def deploy_platform(
         _exec_or_fail(run_cmd, ["kubectl", "--context", ctx, "get", "nodes"], f"Cluster reachability check ({ctx})")
 
     missing_charts = [
-        str(charts_dir / cfg["tgz"])
+        str(resolved_charts_dir / cfg["tgz"])
         for cfg in helm_charts.values()
-        if not (charts_dir / cfg["tgz"]).is_file()
+        if not (resolved_charts_dir / cfg["tgz"]).is_file()
     ]
     if missing_charts:
         raise FileNotFoundError(
@@ -225,7 +226,7 @@ def deploy_platform(
         hub_ctx,
         "cert-manager",
         helm_charts["cert-manager"],
-        charts_dir,
+        resolved_charts_dir,
         repo_root,
         create_namespace=True,
         wait=True,
@@ -300,7 +301,7 @@ def deploy_platform(
             hub_ctx,
             release_name,
             helm_charts[release_name],
-            charts_dir,
+            resolved_charts_dir,
             repo_root,
             wait=should_wait,
         )

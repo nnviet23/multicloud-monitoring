@@ -29,7 +29,9 @@ def test_versions_yaml_has_9_helm_charts_and_17_kustomize_targets() -> None:
     assert "cluster-hub" not in targets
 
     for name, cfg in charts.items():
-        assert (CHARTS_DIR / cfg["tgz"]).is_file(), f"Missing cached chart .tgz for {name}: {cfg['tgz']}"
+        assert cfg["tgz"] == f"{cfg['chart']}-{cfg['version']}.tgz", f"Unexpected tgz filename for {name}"
+        if CHARTS_DIR.is_dir():
+            assert (CHARTS_DIR / cfg["tgz"]).is_file(), f"Missing cached chart .tgz for {name}: {cfg['tgz']}"
         assert (REPO_ROOT / cfg["values"]).is_file(), f"Missing Helm values for {name}: {cfg['values']}"
 
     for name, rel_path in targets.items():

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import subprocess
+from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
 from infra import cli
-from infra.deploy import deploy_platform
+from infra.deploy import deploy_platform, load_versions
 
 runner = CliRunner()
 
@@ -74,7 +75,10 @@ def test_apply_secrets_decrypts_in_ram_and_uses_server_side_apply(monkeypatch: p
         assert stdin_data and "kind: Secret" in stdin_data
 
 
-def test_deploy_platform_enforces_strict_initialization_order() -> None:
+def test_deploy_platform_enforces_strict_initialization_order(tmp_path: Path) -> None:
+    for cfg in load_versions()["helm_charts"].values():
+        (tmp_path / cfg["tgz"]).write_bytes(b"")
+
     calls: list[list[str]] = []
     synced: list[bool] = []
     applied_secrets: list[bool] = []
@@ -84,6 +88,7 @@ def test_deploy_platform_enforces_strict_initialization_order() -> None:
         return _ok()
 
     deploy_platform(
+        charts_dir=tmp_path,
         run_cmd=fake_run,
         sync_certs_fn=lambda **_kw: synced.append(True),
         apply_secrets_fn=lambda **_kw: applied_secrets.append(True),
