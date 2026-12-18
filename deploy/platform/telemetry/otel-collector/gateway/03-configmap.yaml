@@ -57,7 +57,7 @@ data:
 
       redaction:
         allow_all_keys: true
-        blocked_keys:
+        blocked_key_patterns:
           - "(?i).*(authorization|cookie|set-cookie|password|passwd|secret|token|api[_-]?key).*"
         blocked_values:
           - "(?i)Bearer\\s+[A-Za-z0-9._~+/=-]+"
@@ -190,8 +190,6 @@ data:
     exporters:
       prometheus:
         endpoint: 0.0.0.0:8889
-        resource_to_telemetry_conversion:
-          enabled: true
       otlphttp/prometheus:
         endpoint: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090/api/v1/otlp
         tls:

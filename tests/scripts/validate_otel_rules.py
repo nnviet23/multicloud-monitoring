@@ -228,8 +228,8 @@ def main():
         sys.exit(1)
     else:
         print("✅ ALL ARCHITECTURAL RULES PASSED (ADR-0007):")
-        print("  - Spoke Edge: Pre-filtering active, 20% trace sampling configured, memory_limiter leading.")
-        print("  - Hub Gateway: traces/servicegraph processes 100% traces before tail_sampling.")
+        print("  - Spoke Edge: Pre-filtering active, 100% spans -> spanmetrics (no trace sampling on Edge), memory_limiter leading.")
+        print("  - Hub Gateway: traces/servicegraph processes 100% traces before tail_sampling (ERROR, >=500ms, 20% probabilistic).")
         print("  - Pipeline Hygiene: memory_limiter placed first in all pipelines.")
         print("\n💡 Direct OTelBin Visual Inspection:")
         print("  Open https://www.otelbin.io/ in your browser and paste:")

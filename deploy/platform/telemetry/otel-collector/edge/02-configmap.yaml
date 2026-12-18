@@ -111,7 +111,7 @@ data:
 
       redaction:
         allow_all_keys: true
-        blocked_keys:
+        blocked_key_patterns:
           - "(?i).*(authorization|cookie|set-cookie|password|passwd|secret|token|api[_-]?key).*"
         blocked_values:
           - "(?i)Bearer\\s+[A-Za-z0-9._~+/=-]+"

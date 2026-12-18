@@ -22,7 +22,6 @@ import subprocess
 import tempfile
 import time
 import urllib.parse
-import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -252,14 +251,22 @@ def post_otlp_mtls(
 def post_loki(loki_url: str, payload: dict[str, Any], timeout: float = 10.0) -> int:
     if not payload.get("streams"):
         return 204
-    req = urllib.request.Request(
-        f"{loki_url.rstrip('/')}/loki/api/v1/push",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    parsed = urllib.parse.urlparse(loki_url.rstrip("/"))
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError(f"Unsupported or invalid Loki URL scheme/host: {loki_url!r}")
+    base_path = parsed.path.rstrip("/")
+    path = f"{base_path}/loki/api/v1/push"
+    body = json.dumps(payload).encode("utf-8")
+    conn_cls = http.client.HTTPSConnection if parsed.scheme == "https" else http.client.HTTPConnection
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    conn = conn_cls(parsed.hostname, port, timeout=timeout)
+    try:
+        conn.request("POST", path, body=body, headers={"Content-Type": "application/json"})
+        resp = conn.getresponse()
+        resp.read()
         return int(resp.status)
+    finally:
+        conn.close()
 
 
 def main() -> int:

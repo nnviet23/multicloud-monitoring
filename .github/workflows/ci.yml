@@ -181,22 +181,46 @@ jobs:
 
       - name: Dry-run otelcol-contrib validate on Edge & Hub configs
         run: |
-          mkdir -p .out/otel
+          mkdir -p .out/otel/certs
+          chmod 755 .out/otel .out/otel/certs
+          openssl req -x509 -newkey rsa:2048 -nodes \
+            -keyout .out/otel/certs/tls.key -out .out/otel/certs/tls.crt \
+            -days 1 -subj "/CN=localhost" >/dev/null 2>&1
+          cp .out/otel/certs/tls.crt .out/otel/certs/ca.crt
+          printf 'dummy-token' > .out/otel/certs/token
+          chmod 644 .out/otel/certs/tls.key .out/otel/certs/tls.crt .out/otel/certs/ca.crt .out/otel/certs/token
           python - <<'PY'
-          import yaml
+          import os, yaml
           from pathlib import Path
           for name, src in [
               ("edge.yaml", "deploy/platform/telemetry/otel-collector/edge/02-configmap.yaml"),
               ("hub.yaml", "deploy/platform/telemetry/otel-collector/gateway/03-configmap.yaml"),
           ]:
               cm = yaml.safe_load(open(src))
-              Path(f".out/otel/{name}").write_text(cm["data"]["config.yaml"], encoding="utf-8")
+              out = Path(f".out/otel/{name}")
+              out.write_text(cm["data"]["config.yaml"], encoding="utf-8")
+              os.chmod(out, 0o644)
+          mysql_cm = yaml.safe_load(open("deploy/clusters/azure/patches/01-configmap-mysql-receiver.yaml"))
+          mysql_out = Path(".out/otel/mysql.yaml")
+          mysql_out.write_text(mysql_cm["data"]["mysql.yaml"], encoding="utf-8")
+          os.chmod(mysql_out, 0o644)
           PY
           docker run --rm -e CLUSTER_NAME=aws-k3d -e CLOUD_PROVIDER=aws -e CLOUD_REGION=us-east-1 -e K8S_NODE_NAME=node-0 \
             -v "${{ github.workspace }}/.out/otel:/otel:ro" \
-            otel/opentelemetry-collector-contrib:0.166.0 validate --config=/otel/edge.yaml || true
-          docker run --rm -v "${{ github.workspace }}/.out/otel:/otel:ro" \
-            otel/opentelemetry-collector-contrib:0.166.0 validate --config=/otel/hub.yaml || true
+            -v "${{ github.workspace }}/.out/otel/certs/ca.crt:/var/run/secrets/kubernetes.io/serviceaccount/ca.crt:ro" \
+            -v "${{ github.workspace }}/.out/otel/certs/token:/var/run/secrets/kubernetes.io/serviceaccount/token:ro" \
+            -v "${{ github.workspace }}/.out/otel/certs:/etc/otelcol/certs:ro" \
+            otel/opentelemetry-collector-contrib:0.166.0 validate --config=/otel/edge.yaml
+          docker run --rm -e CLUSTER_NAME=azure-k3d -e CLOUD_PROVIDER=azure -e CLOUD_REGION=southeastasia -e K8S_NODE_NAME=node-0 -e MYSQL_ROOT_PASSWORD=dummy \
+            -v "${{ github.workspace }}/.out/otel:/otel:ro" \
+            -v "${{ github.workspace }}/.out/otel/certs/ca.crt:/var/run/secrets/kubernetes.io/serviceaccount/ca.crt:ro" \
+            -v "${{ github.workspace }}/.out/otel/certs/token:/var/run/secrets/kubernetes.io/serviceaccount/token:ro" \
+            -v "${{ github.workspace }}/.out/otel/certs:/etc/otelcol/certs:ro" \
+            otel/opentelemetry-collector-contrib:0.166.0 validate --config=/otel/edge.yaml --config=/otel/mysql.yaml
+          docker run --rm \
+            -v "${{ github.workspace }}/.out/otel:/otel:ro" \
+            -v "${{ github.workspace }}/.out/otel/certs:/etc/otelcol/certs:ro" \
+            otel/opentelemetry-collector-contrib:0.166.0 validate --config=/otel/hub.yaml
 
   # Stage 6: Security Scan (Hard Fail: Gitleaks, Bandit HIGH, Kyverno CLI, Trivy --ignore-unfixed; SARIF v2.1.0)
   security-scan:
