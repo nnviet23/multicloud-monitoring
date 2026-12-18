@@ -58,7 +58,7 @@ def test_thirteen_canonical_adrs_and_structure() -> None:
             assert sec in content, f"{adr} missing section {sec}"
     assert not (REPO_ROOT / "docs/specs").exists()
     assert "Traceability Matrix" in (ADR_DIR / "README.md").read_text(encoding="utf-8")
-    assert "ADR-0012" in (REPO_ROOT / "renovate.json").read_text(encoding="utf-8")
+    assert "ADR-0012" in (REPO_ROOT / ".github" / "renovate.json").read_text(encoding="utf-8")
 
 
 def test_runbooks_index_structure_and_links() -> None:

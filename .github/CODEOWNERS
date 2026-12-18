@@ -1,0 +1,7 @@
+# Default repository owner (replace placeholder with your GitHub username)
+* @<your-github-username>
+
+# Security, CI/CD & Policy-as-Code paths
+/.github/ @<your-github-username>
+/deploy/policies/ @<your-github-username>
+/infra/versions.yaml @<your-github-username>

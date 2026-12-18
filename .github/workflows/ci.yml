@@ -7,18 +7,19 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Stage 2: Lint + Format (cheapest/fastest gates first)
   lint-and-schema:
     name: "2. Lint, Schema & Rule Checks"
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,6 +60,8 @@ jobs:
     name: "3. Build (Render 9 Helm + 17 Kustomize)"
     runs-on: ubuntu-24.04
     needs: [lint-and-schema]
+    permissions:
+      contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -130,6 +133,8 @@ jobs:
     name: "4. Unit Tests"
     runs-on: ubuntu-24.04
     needs: [lint-and-schema]
+    permissions:
+      contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -155,6 +160,8 @@ jobs:
     name: "5. Quick Integration (OTel Validate)"
     runs-on: ubuntu-24.04
     needs: [build-render]
+    permissions:
+      contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -196,6 +203,8 @@ jobs:
     name: "6. Security Scan (SARIF v2.1.0)"
     runs-on: ubuntu-24.04
     needs: [build-render, unit-tests, quick-integration]
+    permissions:
+      contents: read
     steps:
       - name: Checkout code (full history for Gitleaks deep scan)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -280,6 +289,8 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [build-render, unit-tests, quick-integration, security-scan]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

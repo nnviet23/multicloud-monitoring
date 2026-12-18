@@ -33,14 +33,15 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   remediate:
     name: Execute Approved Remediation (Least-Privilege RBAC)
     runs-on: [self-hosted, linux]
     environment: staging-remediation
+    permissions:
+      contents: read
     steps:
       - name: Verify Telegram Approver Allowlist
         env:

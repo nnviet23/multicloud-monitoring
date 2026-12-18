@@ -16,9 +16,7 @@ on:
         default: false
         type: boolean
 
-permissions:
-  contents: read
-  actions: read
+permissions: {}
 
 concurrency:
   group: cd-multicloud-platform
@@ -29,6 +27,9 @@ jobs:
   deploy-staging:
     name: "8. Deploy Staging (Self-Hosted Runner) + E2E"
     runs-on: [self-hosted, linux]
+    permissions:
+      contents: read
+      actions: read
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (
@@ -95,6 +96,8 @@ jobs:
     name: "9. Approve Production (Audit Trail)"
     runs-on: ubuntu-24.04
     needs: [deploy-staging]
+    permissions:
+      contents: read
     steps:
       - name: Record Production Approval Audit Trail
         run: |
@@ -108,6 +111,9 @@ jobs:
     needs: [deploy-staging, approve-production]
     if: github.event_name == 'workflow_dispatch' && inputs.run_production_dry_run == true
     environment: production
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Download SAME immutable bundle (<commit-sha>)
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -127,6 +133,7 @@ jobs:
           if [ -z "${PROD_KUBECONFIG:-}" ] || [ ! -f "${PROD_KUBECONFIG}" ]; then
             echo "[INFO] Production AWS EKS / Azure AKS kubeconfig not provisioned yet; dry-run template verified for SHA ${{ needs.deploy-staging.outputs.target_sha }}."
             ls -la extracted/kustomize extracted/helm
+            # TODO(prod): switch to exit 1 and reject k3d-* contexts once real EKS/AKS exists
             exit 0
           fi
           KUBECONFIG="${PROD_KUBECONFIG}" kubectl diff --server-side -f extracted/kustomize/ || true
