@@ -73,6 +73,12 @@ down: ## Destroy all 3 k3d clusters and mc-monitoring-net
 	@docker network rm mc-monitoring-net >/dev/null 2>&1 || true
 	@docker volume prune -f --filter label=app=k3d >/dev/null 2>&1 || true
 
+.PHONY: .env.enc
+.env.enc: ## Encrypt .env -> .env.enc via SOPS + age (atomic, uses .sops.yaml)
+	@test -f .env || { echo "[ERROR] .env not found. Copy .env.example to .env first."; exit 1; }
+	@sops --encrypt --filename-override .env.enc --input-type dotenv --output-type dotenv .env > .env.enc.tmp && mv .env.enc.tmp .env.enc
+	@echo "[OK] Encrypted .env -> .env.enc via SOPS + age."
+
 # ------------------------------------------------------------------------------
 # Internal Helper Targets (prefixed with _ — not part of public surface)
 # ------------------------------------------------------------------------------
