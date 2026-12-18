@@ -161,7 +161,7 @@ _validate-unit:
 _validate-security:
 	@echo "--> Running security scanners and exporting SARIF v2.1.0 to $(REPORTS)/..."
 	@mkdir -p $(REPORTS)
-	docker run --rm -v "$(CURDIR):/work" -w /work $(GITLEAKS_IMAGE) detect --source /work --report-format sarif --report-path /work/$(REPORTS)/gitleaks.sarif --redact
+	docker run --rm -v "$(CURDIR):/work" -w /work $(GITLEAKS_IMAGE) detect --source /work --gitleaks-ignore-path /work/.gitleaksignore --report-format sarif --report-path /work/$(REPORTS)/gitleaks.sarif --redact
 	@if $(PYTHON) -m bandit --version >/dev/null 2>&1; then \
 		$(PYTHON) -m bandit -r infra/ -ll -f sarif -o $(REPORTS)/bandit.sarif; \
 	fi
