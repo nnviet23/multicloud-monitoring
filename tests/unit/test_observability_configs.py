@@ -152,3 +152,21 @@ def test_teastore_jvm_mysql_and_policy_exceptions() -> None:
     ex_tomcat = yaml.safe_load((REPO_ROOT / "deploy/policies/kyverno/07-policy-exception-teastore-tomcat.yaml").read_text(encoding="utf-8"))
     assert "@sha256:" in ex_tomcat["spec"]["matchConditions"][0]["expression"]
     assert "object.metadata.labels['app']" in ex_tomcat["spec"]["matchConditions"][0]["expression"]
+
+
+def test_minio_init_job_enables_raw_versioning_and_tempo_ilm_only() -> None:
+    job = yaml.safe_load((REPO_ROOT / "deploy/platform/storage/minio/07-job-init-buckets.yaml").read_text(encoding="utf-8"))
+    pod_spec = job["spec"]["template"]["spec"]
+    init_names = [c["name"] for c in pod_spec["initContainers"]]
+    assert init_names == ["create-buckets", "raw-versioning", "raw-ilm"]
+    assert pod_spec["containers"][0]["name"] == "tempo-ilm"
+
+    all_c = [*pod_spec["initContainers"], *pod_spec["containers"]]
+    for c in all_c:
+        assert c["image"].startswith("cgr.dev/chainguard/minio-client@sha256:")
+        assert any(e["name"] == "MC_HOST_local" for e in c["env"])
+
+    raw_ver_args = " ".join(pod_spec["initContainers"][1]["args"])
+    assert "version enable local/raw" in raw_ver_args
+    assert "thanos" not in raw_ver_args and "loki" not in raw_ver_args and "tempo" not in raw_ver_args
+    assert "local/tempo" in " ".join(pod_spec["containers"][0]["args"])

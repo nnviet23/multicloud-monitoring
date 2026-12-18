@@ -69,12 +69,21 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: .out/cd-bundle
 
-      - name: Verify bundle checksum & extract
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Verify bundle SHA-256 + Cosign keyless signature & extract
         env:
           TARGET_SHA: ${{ steps.resolve.outputs.sha }}
+          GITHUB_REPO: ${{ github.repository }}
         run: |
           cd .out/cd-bundle
           sha256sum -c "platform-bundle-${TARGET_SHA}.tar.gz.sha256"
+          cosign verify-blob \
+            --bundle "platform-bundle-${TARGET_SHA}.tar.gz.bundle" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --certificate-identity-regexp "^https://github\\.com/${GITHUB_REPO}/\\.github/workflows/ci\\.yml@refs/heads/main$" \
+            "platform-bundle-${TARGET_SHA}.tar.gz"
           mkdir -p extracted
           tar -xzf "platform-bundle-${TARGET_SHA}.tar.gz" -C extracted
 
@@ -97,6 +106,12 @@ jobs:
             --aws-context k3d-aws-k3d \
             --azure-context k3d-azure-k3d \
             --env-file .env.enc
+
+      - name: Post-Deploy Metric Verification & Guardrailed Auto-Rollback
+        run: |
+          python3 infra/scripts/verify_deploy_metrics.py \
+            --thanos-url "${THANOS_URL:-http://localhost:9090}" \
+            --auto-rollback
 
       - name: Run Post-Staging E2E, Negative NetworkPolicy & Runtime SemConv Smoke Checks
         run: |
