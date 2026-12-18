@@ -132,7 +132,7 @@ images:
   teastore_webui: "descartesresearch/teastore-webui:1.4.1@sha256:a0e4a2e64810319ee4b3531a653acb573dac40824fe98065f11d92ad5bea32a8"
   teastore_registry: "descartesresearch/teastore-registry:1.4.1@sha256:14c96516f74e1245e3200d54f94eb385a6e5420882edc5f224bc3fc95c8582c3"
   teastore_auth: "descartesresearch/teastore-auth:1.4.1@sha256:ac0714096a0e30ade3451f64ddbeca736994b1e0325e884e934ac2338320b006"
-  teastore_image: "descartesresearch/teastore-image:1.4.1@sha256:49ebe25cf9404b4a1970459e8eb31865cb7d22cd3060fa49af0b05de44562f"
+  teastore_image: "descartesresearch/teastore-image:1.4.1@sha256:49ebe25cf9404b4a1970459e8eb931865cb7d22cd73060fa49af0b05de44562f"
   teastore_recommender: "descartesresearch/teastore-recommender:1.4.1@sha256:d428d51d5429639fcb49662a6b24ded3a7916e6a25ce09d7500b98eff43e65b8"
   teastore_persistence: "descartesresearch/teastore-persistence:1.4.1@sha256:dbf74dc44679755d72167305e54785e1982af3ee924142b6320c21f9e4d4982c"
   teastore_db: "descartesresearch/teastore-db:1.4.1@sha256:5272db9431be077e7bef27d224bc29c07cf839dc0051b0aab4975b7233b13878"

@@ -10,7 +10,7 @@ images:
   - name: descartesresearch/teastore-image
     newName: descartesresearch/teastore-image
     newTag: "1.4.1"
-    digest: sha256:49ebe25cf9404b4a1970459e8eb31865cb7d22cd3060fa49af0b05de44562f
+    digest: sha256:49ebe25cf9404b4a1970459e8eb931865cb7d22cd73060fa49af0b05de44562f
   - name: descartesresearch/teastore-recommender
     newName: descartesresearch/teastore-recommender
     newTag: "1.4.1"

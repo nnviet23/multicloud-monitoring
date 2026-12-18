@@ -333,7 +333,7 @@ def apply_secrets_cmd(
 ) -> None:
     """Decrypt .env.enc strictly in RAM via SOPS and pipe Secrets with kubectl apply --server-side."""
     console.print(f"[bold cyan]>>> Decrypting {env_file} in memory via SOPS...[/bold cyan]")
-    sops_res = run_cmd(["sops", "-d", str(env_file)])
+    sops_res = run_cmd(["sops", "-d", "--input-type", "dotenv", "--output-type", "dotenv", str(env_file)])
     if sops_res.returncode != 0:
         console.print(f"[red][ERROR] Failed to decrypt {env_file}: {sops_res.stderr.strip()}[/red]")
         raise typer.Exit(code=1)
