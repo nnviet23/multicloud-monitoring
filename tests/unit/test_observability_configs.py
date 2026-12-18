@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+
 import yaml
 
-from infra.scripts.generate_command_center_dashboard import build_dashboard, validate_dashboard
+from infra.scripts.generate_command_center_dashboard import (
+    build_dashboard,
+    validate_dashboard,
+)
 from tests.scripts.validate_otel_rules import (
     HUB_CONFIG_PATH,
     SPOKE_CONFIG_PATH,

@@ -9,15 +9,14 @@ and DNS synchronization.
 from __future__ import annotations
 
 import base64
-from datetime import datetime, timezone
 import json
 import os
 import shutil
 import subprocess
-import sys
 import time
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 import yaml
@@ -115,7 +114,7 @@ def up_cmd(
             parsed = json.loads(clusters_raw.stdout)
             if isinstance(parsed, list):
                 existing_clusters = [c.get("name", "") for c in parsed]
-        except Exception as e:
+        except (json.JSONDecodeError, ValueError, TypeError) as e:
             console.print(f"[red][ERROR] Failed to parse k3d cluster list JSON: {e}[/red]")
             raise typer.Exit(code=1)
 
@@ -154,7 +153,7 @@ def up_cmd(
             raise typer.Exit(code=1)
 
     # Wait for nodes condition=Ready
-    for cluster_name in CLUSTER_CONFIGS.keys():
+    for cluster_name in CLUSTER_CONFIGS:
         ctx = f"k3d-{cluster_name}"
         console.print(f"[bold cyan]>>> Waiting for {cluster_name} nodes to report Ready...[/bold cyan]")
         wait_res = run_cmd(
@@ -183,7 +182,7 @@ def down_cmd(
                 parsed = json.loads(clusters_raw.stdout)
                 if isinstance(parsed, list):
                     active_clusters = {c.get("name", "") for c in parsed if c.get("name")}
-            except Exception:
+            except (json.JSONDecodeError, ValueError, TypeError):
                 active_clusters = set()
 
         for cluster_name, ctx in [("hub-k3d", "k3d-hub-k3d"), ("aws-k3d", "k3d-aws-k3d"), ("azure-k3d", "k3d-azure-k3d")]:
@@ -197,7 +196,7 @@ def down_cmd(
             ])
 
     console.print("[bold yellow]>>> Tearing down k3d clusters...[/bold yellow]")
-    for cluster_name in CLUSTER_CONFIGS.keys():
+    for cluster_name in CLUSTER_CONFIGS:
         del_res = run_cmd(["k3d", "cluster", "delete", cluster_name])
         if del_res.returncode == 0:
             console.print(f"[green][OK] Deleted cluster {cluster_name}[/green]")
@@ -328,7 +327,7 @@ def _parse_dotenv_lines(raw_text: str) -> dict[str, str]:
 def apply_secrets_cmd(
     env_file: Annotated[Path, typer.Option("--env-file", help="Path to SOPS-encrypted .env.enc file")] = Path(".env.enc"),
     target_cluster: Annotated[
-        Optional[str],
+        str | None,
         typer.Option("--cluster", help="Optional single cluster to apply (hub or azure); default applies both"),
     ] = None,
 ) -> None:
@@ -403,7 +402,7 @@ def deploy_cmd(
             sync_certs_fn=sync_certs_cmd,
             skip_secrets=skip_secrets,
         )
-    except Exception as exc:
+    except (RuntimeError, OSError, ValueError, FileNotFoundError) as exc:
         console.print(f"[red][ERROR] Deployment failed: {exc}[/red]")
         raise typer.Exit(code=1)
 
@@ -466,7 +465,7 @@ def sync_certs_cmd(
 
         try:
             src_secret = json.loads(sec_res.stdout)
-        except Exception as exc:
+        except (json.JSONDecodeError, ValueError, TypeError) as exc:
             console.print(f"[red][ERROR] Failed to parse Secret/{secret_name} JSON: {exc}[/red]")
             raise typer.Exit(code=1)
 
@@ -616,7 +615,7 @@ def sync_hosts_cmd(
 
 @app.command("pull-images")
 def pull_images_cmd(
-    target_cluster: Annotated[Optional[str], typer.Option("--cluster", help="Target cluster name (default: all)")] = None,
+    target_cluster: Annotated[str | None, typer.Option("--cluster", help="Target cluster name (default: all)")] = None,
 ) -> None:
     """Pre-pull all version-pinned container images onto the local Docker daemon."""
     clusters_to_process = [target_cluster] if target_cluster else list(PINNED_IMAGES.keys())
@@ -640,7 +639,7 @@ def pull_images_cmd(
 
 @app.command("preload-images")
 def preload_images_cmd(
-    target_cluster: Annotated[Optional[str], typer.Option("--cluster", help="Target cluster name (default: all)")] = None,
+    target_cluster: Annotated[str | None, typer.Option("--cluster", help="Target cluster name (default: all)")] = None,
 ) -> None:
     """Preload/import container images into k3d clusters' containerd runtime."""
     clusters_to_process = [target_cluster] if target_cluster else list(PINNED_IMAGES.keys())
@@ -671,17 +670,19 @@ def _parse_x509_not_after(pem_bytes: bytes) -> datetime | None:
         cert = x509.load_pem_x509_certificate(pem_bytes)
         not_after = getattr(cert, "not_valid_after_utc", None) or cert.not_valid_after
         if not_after.tzinfo is None:
-            not_after = not_after.replace(tzinfo=timezone.utc)
+            not_after = not_after.replace(tzinfo=UTC)
         return not_after
-    except Exception:
-        pass
+    except (ImportError, ValueError, TypeError, OSError):
+        return _parse_x509_not_after_openssl(pem_bytes)
 
+
+def _parse_x509_not_after_openssl(pem_bytes: bytes) -> datetime | None:
     res = run_cmd(["openssl", "x509", "-noout", "-enddate"], stdin_data=pem_bytes.decode("utf-8", errors="ignore"))
     if res.returncode == 0 and "=" in res.stdout:
         raw = res.stdout.strip().split("=", 1)[1].strip()
         for fmt in ("%b %d %H:%M:%S %Y %Z", "%b  %d %H:%M:%S %Y %Z"):
             try:
-                return datetime.strptime(raw, fmt).replace(tzinfo=timezone.utc)
+                return datetime.strptime(raw, fmt).replace(tzinfo=UTC)
             except ValueError:
                 continue
     return None
@@ -701,10 +702,10 @@ def inspect_mtls_cert_expiry(context: str, secret_name: str, namespace: str = "m
         not_after = _parse_x509_not_after(pem_bytes)
         if not_after is None:
             return ("unparseable x509", None)
-        days_left = (not_after - datetime.now(timezone.utc)).total_seconds() / 86400.0
+        days_left = (not_after - datetime.now(UTC)).total_seconds() / 86400.0
         state = "EXPIRING SOON (<7d)" if days_left < 7.0 else "OK"
         return (f"{state} ({days_left:.1f}d, expires {not_after.strftime('%Y-%m-%d')})", days_left)
-    except Exception as exc:
+    except (json.JSONDecodeError, ValueError, KeyError, OSError) as exc:
         return (f"error: {exc}", None)
 
 
@@ -727,7 +728,7 @@ def status_cmd() -> None:
     table.add_column("Status", style="green")
     table.add_column("Roles", style="white")
 
-    for cluster_name in CLUSTER_CONFIGS.keys():
+    for cluster_name in CLUSTER_CONFIGS:
         ctx = f"k3d-{cluster_name}"
         nodes_res = run_cmd(["kubectl", "--context", ctx, "get", "nodes", "-o", "json"])
         if nodes_res.returncode == 0 and nodes_res.stdout.strip():
@@ -739,7 +740,7 @@ def status_cmd() -> None:
                     ready_cond = next((c for c in conditions if c.get("type") == "Ready"), {})
                     status = "Ready" if ready_cond.get("status") == "True" else "NotReady"
                     table.add_row(cluster_name, name, status, "control-plane")
-            except Exception:
+            except (json.JSONDecodeError, ValueError, TypeError):
                 table.add_row(cluster_name, "error parsing", "unknown", "")
         else:
             table.add_row(cluster_name, "unreachable", "NotReady", "-")

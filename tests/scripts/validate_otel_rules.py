@@ -7,8 +7,9 @@ and exports unified YAML definitions for visualization on https://www.otelbin.io
 
 import argparse
 import sys
-import yaml
 from pathlib import Path
+
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_DIR = REPO_ROOT / "docs" / "diagrams" / "generated"
@@ -26,7 +27,7 @@ def extract_otel_yaml_from_configmap(configmap_path: Path, config_key: str = "co
     raw_cfg = data.get("data", {}).get(config_key, "")
     if not raw_cfg:
         # Fallback to scanning data values
-        for k, v in data.get("data", {}).items():
+        for v in data.get("data", {}).values():
             if "receivers:" in v and "service:" in v:
                 raw_cfg = v
                 break
@@ -201,8 +202,8 @@ def main():
             with open(spoke_merged_file, "w", encoding="utf-8") as f:
                 yaml.dump(spoke_cfg, f, default_flow_style=False, sort_keys=False)
             print(f"[OK] Exported Spoke Collector config -> {spoke_merged_file}")
-    except Exception as e:
-        errors.append(f"[Spoke Error] {str(e)}")
+    except (OSError, ValueError, yaml.YAMLError) as e:
+        errors.append(f"[Spoke Error] {e!s}")
 
     # 2. Validate & Export Hub
     try:
@@ -215,8 +216,8 @@ def main():
             with open(hub_merged_file, "w", encoding="utf-8") as f:
                 yaml.dump(hub_cfg, f, default_flow_style=False, sort_keys=False)
             print(f"[OK] Exported Hub Collector config   -> {hub_merged_file}")
-    except Exception as e:
-        errors.append(f"[Hub Error] {str(e)}")
+    except (OSError, ValueError, yaml.YAMLError) as e:
+        errors.append(f"[Hub Error] {e!s}")
 
     print("-" * 70)
     if errors:

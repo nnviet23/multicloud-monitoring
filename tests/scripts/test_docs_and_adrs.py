@@ -7,7 +7,6 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ADR_DIR = REPO_ROOT / "docs" / "architecture" / "decisions"
@@ -92,5 +91,6 @@ def test_validate_otel_rules_executes_cleanly() -> None:
         [sys.executable, str(REPO_ROOT / "tests/scripts/validate_otel_rules.py"), "--check"],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert res.returncode == 0, res.stderr

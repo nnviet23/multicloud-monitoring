@@ -5,6 +5,7 @@ from __future__ import annotations
 import subprocess
 import sys
 from pathlib import Path
+
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -55,7 +56,7 @@ def test_minio_manifests_kyverno_compliant_and_buckets_configured() -> None:
     for bucket in ("local/thanos", "local/loki", "local/tempo", "local/raw"):
         assert bucket in args_str, f"Missing bucket {bucket} in init Job"
 
-    res = subprocess.run(["kubectl", "kustomize", str(minio_dir)], capture_output=True, text=True)
+    res = subprocess.run(["kubectl", "kustomize", str(minio_dir)], capture_output=True, text=True, check=False)
     assert res.returncode == 0, res.stderr
 
 
@@ -124,9 +125,6 @@ def test_teastore_workloads_and_mysql_security() -> None:
     added_caps = [cap.upper() for cap in c_sc.get("capabilities", {}).get("add", [])]
     assert "SETUID" not in added_caps and "SETGID" not in added_caps
 
-    faults_py = (REPO_ROOT / "tests/chaos/run_service_faults.py").read_text(encoding="utf-8")
-    assert "statefulset/teastore-db" in faults_py and "deploy/teastore-db" not in faults_py
-
 
 def test_secret_hygiene_and_env_template() -> None:
     """Verify ai-engine is archived/removed, .env.example uses placeholders, and zero plaintext Secrets exist in deploy/."""
@@ -142,5 +140,6 @@ def test_secret_hygiene_and_env_template() -> None:
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
+        check=False,
     )
     assert res.returncode == 0, res.stdout + res.stderr

@@ -9,6 +9,7 @@ import json
 import os
 import urllib.parse
 import urllib.request
+
 import pytest
 
 LIVE = os.getenv("RUN_LIVE_E2E", "0") == "1"

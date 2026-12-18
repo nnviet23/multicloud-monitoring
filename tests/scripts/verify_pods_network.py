@@ -121,7 +121,7 @@ def check_host_port(name: str, port: int, path: str | None) -> tuple[bool, str]:
             with urllib.request.urlopen(req, timeout=4) as resp:
                 if resp.status >= 400:
                     return False, f"HTTP {resp.status}"
-        except Exception as exc:
+        except (OSError, ValueError, RuntimeError) as exc:
             return False, f"HTTP error: {exc}"
     return True, f"localhost:{port} OK"
 

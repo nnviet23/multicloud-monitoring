@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import subprocess
-from pathlib import Path
+
 import pytest
 from typer.testing import CliRunner
 
@@ -39,22 +39,20 @@ def test_up_cmd_enables_secrets_encryption_and_disables_traefik(monkeypatch: pyt
 
 def test_apply_secrets_decrypts_in_ram_and_uses_server_side_apply(monkeypatch: pytest.MonkeyPatch) -> None:
     recorded: list[tuple[list[str], str | None]] = []
-    fake_env = "\n".join(
-        [
-            "MINIO_ROOT_USER=admin",
-            "MINIO_ROOT_PASSWORD=secret-minio",
-            "AWS_ACCESS_KEY_ID=admin",
-            "AWS_SECRET_ACCESS_KEY=secret-minio",
-            "GRAFANA_ADMIN_USER=admin",
-            "GRAFANA_ADMIN_PASSWORD=secret-graf",
-            "TELEGRAM_BOT_TOKEN=tok",
-            "TELEGRAM_CHAT_ID=123",
-            "TELEGRAM_ALLOWED_USER_IDS=999",
-            "ROBUSTA_SIGNING_KEY=rk",
-            "GITHUB_REPO=org/repo",
-            "GITHUB_PAT=ghp_dummy",
-            "MYSQL_ROOT_PASSWORD=mysql-pw",
-        ]
+    fake_env = (
+        "MINIO_ROOT_USER=admin\n"
+        "MINIO_ROOT_PASSWORD=secret-minio\n"
+        "AWS_ACCESS_KEY_ID=admin\n"
+        "AWS_SECRET_ACCESS_KEY=secret-minio\n"
+        "GRAFANA_ADMIN_USER=admin\n"
+        "GRAFANA_ADMIN_PASSWORD=secret-graf\n"
+        "TELEGRAM_BOT_TOKEN=tok\n"
+        "TELEGRAM_CHAT_ID=123\n"
+        "TELEGRAM_ALLOWED_USER_IDS=999\n"
+        "ROBUSTA_SIGNING_KEY=rk\n"
+        "GITHUB_REPO=org/repo\n"
+        "GITHUB_PAT=ghp_dummy\n"
+        "MYSQL_ROOT_PASSWORD=mysql-pw"
     )
 
     def fake_run(cmd: list[str], **kwargs) -> subprocess.CompletedProcess[str]:

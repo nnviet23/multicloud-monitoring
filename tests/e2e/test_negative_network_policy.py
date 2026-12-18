@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+
 import pytest
 
 LIVE = os.getenv("RUN_LIVE_E2E", "0") == "1"
@@ -36,6 +37,7 @@ def test_teastore_pod_blocked_from_external_egress() -> None:
         ],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert probe.returncode != 0, "Negative NetworkPolicy check FAILED: teastore-webui reached external 1.1.1.1:443!"
 
@@ -61,5 +63,6 @@ def test_robusta_blocked_from_storage_namespace() -> None:
         ],
         capture_output=True,
         text=True,
+        check=False,
     )
     assert probe.returncode != 0, "Negative NetworkPolicy check FAILED: robusta-runner reached cloud metadata IP!"

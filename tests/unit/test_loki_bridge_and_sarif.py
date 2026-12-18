@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+
 import yaml
 
 from infra.scripts.publish_security_reports import (
@@ -20,7 +21,7 @@ def _load_bridge_namespace() -> dict:
         (REPO_ROOT / "deploy/platform/alerting/loki-bridge/01-configmap.yaml").read_text(encoding="utf-8")
     )
     ns: dict = {}
-    exec(compile(cm["data"]["bridge.py"], "bridge.py", "exec"), ns)
+    exec(compile(cm["data"]["bridge.py"], "bridge.py", "exec"), ns)  # noqa: S102
     return ns
 
 

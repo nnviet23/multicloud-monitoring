@@ -19,7 +19,6 @@ import json
 import os
 import ssl
 import subprocess
-import sys
 import tempfile
 import time
 import urllib.parse

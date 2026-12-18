@@ -16,7 +16,6 @@ import argparse
 import math
 import random
 import signal
-import sys
 import time
 import urllib.error
 import urllib.parse
@@ -90,7 +89,7 @@ def compute_target_users(elapsed, total_duration, min_u, max_u, erratic=False):
     # Periodic 30-second micro-burst every 480 seconds (8 minutes)
     burst = 10.0 if (int(elapsed) % 480) < 30 else 0.0
 
-    users = int(round(trend + macro_wave + micro_wave + burst))
+    users = round(trend + macro_wave + micro_wave + burst)
     return max(min_u, min(max_u, users))
 
 class TeaStoreClient:
@@ -119,7 +118,7 @@ class TeaStoreClient:
                     return response.status, len(response.read())
             except urllib.error.HTTPError as e:
                 return e.code, 0
-            except Exception:
+            except (OSError, ValueError, RuntimeError):
                 if attempt == 0:
                     time.sleep(0.25)
         return 0, 0
@@ -194,7 +193,7 @@ def main():
     end_time = start_time + args.duration
 
     with ThreadPoolExecutor(max_workers=args.max_users) as executor:
-        futures = [
+        _ = [
             executor.submit(
                 user_worker, i, args.url, start_time, args.duration,
                 args.min_users, args.max_users, stats, args.erratic
