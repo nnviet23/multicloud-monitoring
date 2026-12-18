@@ -126,6 +126,7 @@ images:
   pyrra: "ghcr.io/pyrra-dev/pyrra:v0.10.2"
   robusta_runner: "robustadev/robusta-runner:0.53.0"
   python_alpine: "python:3.12-alpine@sha256:cacea6413405af7efdaae645a67f890109dc8a3b5f138162491a2e56e87306a8"
+  registry_mirror: "registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373"
   cert_manager_controller: "quay.io/jetstack/cert-manager-controller:v1.21.3"
   cert_manager_webhook: "quay.io/jetstack/cert-manager-webhook:v1.21.3"
   cert_manager_cainjector: "quay.io/jetstack/cert-manager-cainjector:v1.21.3"

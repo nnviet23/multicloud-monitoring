@@ -38,6 +38,13 @@ NETWORK_SUBNET = "172.28.0.0/16"
 _VERSIONS = load_versions(VERSIONS_FILE)
 K3S_IMAGE_DEFAULT: str = _VERSIONS["host_runtime"]["k3s_image"]
 LOCUST_IMAGE_DEFAULT: str = _VERSIONS["images"]["locust"]
+REGISTRY_CONFIG_PATH = Path("infra/k3d/registries.yaml")
+REGISTRY_MIRROR_IMAGE: str = _VERSIONS["images"]["registry_mirror"]
+REGISTRY_MIRRORS: list[tuple[str, str, str]] = [
+    ("mc-registry-dockerhub", "https://registry-1.docker.io", "mc-registry-dockerhub-data"),
+    ("mc-registry-quay", "https://quay.io", "mc-registry-quay-data"),
+    ("mc-registry-ghcr", "https://ghcr.io", "mc-registry-ghcr-data"),
+]
 
 CLUSTER_CONFIGS = {
     "hub-k3d": {
@@ -87,14 +94,9 @@ def run_cmd(
     )
 
 
-@app.command("up")
-def up_cmd(
-    network_name: Annotated[str, typer.Option("--network", help="Docker bridge network name")] = NETWORK_NAME,
-    subnet: Annotated[str, typer.Option("--subnet", help="Subnet CIDR for bridge network")] = NETWORK_SUBNET,
-    k3s_image: Annotated[str, typer.Option("--k3s-image", help="Pinned k3s container image")] = K3S_IMAGE_DEFAULT,
-) -> None:
-    """Provision Docker network and 3 k3d clusters (hub-k3d, aws-k3d, azure-k3d)."""
-    console.print(f"[bold cyan]>>> Provisioning Docker network '{network_name}' ({subnet})...[/bold cyan]")
+def _ensure_network(network_name: str, subnet: str) -> None:
+    """Ensure the isolated Docker bridge network exists before creating mirrors or clusters."""
+    console.print(f"[bold cyan]>>> Ensuring Docker network '{network_name}' ({subnet})...[/bold cyan]")
     net_check = run_cmd(["docker", "network", "inspect", network_name])
     if net_check.returncode != 0:
         res = run_cmd(["docker", "network", "create", "--driver", "bridge", "--subnet", subnet, network_name])
@@ -105,6 +107,52 @@ def up_cmd(
             raise typer.Exit(code=1)
     else:
         console.print(f"[blue][INFO] Docker network {network_name} already exists.[/blue]")
+
+
+@app.command("setup-mirrors")
+def setup_mirrors_cmd(
+    network_name: Annotated[str, typer.Option("--network", help="Docker bridge network name")] = NETWORK_NAME,
+    subnet: Annotated[str, typer.Option("--subnet", help="Subnet CIDR for bridge network")] = NETWORK_SUBNET,
+) -> None:
+    """Start persistent local pull-through registry mirrors on mc-monitoring-net."""
+    _ensure_network(network_name, subnet)
+    for name, remote_url, volume in REGISTRY_MIRRORS:
+        ps_res = run_cmd(["docker", "ps", "-a", "--filter", f"name=^/{name}$", "--format", "{{.State}}"])
+        state = (ps_res.stdout or "").strip().lower()
+        if state == "running":
+            console.print(f"[blue][INFO] Registry mirror {name} already running.[/blue]")
+            continue
+        if state:
+            start_res = run_cmd(["docker", "start", name])
+            if start_res.returncode != 0:
+                console.print(f"[red][ERROR] Failed to start mirror {name}: {start_res.stderr.strip()}[/red]")
+                raise typer.Exit(code=1)
+            console.print(f"[green][OK] Started existing registry mirror {name}[/green]")
+            continue
+
+        run_res = run_cmd([
+            "docker", "run", "-d",
+            "--name", name,
+            "--restart", "unless-stopped",
+            "--network", network_name,
+            "-e", f"REGISTRY_PROXY_REMOTEURL={remote_url}",
+            "-v", f"{volume}:/var/lib/registry",
+            REGISTRY_MIRROR_IMAGE,
+        ])
+        if run_res.returncode != 0:
+            console.print(f"[red][ERROR] Failed to create mirror {name}: {run_res.stderr.strip()}[/red]")
+            raise typer.Exit(code=1)
+        console.print(f"[green][OK] Created pull-through mirror {name} -> {remote_url}[/green]")
+
+
+@app.command("up")
+def up_cmd(
+    network_name: Annotated[str, typer.Option("--network", help="Docker bridge network name")] = NETWORK_NAME,
+    subnet: Annotated[str, typer.Option("--subnet", help="Subnet CIDR for bridge network")] = NETWORK_SUBNET,
+    k3s_image: Annotated[str, typer.Option("--k3s-image", help="Pinned k3s container image")] = K3S_IMAGE_DEFAULT,
+) -> None:
+    """Provision Docker network and 3 k3d clusters (hub-k3d, aws-k3d, azure-k3d)."""
+    _ensure_network(network_name, subnet)
 
     # List existing k3d clusters
     clusters_raw = run_cmd(["k3d", "cluster", "list", "-o", "json"])
@@ -144,6 +192,8 @@ def up_cmd(
         ]
         for port in cfg["ports"]:
             cmd.extend(["-p", port])
+        if REGISTRY_CONFIG_PATH.is_file():
+            cmd.extend(["--registry-config", str(REGISTRY_CONFIG_PATH)])
 
         create_res = run_cmd(cmd)
         if create_res.returncode == 0:
@@ -203,21 +253,25 @@ def down_cmd(
         else:
             console.print(f"[blue][INFO] Cluster {cluster_name} delete: {del_res.stderr.strip()}[/blue]")
 
-    # Clean leftover containers
-    ps_res = run_cmd(["docker", "ps", "-a", "-q", "--filter", "name=k3d-"])
+    # Clean leftover k3d containers ONLY (preserve mc-registry-* pull-through cache containers)
+    ps_res = run_cmd(["docker", "ps", "-a", "-q", "--filter", "label=app=k3d"])
     containers = [c.strip() for c in ps_res.stdout.splitlines() if c.strip()]
     if containers:
         console.print(f"[yellow]Removing lingering k3d containers: {len(containers)}...[/yellow]")
         run_cmd(["docker", "rm", "-f"] + containers)
 
-    # Remove Docker bridge network
-    console.print(f"[bold yellow]>>> Removing Docker network '{network_name}'...[/bold yellow]")
-    net_rm = run_cmd(["docker", "network", "rm", network_name])
-    if net_rm.returncode == 0:
-        console.print(f"[green][OK] Removed network {network_name}[/green]")
-
-    # Prune dangling k3d volumes only
+    # Prune dangling k3d volumes only (never removes mc-registry-*-data cache volumes)
     run_cmd(["docker", "volume", "prune", "-f", "--filter", "label=app=k3d"])
+
+    # Remove Docker bridge network only if no persistent registry mirrors remain attached
+    mirrors_res = run_cmd(["docker", "ps", "-q", "--filter", "name=mc-registry-"])
+    if (mirrors_res.stdout or "").strip():
+        console.print(f"[blue][INFO] Preserving network {network_name} for persistent registry mirrors.[/blue]")
+    else:
+        console.print(f"[bold yellow]>>> Removing Docker network '{network_name}'...[/bold yellow]")
+        net_rm = run_cmd(["docker", "network", "rm", network_name])
+        if net_rm.returncode == 0:
+            console.print(f"[green][OK] Removed network {network_name}[/green]")
 
     if clean_certs:
         for pattern in ["certs-*", "ca"]:

@@ -1,0 +1,10 @@
+mirrors:
+  "docker.io":
+    endpoint:
+      - http://mc-registry-dockerhub:5000
+  "quay.io":
+    endpoint:
+      - http://mc-registry-quay:5000
+  "ghcr.io":
+    endpoint:
+      - http://mc-registry-ghcr:5000
