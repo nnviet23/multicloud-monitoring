@@ -90,12 +90,11 @@ jobs:
         run: |
           pytest tests/e2e/ -v
 
-  # Stage 9: Production Approval Gate (GitHub Environment Required Reviewers)
+  # Stage 9: Production Approval Gate (audit trail; Required Reviewers enforced once on deploy-production)
   approve-production:
-    name: "9. Approve Production (Required Reviewers)"
+    name: "9. Approve Production (Audit Trail)"
     runs-on: ubuntu-24.04
     needs: [deploy-staging]
-    environment: production
     steps:
       - name: Record Production Approval Audit Trail
         run: |
