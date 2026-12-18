@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Cross-platform declarative platform deployment module (replaces infra/scripts/deploy.sh).
 
-Invoked via ``python -m infra.cli deploy`` (or ``python infra/cli.py deploy``).
-All external commands flow through ``run_cmd`` so unit tests can mock execution cleanly.
+Invoked via ``python -m infra.cli deploy`` (or ``python infra/cli.py deploy --delta``).
+Uses bounded parallelism (max_workers=2) tailored for 4 vCPU / 20 GB RAM workstations.
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from __future__ import annotations
 import subprocess
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import yaml
@@ -17,6 +18,7 @@ from rich.console import Console
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 VERSIONS_FILE = REPO_ROOT / "infra" / "versions.yaml"
+MAX_PARALLEL_WORKERS = 2
 
 console = Console()
 
@@ -34,16 +36,8 @@ AZURE_REQUIRED_SECRETS: list[tuple[str, str]] = [
     ("monitoring", "teastore-mysql-secret"),
 ]
 
-HUB_HELM_RELEASE_ORDER: list[tuple[str, bool]] = [
-    ("kube-prometheus-stack", True),
-    ("thanos", True),
-    ("loki", False),
-    ("tempo", False),
-    ("grafana", False),
-    ("pyrra", False),
-    ("alertmanager", False),
-    ("robusta", False),
-]
+HUB_HELM_WAVE_1: list[str] = ["kube-prometheus-stack", "thanos"]
+HUB_HELM_WAVE_2: list[str] = ["loki", "tempo", "grafana", "pyrra", "alertmanager", "robusta"]
 
 
 def load_versions(versions_path: Path = VERSIONS_FILE) -> dict:
@@ -79,6 +73,16 @@ def _exec_or_fail(
         err = (res.stderr or res.stdout or "").strip()
         raise RuntimeError(f"{description} failed (rc={res.returncode}): {err}")
     return res
+
+
+def _run_parallel(tasks: list[Callable[[], None]], max_workers: int = MAX_PARALLEL_WORKERS) -> None:
+    """Execute callables concurrently with a strict worker cap for 4 vCPU hosts."""
+    if not tasks:
+        return
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        futures = [pool.submit(fn) for fn in tasks]
+        for fut in as_completed(futures):
+            fut.result()
 
 
 def kubectl_apply_kustomize(
@@ -180,6 +184,27 @@ def _helm_install_release(
     _exec_or_fail(run_cmd, cmd, f"helm upgrade --install {release_name} on {context}")
 
 
+def wait_workloads_ready(
+    run_cmd: Callable[..., subprocess.CompletedProcess[str]],
+    hub_ctx: str,
+) -> None:
+    """Consolidate readiness checks at the end of Hub deployment waves."""
+    targets = [
+        "deployment/grafana",
+        "deployment/alertmanager-loki-bridge",
+        "deployment/otel-collector-hub",
+    ]
+    tasks = [
+        lambda t=target: _exec_or_fail(
+            run_cmd,
+            ["kubectl", "--context", hub_ctx, "-n", "monitoring", "rollout", "status", t, "--timeout=300s"],
+            f"Wait for {t} rollout",
+        )
+        for target in targets
+    ]
+    _run_parallel(tasks, max_workers=MAX_PARALLEL_WORKERS)
+
+
 def deploy_platform(
     *,
     hub_ctx: str = "k3d-hub-k3d",
@@ -193,6 +218,7 @@ def deploy_platform(
     apply_secrets_fn: Callable[..., None] | None = None,
     sync_certs_fn: Callable[..., None] | None = None,
     skip_secrets: bool = False,
+    delta: bool = False,
 ) -> None:
     """Execute ordered declarative push-based deployment across Hub, AWS, and Azure k3d clusters."""
     versions = load_versions(versions_path)
@@ -200,9 +226,10 @@ def deploy_platform(
     resolved_charts_dir = charts_dir or (repo_root / ".cache" / "charts")
     resolved_env = env_file or (repo_root / ".env.enc")
 
+    mode_label = "DELTA CD (Skip Static Bootstrap)" if delta else "FULL BOOTSTRAP"
     console.print("=" * 70)
-    console.print(" Direct Multi-Cloud Platform Deployment (Python Push-Based CD)")
-    console.print(" Server-Side Apply (--server-side) | SOPS RAM Secrets | 9 Helm Charts")
+    console.print(f" Direct Multi-Cloud Platform Deployment [{mode_label}]")
+    console.print(" Server-Side Apply (--server-side) | SOPS RAM | Bounded Parallel (workers=2)")
     console.print("=" * 70)
 
     # 0. Pre-flight: cluster reachability & cached 9 charts
@@ -220,54 +247,57 @@ def deploy_platform(
         )
 
     # [Step 1/4] Hub Core, PKI & SOPS Secrets
-    console.print(f"\n[Step 1/4] Hub Core, PKI & SOPS Secrets ({hub_ctx})...")
-    _helm_install_release(
-        run_cmd,
-        hub_ctx,
-        "cert-manager",
-        helm_charts["cert-manager"],
-        resolved_charts_dir,
-        repo_root,
-        create_namespace=True,
-        wait=True,
-    )
-
-    # Ensure core namespaces exist before applying PKI or Secrets
-    kubectl_apply_kustomize(run_cmd, hub_ctx, repo_root / "deploy/platform/storage/namespace")
-    kubectl_apply_file(
-        run_cmd, hub_ctx, repo_root / "deploy/platform/telemetry/otel-collector/gateway/00-namespace.yaml"
-    )
-    kubectl_apply_kustomize(run_cmd, aws_ctx, repo_root / "deploy/workloads/teastore/namespace")
-    kubectl_apply_kustomize(run_cmd, azure_ctx, repo_root / "deploy/workloads/teastore/namespace")
-
-    # Wait for cert-manager-webhook before creating Certificates
-    _exec_or_fail(
-        run_cmd,
-        ["kubectl", "--context", hub_ctx, "-n", "cert-manager", "rollout", "status", "deployment/cert-manager-webhook", "--timeout=180s"],
-        "Wait for cert-manager-webhook readiness",
-    )
-
-    kubectl_apply_kustomize(run_cmd, hub_ctx, repo_root / "deploy/platform/security/pki")
-
-    # Wait for Certificates Ready and sync Spoke mTLS Secrets
-    if sync_certs_fn is not None:
-        sync_certs_fn(
-            hub_context=hub_ctx,
-            aws_context=aws_ctx,
-            azure_context=azure_ctx,
-            no_restart=True,
-        )
+    if delta:
+        console.print(f"\n[Step 1/4] Delta Secret Sync ({hub_ctx}) [Skipping cert-manager/PKI/sync-certs]...")
     else:
-        from infra.cli import sync_certs_cmd
-
-        sync_certs_cmd(
-            hub_context=hub_ctx,
-            aws_context=aws_ctx,
-            azure_context=azure_ctx,
-            no_restart=True,
+        console.print(f"\n[Step 1/4] Hub Core, PKI & SOPS Secrets ({hub_ctx})...")
+        _helm_install_release(
+            run_cmd,
+            hub_ctx,
+            "cert-manager",
+            helm_charts["cert-manager"],
+            resolved_charts_dir,
+            repo_root,
+            create_namespace=True,
+            wait=True,
         )
 
-    # Apply SOPS-decrypted Secrets directly from RAM via server-side apply (Hub + Azure)
+        # Ensure core namespaces exist before applying PKI or Secrets
+        kubectl_apply_kustomize(run_cmd, hub_ctx, repo_root / "deploy/platform/storage/namespace")
+        kubectl_apply_file(
+            run_cmd, hub_ctx, repo_root / "deploy/platform/telemetry/otel-collector/gateway/00-namespace.yaml"
+        )
+        kubectl_apply_kustomize(run_cmd, aws_ctx, repo_root / "deploy/workloads/teastore/namespace")
+        kubectl_apply_kustomize(run_cmd, azure_ctx, repo_root / "deploy/workloads/teastore/namespace")
+
+        _exec_or_fail(
+            run_cmd,
+            [
+                "kubectl", "--context", hub_ctx, "-n", "cert-manager",
+                "rollout", "status", "deployment/cert-manager-webhook", "--timeout=180s",
+            ],
+            "Wait for cert-manager-webhook readiness",
+        )
+        kubectl_apply_kustomize(run_cmd, hub_ctx, repo_root / "deploy/platform/security/pki")
+
+        if sync_certs_fn is not None:
+            sync_certs_fn(
+                hub_context=hub_ctx,
+                aws_context=aws_ctx,
+                azure_context=azure_ctx,
+                no_restart=True,
+            )
+        else:
+            from infra.cli import sync_certs_cmd
+
+            sync_certs_cmd(
+                hub_context=hub_ctx,
+                aws_context=aws_ctx,
+                azure_context=azure_ctx,
+                no_restart=True,
+            )
+
+    # Always keep SOPS RAM secrets idempotently synchronized via SSA in both bootstrap & delta modes
     if not skip_secrets:
         if apply_secrets_fn is not None:
             apply_secrets_fn(env_file=resolved_env, target_cluster=None)
@@ -280,31 +310,44 @@ def deploy_platform(
         if not wait_for_secret(run_cmd, hub_ctx, ns, sec, timeout=30):
             raise RuntimeError(f"Required Hub Secret/{sec} missing in namespace '{ns}' on {hub_ctx}")
 
-    # [Step 2/4] Hub Storage (MinIO 4 buckets) & Observability Stack
+    # [Step 2/4] Hub Storage (MinIO 4 buckets) & Observability Stack (2 bounded waves)
     console.print(f"\n[Step 2/4] Hub Storage & Observability ({hub_ctx})...")
-    run_cmd(["kubectl", "--context", hub_ctx, "-n", "storage", "delete", "job", "minio-init-buckets", "--ignore-not-found"])
-    kubectl_apply_kustomize(run_cmd, hub_ctx, repo_root / "deploy/platform/storage/minio")
-    _exec_or_fail(
-        run_cmd,
-        ["kubectl", "--context", hub_ctx, "-n", "storage", "rollout", "status", "statefulset/minio", "--timeout=300s"],
-        "Wait for MinIO StatefulSet ready",
-    )
-    _exec_or_fail(
-        run_cmd,
-        ["kubectl", "--context", hub_ctx, "-n", "storage", "wait", "--for=condition=Complete", "job/minio-init-buckets", "--timeout=300s"],
-        "Wait for MinIO 4-bucket init Job completion",
-    )
-
-    for release_name, should_wait in HUB_HELM_RELEASE_ORDER:
-        _helm_install_release(
+    if not delta:
+        run_cmd(["kubectl", "--context", hub_ctx, "-n", "storage", "delete", "job", "minio-init-buckets", "--ignore-not-found"])
+        kubectl_apply_kustomize(run_cmd, hub_ctx, repo_root / "deploy/platform/storage/minio")
+        _exec_or_fail(
             run_cmd,
-            hub_ctx,
-            release_name,
-            helm_charts[release_name],
-            resolved_charts_dir,
-            repo_root,
-            wait=should_wait,
+            ["kubectl", "--context", hub_ctx, "-n", "storage", "rollout", "status", "statefulset/minio", "--timeout=300s"],
+            "Wait for MinIO StatefulSet ready",
         )
+        _exec_or_fail(
+            run_cmd,
+            ["kubectl", "--context", hub_ctx, "-n", "storage", "wait", "--for=condition=Complete", "job/minio-init-buckets", "--timeout=300s"],
+            "Wait for MinIO 4-bucket init Job completion",
+        )
+    else:
+        console.print("[blue][INFO] Delta mode: preserving existing MinIO StatefulSet & bucket init Job.[/blue]")
+
+    # Wave 1: Prometheus Operator CRDs + Thanos (max_workers=2, no per-chart --wait)
+    _run_parallel(
+        [
+            lambda rel=rel: _helm_install_release(
+                run_cmd, hub_ctx, rel, helm_charts[rel], resolved_charts_dir, repo_root, wait=False
+            )
+            for rel in HUB_HELM_WAVE_1
+        ],
+        max_workers=MAX_PARALLEL_WORKERS,
+    )
+    # Wave 2: Loki, Tempo, Grafana, Pyrra, Alertmanager, Robusta (max_workers=2, no per-chart --wait)
+    _run_parallel(
+        [
+            lambda rel=rel: _helm_install_release(
+                run_cmd, hub_ctx, rel, helm_charts[rel], resolved_charts_dir, repo_root, wait=False
+            )
+            for rel in HUB_HELM_WAVE_2
+        ],
+        max_workers=MAX_PARALLEL_WORKERS,
+    )
 
     # [Step 3/4] Hub Telemetry Gateway, Alertmanager->Loki Bridge, Configs & NetworkPolicies
     console.print(f"\n[Step 3/4] Hub Telemetry Gateway, Loki Bridge, Configs & NetworkPolicies ({hub_ctx})...")
@@ -326,21 +369,13 @@ def deploy_platform(
         kubectl_apply_file(run_cmd, hub_ctx, repo_root / netpol_rel)
     kubectl_apply_kustomize(run_cmd, hub_ctx, repo_root / "deploy/policies/network/hub")
 
-    _exec_or_fail(
-        run_cmd,
-        ["kubectl", "--context", hub_ctx, "-n", "monitoring", "rollout", "status", "deployment/alertmanager-loki-bridge", "--timeout=120s"],
-        "Wait for alertmanager-loki-bridge rollout",
-    )
-    _exec_or_fail(
-        run_cmd,
-        ["kubectl", "--context", hub_ctx, "-n", "monitoring", "rollout", "restart", "deployment/otel-collector-hub"],
-        "Restart otel-collector-hub",
-    )
-    _exec_or_fail(
-        run_cmd,
-        ["kubectl", "--context", hub_ctx, "-n", "monitoring", "rollout", "status", "deployment/otel-collector-hub", "--timeout=180s"],
-        "Wait for otel-collector-hub rollout",
-    )
+    if not delta:
+        _exec_or_fail(
+            run_cmd,
+            ["kubectl", "--context", hub_ctx, "-n", "monitoring", "rollout", "restart", "deployment/otel-collector-hub"],
+            "Restart otel-collector-hub",
+        )
+    wait_workloads_ready(run_cmd, hub_ctx)
 
     # [Step 4/4] Spoke Clusters (AWS & Azure)
     console.print(f"\n[Step 4/4] Spoke Clusters ({aws_ctx} & {azure_ctx})...")
@@ -348,15 +383,21 @@ def deploy_platform(
         if not wait_for_secret(run_cmd, azure_ctx, ns, sec, timeout=30):
             raise RuntimeError(f"Required Azure Secret/{sec} missing in namespace '{ns}' on {azure_ctx}")
 
-    kubectl_apply_kustomize(run_cmd, aws_ctx, repo_root / "deploy/clusters/aws")
-    kubectl_apply_kustomize(run_cmd, azure_ctx, repo_root / "deploy/clusters/azure")
+    _run_parallel(
+        [
+            lambda: kubectl_apply_kustomize(run_cmd, aws_ctx, repo_root / "deploy/clusters/aws"),
+            lambda: kubectl_apply_kustomize(run_cmd, azure_ctx, repo_root / "deploy/clusters/azure"),
+        ],
+        max_workers=MAX_PARALLEL_WORKERS,
+    )
 
     for spoke_ctx in (aws_ctx, azure_ctx):
-        _exec_or_fail(
-            run_cmd,
-            ["kubectl", "--context", spoke_ctx, "-n", "monitoring", "rollout", "restart", "deployment/otel-collector-spoke"],
-            f"Restart otel-collector-spoke on {spoke_ctx}",
-        )
+        if not delta:
+            _exec_or_fail(
+                run_cmd,
+                ["kubectl", "--context", spoke_ctx, "-n", "monitoring", "rollout", "restart", "deployment/otel-collector-spoke"],
+                f"Restart otel-collector-spoke on {spoke_ctx}",
+            )
         _exec_or_fail(
             run_cmd,
             ["kubectl", "--context", spoke_ctx, "-n", "monitoring", "rollout", "status", "deployment/otel-collector-spoke", "--timeout=180s"],
@@ -372,21 +413,31 @@ def deploy_platform(
     )
 
     kubectl_apply_kustomize(run_cmd, aws_ctx, repo_root / "deploy/workloads/teastore/aws-spoke")
-    _exec_or_fail(
-        run_cmd,
-        ["kubectl", "--context", aws_ctx, "-n", "teastore", "rollout", "status", "deployment/teastore-registry", "--timeout=300s"],
-        "Wait for teastore-registry ready",
+    _run_parallel(
+        [
+            lambda: _exec_or_fail(
+                run_cmd,
+                ["kubectl", "--context", aws_ctx, "-n", "teastore", "rollout", "status", "deployment/teastore-registry", "--timeout=300s"],
+                "Wait for teastore-registry ready",
+            ),
+            lambda: _exec_or_fail(
+                run_cmd,
+                ["kubectl", "--context", azure_ctx, "-n", "teastore", "rollout", "status", "deployment/teastore-persistence", "--timeout=300s"],
+                "Wait for teastore-persistence ready",
+            ),
+        ],
+        max_workers=MAX_PARALLEL_WORKERS,
     )
-    _exec_or_fail(
-        run_cmd,
-        ["kubectl", "--context", azure_ctx, "-n", "teastore", "rollout", "status", "deployment/teastore-persistence", "--timeout=300s"],
-        "Wait for teastore-persistence ready",
+    _run_parallel(
+        [
+            lambda dep=dep: _exec_or_fail(
+                run_cmd,
+                ["kubectl", "--context", aws_ctx, "-n", "teastore", "rollout", "status", f"deployment/{dep}", "--timeout=300s"],
+                f"Wait for {dep} ready",
+            )
+            for dep in ("teastore-auth", "teastore-image", "teastore-recommender", "teastore-webui")
+        ],
+        max_workers=MAX_PARALLEL_WORKERS,
     )
-    for dep in ("teastore-auth", "teastore-image", "teastore-recommender", "teastore-webui"):
-        _exec_or_fail(
-            run_cmd,
-            ["kubectl", "--context", aws_ctx, "-n", "teastore", "rollout", "status", f"deployment/{dep}", "--timeout=300s"],
-            f"Wait for {dep} ready",
-        )
 
     console.print("\n[bold green]Direct Deployment Completed Successfully![/bold green]")

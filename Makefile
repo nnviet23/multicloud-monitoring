@@ -52,11 +52,10 @@ help:
 # ------------------------------------------------------------------------------
 
 .PHONY: up
-up: _cache-charts ## Provision 3 k3d clusters (--secrets-encryption), preload images & deploy platform
-	$(PYTHON) -m infra.cli pull-images
+up: _cache-charts ## Provision registry mirrors, 3 k3d clusters (--secrets-encryption) & deploy platform
+	$(PYTHON) -m infra.cli setup-mirrors
 	$(PYTHON) -m infra.cli up
 	$(PYTHON) -m infra.cli sync-hosts
-	$(PYTHON) -m infra.cli preload-images
 	$(PYTHON) -m infra.cli deploy --hub-context $(HUB_CTX) --aws-context $(AWS_CTX) --azure-context $(AZURE_CTX)
 
 .PHONY: validate
@@ -68,10 +67,8 @@ status: ## Inspect 3 k3d clusters, node health, and mounted mTLS Spoke cert expi
 	$(PYTHON) -m infra.cli status
 
 .PHONY: down
-down: ## Destroy all 3 k3d clusters and mc-monitoring-net
+down: ## Destroy all 3 k3d clusters (preserving registry mirror caches)
 	$(PYTHON) -m infra.cli down
-	@docker network rm mc-monitoring-net >/dev/null 2>&1 || true
-	@docker volume prune -f --filter label=app=k3d >/dev/null 2>&1 || true
 
 .PHONY: .env.enc
 .env.enc: ## Encrypt .env -> .env.enc via SOPS + age (atomic, uses .sops.yaml)

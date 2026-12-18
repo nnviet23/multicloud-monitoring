@@ -18,7 +18,9 @@ def _ok(stdout: str = "") -> subprocess.CompletedProcess[str]:
     return subprocess.CompletedProcess(args=[], returncode=0, stdout=stdout, stderr="")
 
 
-def test_up_cmd_enables_secrets_encryption_and_disables_traefik(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_up_cmd_enables_secrets_encryption_registry_and_sequential_kubeconfig_merge(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     recorded: list[list[str]] = []
 
     def fake_run(cmd: list[str], **_kwargs) -> subprocess.CompletedProcess[str]:
@@ -36,6 +38,53 @@ def test_up_cmd_enables_secrets_encryption_and_disables_traefik(monkeypatch: pyt
     for cmd in create_cmds:
         assert "--secrets-encryption@server:*" in cmd
         assert "--disable=traefik@server:0" in cmd
+        assert "--kubeconfig-update-default=false" in cmd
+        assert "--registry-config" in cmd
+
+    merge_cmds = [c for c in recorded if c[:3] == ["k3d", "kubeconfig", "merge"]]
+    assert len(merge_cmds) == 3
+
+
+def test_setup_mirrors_creates_network_first_and_three_proxies(monkeypatch: pytest.MonkeyPatch) -> None:
+    recorded: list[list[str]] = []
+
+    def fake_run(cmd: list[str], **_kwargs) -> subprocess.CompletedProcess[str]:
+        recorded.append(cmd)
+        if cmd[:3] == ["docker", "network", "inspect"]:
+            return subprocess.CompletedProcess(args=cmd, returncode=1, stdout="", stderr="not found")
+        return _ok()
+
+    monkeypatch.setattr(cli, "run_cmd", fake_run)
+    result = runner.invoke(cli.app, ["setup-mirrors"])
+    assert result.exit_code == 0, result.output
+
+    net_create_idx = next(i for i, c in enumerate(recorded) if c[:3] == ["docker", "network", "create"])
+    run_mirror_indices = [i for i, c in enumerate(recorded) if c[:3] == ["docker", "run", "-d"]]
+    assert len(run_mirror_indices) == 3
+    assert all(net_create_idx < idx for idx in run_mirror_indices)
+    joined = [" ".join(c) for c in (recorded[i] for i in run_mirror_indices)]
+    assert any("https://registry-1.docker.io" in s for s in joined)
+    assert any("https://quay.io" in s for s in joined)
+    assert any("https://ghcr.io" in s for s in joined)
+
+
+def test_down_cmd_preserves_registry_mirrors_and_cache_volumes(monkeypatch: pytest.MonkeyPatch) -> None:
+    recorded: list[list[str]] = []
+
+    def fake_run(cmd: list[str], **_kwargs) -> subprocess.CompletedProcess[str]:
+        recorded.append(cmd)
+        if cmd[:3] == ["docker", "ps", "-q"] and "name=mc-registry-" in cmd:
+            return _ok("abc123\n")
+        return _ok()
+
+    monkeypatch.setattr(cli, "run_cmd", fake_run)
+    result = runner.invoke(cli.app, ["down"])
+    assert result.exit_code == 0, result.output
+
+    joined = [" ".join(c) for c in recorded]
+    assert any("label=app=k3d" in s for s in joined)
+    assert not any("name=k3d-" in s for s in joined)
+    assert not any("docker network rm" in s for s in joined)
 
 
 def test_apply_secrets_decrypts_in_ram_and_uses_server_side_apply(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -111,3 +160,33 @@ def test_deploy_platform_enforces_strict_initialization_order(tmp_path: Path) ->
     apply_cmds = [c for c in calls if "kubectl" in c and "apply" in c]
     assert apply_cmds and all("--server-side" in c for c in apply_cmds)
     assert not any("sealed-secrets" in s for s in joined)
+
+
+def test_deploy_platform_delta_skips_bootstrap_and_preserves_pod_age(tmp_path: Path) -> None:
+    for cfg in load_versions()["helm_charts"].values():
+        (tmp_path / cfg["tgz"]).write_bytes(b"")
+
+    calls: list[list[str]] = []
+    synced: list[bool] = []
+    applied_secrets: list[bool] = []
+
+    def fake_run(cmd: list[str], **_kwargs) -> subprocess.CompletedProcess[str]:
+        calls.append(cmd)
+        return _ok()
+
+    deploy_platform(
+        charts_dir=tmp_path,
+        run_cmd=fake_run,
+        sync_certs_fn=lambda **_kw: synced.append(True),
+        apply_secrets_fn=lambda **_kw: applied_secrets.append(True),
+        delta=True,
+    )
+
+    assert synced == []
+    assert applied_secrets == [True]
+
+    joined = [" ".join(c) for c in calls]
+    assert not any("cert-manager" in s for s in joined)
+    assert not any("minio-init-buckets" in s for s in joined)
+    assert not any("rollout restart" in s for s in joined)
+    assert any("helm upgrade --install grafana" in s for s in joined)

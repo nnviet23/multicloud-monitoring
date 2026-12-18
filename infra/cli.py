@@ -14,6 +14,7 @@ import os
 import shutil
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
@@ -166,12 +167,13 @@ def up_cmd(
             console.print(f"[red][ERROR] Failed to parse k3d cluster list JSON: {e}[/red]")
             raise typer.Exit(code=1)
 
-    for cluster_name, cfg in CLUSTER_CONFIGS.items():
+    missing_clusters = [name for name in CLUSTER_CONFIGS if name not in existing_clusters]
+    for cluster_name in CLUSTER_CONFIGS:
         if cluster_name in existing_clusters:
             console.print(f"[blue][INFO] Cluster {cluster_name} already exists. Skipping create.[/blue]")
-            continue
 
-        console.print(f"[bold cyan]>>> Creating k3d cluster: {cluster_name}...[/bold cyan]")
+    def _create_single_cluster(cluster_name: str) -> str:
+        cfg = CLUSTER_CONFIGS[cluster_name]
         cmd = [
             "k3d",
             "cluster",
@@ -183,6 +185,7 @@ def up_cmd(
             network_name,
             "--agents",
             "0",
+            "--kubeconfig-update-default=false",
             "--k3s-arg",
             "--secrets-encryption@server:*",
             "--k3s-arg",
@@ -194,13 +197,34 @@ def up_cmd(
             cmd.extend(["-p", port])
         if REGISTRY_CONFIG_PATH.is_file():
             cmd.extend(["--registry-config", str(REGISTRY_CONFIG_PATH)])
-
         create_res = run_cmd(cmd)
-        if create_res.returncode == 0:
-            console.print(f"[green][OK] Cluster {cluster_name} provisioned successfully.[/green]")
-        else:
-            console.print(f"[red][ERROR] Failed to create cluster {cluster_name}: {create_res.stderr.strip()}[/red]")
-            raise typer.Exit(code=1)
+        if create_res.returncode != 0:
+            raise RuntimeError(f"Failed to create cluster {cluster_name}: {create_res.stderr.strip()}")
+        return cluster_name
+
+    if missing_clusters:
+        console.print(f"[bold cyan]>>> Creating {len(missing_clusters)} k3d clusters (max_workers=2)...[/bold cyan]")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = {pool.submit(_create_single_cluster, name): name for name in missing_clusters}
+            for fut in as_completed(futures):
+                created = fut.result()
+                console.print(f"[green][OK] Cluster {created} provisioned successfully.[/green]")
+
+        # Merge kubeconfig sequentially to avoid ~/.kube/config lock/race conditions
+        for cluster_name in missing_clusters:
+            merge_res = run_cmd([
+                "k3d",
+                "kubeconfig",
+                "merge",
+                cluster_name,
+                "--kubeconfig-merge-default",
+                "--kubeconfig-switch-context=false",
+            ])
+            if merge_res.returncode != 0:
+                console.print(
+                    f"[red][ERROR] Failed to merge kubeconfig for {cluster_name}: {merge_res.stderr.strip()}[/red]"
+                )
+                raise typer.Exit(code=1)
 
     # Wait for nodes condition=Ready
     for cluster_name in CLUSTER_CONFIGS:
@@ -443,6 +467,7 @@ def deploy_cmd(
     azure_context: Annotated[str, typer.Option("--azure-context", help="Azure Spoke kubectl context")] = os.getenv("AZURE_CTX", "k3d-azure-k3d"),
     env_file: Annotated[Path, typer.Option("--env-file", help="Path to SOPS-encrypted .env.enc file")] = Path(".env.enc"),
     skip_secrets: Annotated[bool, typer.Option("--skip-secrets", help="Skip SOPS apply-secrets (use existing cluster Secrets)")] = False,
+    delta: Annotated[bool, typer.Option("--delta", help="Fast delta deploy skipping static bootstrap & keeping Pod AGE")] = False,
 ) -> None:
     """Execute ordered push-based platform deployment across Hub, AWS, and Azure k3d clusters."""
     try:
@@ -455,6 +480,7 @@ def deploy_cmd(
             apply_secrets_fn=apply_secrets_cmd,
             sync_certs_fn=sync_certs_cmd,
             skip_secrets=skip_secrets,
+            delta=delta,
         )
     except (RuntimeError, OSError, ValueError, FileNotFoundError) as exc:
         console.print(f"[red][ERROR] Deployment failed: {exc}[/red]")

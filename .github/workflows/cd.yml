@@ -89,9 +89,10 @@ jobs:
             --run-id "${RUN_ID}" \
             --branch main
 
-      - name: Deploy to 3 Staging k3d clusters (Python CD + SOPS RAM + --server-side)
+      - name: Delta Deploy to 3 Staging k3d clusters (Python CD + SOPS RAM + --server-side)
         run: |
           python3 -m infra.cli deploy \
+            --delta \
             --hub-context k3d-hub-k3d \
             --aws-context k3d-aws-k3d \
             --azure-context k3d-azure-k3d \
