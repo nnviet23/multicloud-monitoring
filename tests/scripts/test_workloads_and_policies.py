@@ -38,23 +38,24 @@ def test_minio_manifests_kyverno_compliant_and_buckets_configured() -> None:
     assert not any(k.startswith("argocd.argoproj.io/") for k in anns)
     job_spec = job["spec"]["template"]["spec"]
     assert job_spec["securityContext"]["runAsNonRoot"] is True
-    jc = job_spec["containers"][0]
-    assert "@sha256:" in jc["image"]
-    assert jc["securityContext"]["allowPrivilegeEscalation"] is False
-    assert jc["securityContext"]["readOnlyRootFilesystem"] is True
-    assert "ALL" in [cap.upper() for cap in jc["securityContext"]["capabilities"]["drop"]]
-    assert jc["resources"]["requests"]["cpu"] and jc["resources"]["limits"]["memory"]
+    all_job_containers = job_spec.get("initContainers", []) + job_spec["containers"]
+    for jc in all_job_containers:
+        assert "@sha256:" in jc["image"]
+        assert jc["securityContext"]["allowPrivilegeEscalation"] is False
+        assert jc["securityContext"]["readOnlyRootFilesystem"] is True
+        assert "ALL" in [cap.upper() for cap in jc["securityContext"]["capabilities"]["drop"]]
+        assert jc["resources"]["requests"]["cpu"] and jc["resources"]["limits"]["memory"]
 
-    env_names = [e["name"] for e in jc["env"]]
-    assert env_names.index("MINIO_ROOT_USER") < env_names.index("MC_HOST_local")
-    assert env_names.index("MINIO_ROOT_PASSWORD") < env_names.index("MC_HOST_local")
-    env_map = {e["name"]: e for e in jc["env"]}
-    assert env_map["MC_CONFIG_DIR"]["value"] == "/tmp/.mc"
-    assert any(m["mountPath"] == "/tmp" for m in jc["volumeMounts"])
+        env_names = [e["name"] for e in jc["env"]]
+        assert env_names.index("MINIO_ROOT_USER") < env_names.index("MC_HOST_local")
+        assert env_names.index("MINIO_ROOT_PASSWORD") < env_names.index("MC_HOST_local")
+        env_map = {e["name"]: e for e in jc["env"]}
+        assert env_map["MC_CONFIG_DIR"]["value"] == "/tmp/.mc"
+        assert any(m["mountPath"] == "/tmp" for m in jc["volumeMounts"])
 
-    args_str = " ".join(jc["args"])
+    all_args_str = " ".join(" ".join(c.get("args", [])) for c in all_job_containers)
     for bucket in ("local/thanos", "local/loki", "local/tempo", "local/raw"):
-        assert bucket in args_str, f"Missing bucket {bucket} in init Job"
+        assert bucket in all_args_str, f"Missing bucket {bucket} in init Job"
 
     res = subprocess.run(["kubectl", "kustomize", str(minio_dir)], capture_output=True, text=True, check=False)
     assert res.returncode == 0, res.stderr
