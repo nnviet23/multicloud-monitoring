@@ -1,0 +1,59 @@
+groups:
+  - id: entity.multicloud.service_resource
+    type: entity
+    stability: development
+    name: multicloud.service_resource
+    brief: "Hop dong du lieu Resource chuan cho toan bo Traces, Logs, Metrics giua Spoke va Hub"
+    attributes:
+      # --- 1. Nhom thuoc tinh ke thua tu chuan OpenTelemetry ---
+      - ref: cloud.provider
+        requirement_level: required
+      - ref: cloud.region
+        requirement_level: required
+      - ref: cloud.account.id
+        requirement_level: recommended
+      - ref: cloud.platform
+        requirement_level: recommended
+      - ref: cloud.resource_id
+        requirement_level: recommended
+      - ref: k8s.cluster.name
+        requirement_level: required
+      - ref: k8s.namespace.name
+        requirement_level: required
+      - ref: k8s.pod.name
+        requirement_level: required
+      - ref: k8s.node.name
+        requirement_level: recommended
+      - ref: k8s.container.name
+        requirement_level: recommended
+      - ref: k8s.deployment.name
+        requirement_level: recommended
+      - ref: k8s.statefulset.name
+        requirement_level: recommended
+      - ref: k8s.daemonset.name
+        requirement_level: recommended
+      - ref: k8s.volume.name
+        requirement_level: recommended
+      - ref: host.name
+        requirement_level: recommended
+      - ref: service.name
+        requirement_level: required
+      - ref: service.namespace
+        requirement_level: recommended
+      - ref: deployment.environment.name
+        requirement_level: recommended
+      # --- 2. Nhom thuoc tinh mo rong cua Multi-cloud Hub ---
+      - ref: multicloud.entra.tenant_id
+        requirement_level: recommended
+      - ref: multicloud.network.vpc.id
+        requirement_level: recommended
+      - ref: multicloud.network.vnet.id
+        requirement_level: recommended
+      - ref: multicloud.network.subnet.id
+        requirement_level: recommended
+      - ref: multicloud.network.security_group.id
+        requirement_level: recommended
+      - ref: multicloud.cloud.identity.arn
+        requirement_level: recommended
+      - ref: multicloud.hub.received_time
+        requirement_level: recommended

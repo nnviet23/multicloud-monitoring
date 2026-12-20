@@ -1,0 +1,110 @@
+{%- set resource_group = ctx.groups | selectattr("id", "equalto", "entity.multicloud.service_resource") | first -%}
+{%- set metric_groups = ctx.groups | selectattr("type", "equalto", "metric") | list -%}
+{%- set signal_groups = ctx.groups | rejectattr("id", "equalto", "entity.multicloud.service_resource") | rejectattr("type", "equalto", "metric") | rejectattr("type", "equalto", "attribute_group") | list -%}
+
+{%- macro render_type(t) -%}
+{%- if t is mapping and t.members is defined -%}
+enum (`{{ t.members[:4] | map(attribute="value") | join("`, `") }}`{% if t.members | length > 4 %}, ...{% endif %})
+{%- else -%}
+`{{ t }}`
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro render_level(lvl) -%}
+{%- if lvl == "required" -%}**required**
+{%- elif lvl is string -%}{{ lvl }}
+{%- else -%}conditional
+{%- endif -%}
+{%- endmacro -%}
+
+{%- macro render_example(ex) -%}
+{%- if ex is defined and ex -%}
+`{{ ex[0] if ex is iterable and ex is not string else ex }}`
+{%- else -%}
+-
+{%- endif -%}
+{%- endmacro -%}
+
+# Đặc tả Telemetry Contract (Multi-Cloud Observability)
+
+*Tài liệu này được sinh tự động từ OpenTelemetry Weaver Registry.*
+
+---
+
+## 1. Tầng Resource Attributes (`{{ resource_group.id }}`)
+
+{{ resource_group.brief | default("") | trim }}
+
+{%- set res_attrs = resource_group.attributes | default([]) -%}
+{%- set req_attrs = res_attrs | selectattr("requirement_level", "equalto", "required") | list -%}
+{%- set opt_attrs = res_attrs | rejectattr("requirement_level", "equalto", "required") | list -%}
+
+### 1.1. Required
+
+{% if req_attrs | length > 0 -%}
+| Tên Attribute | Kiểu dữ liệu | Mức độ bắt buộc | Ví dụ | Mô tả |
+| :--- | :--- | :--- | :--- | :--- |
+{%- for attr in req_attrs %}
+| `{{ attr.name }}` | {{ render_type(attr.type) }} | {{ render_level(attr.requirement_level) }} | {{ render_example(attr.examples) }} | {{ attr.brief | default("") | replace("\n", " ") | trim }} |
+{%- endfor %}
+{% else -%}
+- *Không có dữ liệu.*
+{% endif %}
+
+### 1.2. Recommended / Conditional
+
+{% if opt_attrs | length > 0 -%}
+| Tên Attribute | Kiểu dữ liệu | Mức độ bắt buộc | Ví dụ | Mô tả |
+| :--- | :--- | :--- | :--- | :--- |
+{%- for attr in opt_attrs %}
+| `{{ attr.name }}` | {{ render_type(attr.type) }} | {{ render_level(attr.requirement_level) }} | {{ render_example(attr.examples) }} | {{ attr.brief | default("") | replace("\n", " ") | trim }} |
+{%- endfor %}
+{% else -%}
+- *Không có dữ liệu.*
+{% endif %}
+
+---
+
+## 2. Tầng Metrics
+
+### 2.1. Danh mục Metrics được phép thu thập
+
+| Tên Metric | Loại Instrument | Đơn vị | Mô tả |
+| :--- | :--- | :--- | :--- |
+{%- for m in metric_groups %}
+| `{{ m.metric_name }}` | `{{ m.instrument }}` | `{{ m.unit | default("1") }}` | {{ m.brief | default("") | replace("\n", " ") | trim }} |
+{%- endfor %}
+
+### 2.2. Chi tiết DataPoint Attributes theo từng Metric
+{% for m in metric_groups %}
+{%- set m_attrs = m.attributes | default([]) %}
+#### `{{ m.metric_name }}`
+- **Instrument:** `{{ m.instrument }}` | **Unit:** `{{ m.unit | default("1") }}`
+
+{% if m_attrs | length > 0 -%}
+| Tên Attribute | Kiểu dữ liệu | Mức độ bắt buộc | Mô tả |
+| :--- | :--- | :--- | :--- |
+{%- for attr in m_attrs %}
+| `{{ attr.name }}` | {{ render_type(attr.type) }} | {{ render_level(attr.requirement_level) }} | {{ attr.brief | default("") | replace("\n", " ") | trim }} |
+{%- endfor %}
+{% else -%}
+- *Metric này không sử dụng DataPoint attributes (mảng rỗng `[]`).*
+{% endif %}
+{% endfor -%}
+
+{% if signal_groups | length > 0 %}
+---
+
+## 3. Các nhóm tín hiệu bổ sung (Traces / Logs)
+{% for g in signal_groups %}
+### `{{ g.id }}` (`{{ g.type }}`)
+{{ g.brief | default("") | trim }}
+
+| Tên Attribute | Kiểu dữ liệu | Mức độ bắt buộc | Mô tả |
+| :--- | :--- | :--- | :--- |
+{%- for attr in g.attributes | default([]) %}
+| `{{ attr.name }}` | {{ render_type(attr.type) }} | {{ render_level(attr.requirement_level) }} | {{ attr.brief | default("") | replace("\n", " ") | trim }} |
+{%- endfor %}
+
+{% endfor -%}
+{% endif %}

@@ -1,0 +1,176 @@
+groups:
+  - id: metric.k8s.node.cpu.usage
+    type: metric
+    metric_name: k8s.node.cpu.usage
+    brief: Luong CPU su dung tren Kubernetes node (kubeletstats).
+    instrument: gauge
+    unit: "1"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.k8s.node.memory.working_set
+    type: metric
+    metric_name: k8s.node.memory.working_set
+    brief: Bo nho working set (bytes) tren Kubernetes node (kubeletstats).
+    instrument: gauge
+    unit: By
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.k8s.pod.cpu.usage
+    type: metric
+    metric_name: k8s.pod.cpu.usage
+    brief: Luong CPU su dung cua Pod (kubeletstats).
+    instrument: gauge
+    unit: "1"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.k8s.pod.memory.working_set
+    type: metric
+    metric_name: k8s.pod.memory.working_set
+    brief: Bo nho working set (bytes) cua Pod (kubeletstats).
+    instrument: gauge
+    unit: By
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.k8s.container.restarts
+    type: metric
+    metric_name: k8s.container.restarts
+    brief: Tong so lan khoi dong lai cua container trong Pod (k8s_cluster).
+    instrument: counter
+    unit: "{restart}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.k8s.container.ready
+    type: metric
+    metric_name: k8s.container.ready
+    brief: Trang thai san sang (0/1) cua container trong Pod (k8s_cluster).
+    instrument: gauge
+    unit: "1"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.k8s.pod.phase
+    type: metric
+    metric_name: k8s.pod.phase
+    brief: Giai doan hien tai cua Pod (1=Pending, 2=Running, 3=Succeeded, 4=Failed, 5=Unknown).
+    instrument: gauge
+    unit: "1"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.k8s.node.condition_ready
+    type: metric
+    metric_name: k8s.node.condition_ready
+    brief: Trang thai Ready cua Kubernetes node (k8s_cluster).
+    instrument: gauge
+    unit: "1"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.k8s.node.condition_memory_pressure
+    type: metric
+    metric_name: k8s.node.condition_memory_pressure
+    brief: Trang thai MemoryPressure cua Kubernetes node (k8s_cluster).
+    instrument: gauge
+    unit: "1"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.k8s.node.condition_disk_pressure
+    type: metric
+    metric_name: k8s.node.condition_disk_pressure
+    brief: Trang thai DiskPressure cua Kubernetes node (k8s_cluster).
+    instrument: gauge
+    unit: "1"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.k8s.deployment.desired
+    type: metric
+    metric_name: k8s.deployment.desired
+    brief: So luong replica mong muon cua Deployment (k8s_cluster).
+    instrument: gauge
+    unit: "{pod}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.k8s.deployment.available
+    type: metric
+    metric_name: k8s.deployment.available
+    brief: So luong replica kha dung cua Deployment (k8s_cluster).
+    instrument: gauge
+    unit: "{pod}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.k8s.statefulset.desired_pods
+    type: metric
+    metric_name: k8s.statefulset.desired_pods
+    brief: So luong pod mong muon cua StatefulSet (k8s_cluster).
+    instrument: gauge
+    unit: "{pod}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.k8s.statefulset.ready_pods
+    type: metric
+    metric_name: k8s.statefulset.ready_pods
+    brief: So luong pod san sang cua StatefulSet (k8s_cluster).
+    instrument: gauge
+    unit: "{pod}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.k8s.volume.available
+    type: metric
+    metric_name: k8s.volume.available
+    brief: Dung luong con trong (bytes) cua PersistentVolume (kubeletstats).
+    instrument: gauge
+    unit: By
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []
+
+  - id: metric.k8s.volume.capacity
+    type: metric
+    metric_name: k8s.volume.capacity
+    brief: Tong dung luong (bytes) cua PersistentVolume (kubeletstats).
+    instrument: gauge
+    unit: By
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes: []

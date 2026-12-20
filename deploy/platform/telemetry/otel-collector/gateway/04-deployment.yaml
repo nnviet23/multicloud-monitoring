@@ -39,6 +39,8 @@ spec:
             - name: GOMEMLIMIT
               value: "1228MiB"
           securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:

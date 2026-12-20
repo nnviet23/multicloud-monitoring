@@ -1,3 +1,7 @@
+# ==============================================================================
+# File nay duoc sinh tu dong boi OTel Weaver tu Multi-cloud Contract
+# KHONG SUA TRUC TIEP FILE NAY - Hay sua trong model/ va chay make generate-spoke
+# ==============================================================================
 apiVersion: v1
 kind: ConfigMap
 metadata:

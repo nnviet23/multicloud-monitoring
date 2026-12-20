@@ -1,0 +1,15 @@
+groups:
+  - id: metric.http.server.request.duration
+    type: metric
+    metric_name: http.server.request.duration
+    brief: Thời gian xử lý HTTP request trên server.
+    instrument: histogram
+    unit: s
+    stability: stable
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: http.request.method
+        requirement_level: required
+      - ref: http.response.status_code
+        requirement_level: required
