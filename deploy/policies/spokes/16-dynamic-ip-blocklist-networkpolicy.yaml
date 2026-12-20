@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dynamic-ip-blocklist
+  namespace: teastore
+  labels:
+    app.kubernetes.io/part-of: multicloud-monitoring
+    app.kubernetes.io/component: soar-containment
+spec:
+  # Exclusive external ingress policy for teastore-webui:8080 (RFC v3 §1.2).
+  # remediate-block-ip.yml patches spec.ingress[0].from[0].ipBlock.except.
+  podSelector:
+    matchLabels:
+      app: teastore-webui
+    matchExpressions:
+      - key: quarantine
+        operator: NotIn
+        values:
+          - "true"
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - protocol: TCP
+          port: 8080

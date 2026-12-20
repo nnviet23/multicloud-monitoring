@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -190,3 +191,117 @@ def test_deploy_platform_delta_skips_bootstrap_and_preserves_pod_age(tmp_path: P
     assert not any("minio-init-buckets" in s for s in joined)
     assert not any("rollout restart" in s for s in joined)
     assert any("helm upgrade --install grafana" in s for s in joined)
+
+
+def test_status_cmd_prints_mirrors_pods_probes_and_diagnostics(monkeypatch: pytest.MonkeyPatch) -> None:
+    pods_payload = {
+        "items": [
+            {
+                "metadata": {"namespace": "monitoring", "name": "grafana-0"},
+                "spec": {"containers": [{"name": "grafana", "readinessProbe": {}, "livenessProbe": {}}]},
+                "status": {
+                    "phase": "Running",
+                    "conditions": [{"type": "Ready", "status": "True"}],
+                    "containerStatuses": [{"name": "grafana", "ready": True, "started": True, "restartCount": 0, "state": {"running": {}}}],
+                },
+            },
+            {
+                "metadata": {"namespace": "storage", "name": "minio-init-buckets-abc"},
+                "spec": {"containers": [{"name": "mc"}]},
+                "status": {
+                    "phase": "Succeeded",
+                    "conditions": [{"type": "Ready", "status": "False"}],
+                    "containerStatuses": [{"name": "mc", "ready": False, "started": False, "restartCount": 0, "state": {"terminated": {"reason": "Completed"}}}],
+                },
+            },
+            {
+                "metadata": {"namespace": "teastore", "name": "teastore-webui-xyz"},
+                "spec": {"containers": [{"name": "webui", "startupProbe": {}, "readinessProbe": {}, "livenessProbe": {}}]},
+                "status": {
+                    "phase": "Running",
+                    "conditions": [{"type": "Ready", "status": "False"}],
+                    "containerStatuses": [
+                        {
+                            "name": "webui",
+                            "ready": False,
+                            "started": False,
+                            "restartCount": 2,
+                            "state": {"waiting": {"reason": "CrashLoopBackOff"}},
+                            "lastState": {"terminated": {"reason": "OOMKilled"}},
+                        }
+                    ],
+                },
+            },
+        ]
+    }
+    events_payload = {
+        "items": [
+            {
+                "reason": "Unhealthy",
+                "involvedObject": {"kind": "Pod", "namespace": "teastore", "name": "teastore-webui-xyz"},
+                "message": "Readiness probe failed: connection refused",
+            }
+        ]
+    }
+
+    def fake_run(cmd: list[str], **_kwargs) -> subprocess.CompletedProcess[str]:
+        if cmd[:2] == ["docker", "inspect"]:
+            return _ok("running\n")
+        if cmd[:3] == ["k3d", "cluster", "list"]:
+            return _ok("NAME\nhub-k3d\n")
+        if "nodes" in cmd:
+            return _ok(json.dumps({"items": [{"metadata": {"name": "n1"}, "status": {"conditions": [{"type": "Ready", "status": "True"}]}}]}))
+        if "pods" in cmd:
+            return _ok(json.dumps(pods_payload))
+        if "events" in cmd:
+            return _ok(json.dumps(events_payload))
+        return _ok("")
+
+    monkeypatch.setattr(cli, "run_cmd", fake_run)
+    res_full = runner.invoke(cli.app, ["status"])
+    assert res_full.exit_code == 0, res_full.output
+    assert "mc-registry-dockerhub" in res_full.output
+    assert "Ready / Active: 1/2 (Completed Jobs: 1)" in res_full.output
+    assert "S/R/L" in res_full.output
+    assert "last=OOMKilled" in res_full.output
+    assert "Readiness probe failed" in res_full.output
+
+    res_issues = runner.invoke(cli.app, ["status", "--only-issues"])
+    assert res_issues.exit_code == 0, res_issues.output
+    assert "teastore-webui-xyz" in res_issues.output
+    assert "grafan" not in res_issues.output
+    assert "minio-" not in res_issues.output
+
+
+def test_export_remediation_kubeconfig_scoped_token(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    fake_cfg = {
+        "clusters": [
+            {
+                "name": "k3d-aws-k3d",
+                "cluster": {
+                    "server": "https://127.0.0.1:6443",
+                    "certificate-authority-data": "ZmFrZS1jYQ==",
+                },
+            }
+        ]
+    }
+
+    def fake_run(cmd: list[str], **_kwargs) -> subprocess.CompletedProcess[str]:
+        if "config" in cmd and "view" in cmd:
+            return _ok(json.dumps(fake_cfg))
+        if "create" in cmd and "token" in cmd:
+            return _ok("fake-scoped-jwt-token\n")
+        return _ok("")
+
+    monkeypatch.setattr(cli, "run_cmd", fake_run)
+    out_file = tmp_path / "remediation.kubeconfig"
+    res = runner.invoke(
+        cli.app,
+        ["export-remediation-kubeconfig", "--cluster", "k3d-aws-k3d", "--output", str(out_file), "--duration", "12h"],
+    )
+    assert res.exit_code == 0, res.output
+    content = out_file.read_text(encoding="utf-8")
+    assert "soar-remediator" in content
+    assert "fake-scoped-jwt-token" in content
+    assert "namespace: teastore" in content
+    assert "cluster-admin" not in content

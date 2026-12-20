@@ -14,3 +14,9 @@ configMapGenerator:
   - name: grafana-dashboard-01-command-center
     files:
       - 01-command-center.json
+  - name: grafana-dashboard-02-observability-infra
+    files:
+      - 02-observability-infra.json
+  - name: grafana-dashboard-03-devsecops-governance
+    files:
+      - 03-devsecops-governance.json

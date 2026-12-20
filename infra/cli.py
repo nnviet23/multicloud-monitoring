@@ -789,19 +789,136 @@ def inspect_mtls_cert_expiry(context: str, secret_name: str, namespace: str = "m
         return (f"error: {exc}", None)
 
 
+def _summarize_pod(pod: dict) -> dict[str, object]:
+    """Extract readiness, restart, probe, and issue diagnostics for a single Kubernetes Pod."""
+    meta = pod.get("metadata") or {}
+    spec = pod.get("spec") or {}
+    status = pod.get("status") or {}
+
+    namespace = str(meta.get("namespace") or "default")
+    name = str(meta.get("name") or "unknown")
+    phase = str(status.get("phase") or "Unknown")
+    is_completed = phase == "Succeeded"
+
+    c_statuses = status.get("containerStatuses") or []
+    spec_containers = spec.get("containers") or []
+    total_cnt = len(c_statuses) if c_statuses else len(spec_containers)
+    ready_cnt = sum(1 for cs in c_statuses if cs.get("ready") is True)
+    restarts = sum(int(cs.get("restartCount") or 0) for cs in c_statuses)
+    started = "True" if (c_statuses and all(cs.get("started") is True for cs in c_statuses)) else "False"
+
+    conditions = status.get("conditions") or []
+    ready_cond = next((str(c.get("status") or "False") for c in conditions if c.get("type") == "Ready"), "False")
+
+    probe_flags: list[str] = []
+    if any("startupProbe" in c for c in spec_containers):
+        probe_flags.append("S")
+    if any("readinessProbe" in c for c in spec_containers):
+        probe_flags.append("R")
+    if any("livenessProbe" in c for c in spec_containers):
+        probe_flags.append("L")
+    probes = "/".join(probe_flags) if probe_flags else "-"
+
+    reasons: list[str] = []
+    state_label = ""
+    for cs in c_statuses:
+        state = cs.get("state") or {}
+        if "waiting" in state and (state["waiting"] or {}).get("reason"):
+            w_reason = str(state["waiting"]["reason"])
+            state_label = state_label or w_reason
+            reasons.append(f"waiting={w_reason}")
+        elif "terminated" in state and (state["terminated"] or {}).get("reason"):
+            t_reason = str(state["terminated"]["reason"])
+            state_label = state_label or t_reason
+            reasons.append(f"terminated={t_reason}")
+        last_term = ((cs.get("lastState") or {}).get("terminated") or {}).get("reason")
+        if last_term:
+            reasons.append(f"last={last_term}")
+
+    status_str = "Completed" if is_completed else (state_label or phase)
+    has_issue = (not is_completed and ready_cond != "True") or restarts > 0
+
+    return {
+        "namespace": namespace,
+        "name": name,
+        "ready": f"{ready_cnt}/{total_cnt}",
+        "status": status_str,
+        "restarts": restarts,
+        "started": started,
+        "ready_cond": ready_cond,
+        "probes": probes,
+        "is_completed": is_completed,
+        "has_issue": has_issue,
+        "reasons": reasons,
+    }
+
+
+def _fetch_cluster_pods_and_events(cluster_name: str) -> tuple[str, list[dict[str, object]], dict[tuple[str, str], str], str | None]:
+    """Query pods (and Warning events if any pod has issues) for one cluster."""
+    ctx = f"k3d-{cluster_name}"
+    pods_res = run_cmd(["kubectl", "--context", ctx, "get", "pods", "-A", "-o", "json"])
+    if pods_res.returncode != 0 or not pods_res.stdout.strip():
+        return (cluster_name, [], {}, pods_res.stderr.strip() or "unreachable")
+    try:
+        items = (json.loads(pods_res.stdout) or {}).get("items") or []
+    except (json.JSONDecodeError, ValueError, TypeError) as exc:
+        return (cluster_name, [], {}, f"parse error: {exc}")
+
+    summaries = [_summarize_pod(p) for p in items]
+    events_map: dict[tuple[str, str], str] = {}
+    if any(bool(s["has_issue"]) for s in summaries):
+        ev_res = run_cmd([
+            "kubectl", "--context", ctx, "get", "events", "-A",
+            "--field-selector", "type=Warning", "-o", "json",
+        ])
+        if ev_res.returncode == 0 and ev_res.stdout.strip():
+            try:
+                ev_items = (json.loads(ev_res.stdout) or {}).get("items") or []
+                for ev in ev_items:
+                    reason = str(ev.get("reason") or "")
+                    if reason not in {"Unhealthy", "Failed", "BackOff"}:
+                        continue
+                    obj = ev.get("involvedObject") or {}
+                    if str(obj.get("kind") or "") != "Pod":
+                        continue
+                    key = (str(obj.get("namespace") or "default"), str(obj.get("name") or ""))
+                    msg = str(ev.get("message") or "").strip().replace("\n", " ")[:140]
+                    events_map[key] = f"{reason}: {msg}"
+            except (json.JSONDecodeError, ValueError, TypeError):
+                pass
+    return (cluster_name, summaries, events_map, None)
+
+
 @app.command("status")
-def status_cmd() -> None:
-    """Inspect k3d clusters, node health, and mounted mTLS certificate expiry on Hub & Spokes."""
+def status_cmd(
+    only_issues: Annotated[
+        bool,
+        typer.Option("--only-issues", help="Show only non-Ready or restarted pods (excluding Completed Jobs)"),
+    ] = False,
+) -> None:
+    """Inspect registry mirrors, k3d clusters, nodes, pod probes, and mounted mTLS cert expiry."""
     console.print("[bold cyan]======================================================================[/bold cyan]")
     console.print("[bold cyan] Multi-Cloud Platform Status Inspection[/bold cyan]")
     console.print("[bold cyan]======================================================================[/bold cyan]")
 
-    # 1. k3d cluster list
+    # 1. Local Pull-Through Registry Mirrors
+    mirror_table = Table(title="Pull-Through Registry Mirrors")
+    mirror_table.add_column("Mirror", style="cyan")
+    mirror_table.add_column("Upstream", style="magenta")
+    mirror_table.add_column("Status", style="green")
+    for mirror_name, remote_url, _volume in REGISTRY_MIRRORS:
+        insp = run_cmd(["docker", "inspect", "--format", "{{.State.Status}}", mirror_name])
+        state = insp.stdout.strip() if (insp.returncode == 0 and insp.stdout.strip()) else "missing/stopped"
+        style = "green" if state == "running" else "yellow"
+        mirror_table.add_row(mirror_name, remote_url, f"[{style}]{state}[/{style}]")
+    console.print(mirror_table)
+
+    # 2. k3d cluster list
     console.print("\n[bold]1. k3d Clusters:[/bold]")
     k3d_list = run_cmd(["k3d", "cluster", "list"])
     console.print(k3d_list.stdout if k3d_list.returncode == 0 else "[yellow]No k3d clusters found.[/yellow]")
 
-    # 2. Kubernetes Nodes
+    # 3. Kubernetes Nodes
     table = Table(title="Kubernetes Cluster Nodes")
     table.add_column("Cluster", style="cyan")
     table.add_column("Node Name", style="magenta")
@@ -827,7 +944,63 @@ def status_cmd() -> None:
 
     console.print(table)
 
-    # 3. Mounted mTLS 1.3 Certificate Expiry on Hub & Spokes (ADR §3.2)
+    # 4. Cluster Pods & Probe Diagnostics (parallel max_workers=2)
+    cluster_names = list(CLUSTER_CONFIGS.keys())
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        pod_results = {
+            res[0]: res for res in pool.map(_fetch_cluster_pods_and_events, cluster_names)
+        }
+
+    for cluster_name in cluster_names:
+        _, summaries, events_map, err = pod_results[cluster_name]
+        if err is not None:
+            console.print(f"\n[yellow][{cluster_name}] Pods unavailable: {err}[/yellow]")
+            continue
+
+        active = [s for s in summaries if not bool(s["is_completed"])]
+        ready_active = sum(1 for s in active if s["ready_cond"] == "True")
+        completed_jobs = sum(1 for s in summaries if bool(s["is_completed"]))
+        console.print(
+            f"\n[bold][{cluster_name}][/bold] Ready / Active: {ready_active}/{len(active)} "
+            f"(Completed Jobs: {completed_jobs})"
+        )
+
+        rows = [s for s in summaries if bool(s["has_issue"])] if only_issues else summaries
+        pod_table = Table(title=f"Pods — {cluster_name}" + (" (issues only)" if only_issues else ""))
+        pod_table.add_column("NAMESPACE", style="cyan")
+        pod_table.add_column("POD", style="magenta")
+        pod_table.add_column("READY", style="white")
+        pod_table.add_column("STATUS", style="green")
+        pod_table.add_column("RESTARTS", style="yellow")
+        pod_table.add_column("STARTED", style="white")
+        pod_table.add_column("READY_COND", style="white")
+        pod_table.add_column("PROBES", style="blue")
+
+        for s in rows:
+            pod_table.add_row(
+                str(s["namespace"]),
+                str(s["name"]),
+                str(s["ready"]),
+                str(s["status"]),
+                str(s["restarts"]),
+                str(s["started"]),
+                str(s["ready_cond"]),
+                str(s["probes"]),
+            )
+        if rows:
+            console.print(pod_table)
+
+        for s in summaries:
+            if not bool(s["has_issue"]):
+                continue
+            key = (str(s["namespace"]), str(s["name"]))
+            diag_parts = list(s["reasons"])  # type: ignore[arg-type]
+            if key in events_map:
+                diag_parts.append(events_map[key])
+            diag_text = " | ".join(diag_parts) if diag_parts else f"status={s['status']}"
+            console.print(f"  [bold red]![/bold red] {s['namespace']}/{s['name']}: {diag_text}")
+
+    # 5. Mounted mTLS 1.3 Certificate Expiry on Hub & Spokes (ADR §3.2)
     cert_table = Table(title="mTLS 1.3 Certificate Expiry (Hub & Spokes)")
     cert_table.add_column("Cluster", style="cyan")
     cert_table.add_column("Secret", style="magenta")
@@ -844,6 +1017,71 @@ def status_cmd() -> None:
 
     console.print(cert_table)
     console.print("\n[bold green]Status inspection complete.[/bold green]")
+
+
+@app.command("export-remediation-kubeconfig")
+def export_remediation_kubeconfig_cmd(
+    cluster: Annotated[str, typer.Option("--cluster", help="Target kubectl context (e.g. k3d-aws-k3d)")],
+    output: Annotated[Path, typer.Option("--output", help="Output path for scoped kubeconfig YAML")],
+    namespace: Annotated[str, typer.Option("--namespace", help="Target namespace for ServiceAccount")] = "teastore",
+    duration: Annotated[str, typer.Option("--duration", help="Token TTL duration (e.g. 24h)")] = "24h",
+) -> None:
+    """Export a minimal least-privilege kubeconfig scoped to ServiceAccount/soar-remediator."""
+    cfg_res = run_cmd(["kubectl", "--context", cluster, "config", "view", "--minify", "--raw", "-o", "json"])
+    if cfg_res.returncode != 0 or not cfg_res.stdout.strip():
+        console.print(f"[red][ERROR] Failed to inspect cluster config for {cluster}: {cfg_res.stderr.strip()}[/red]")
+        raise typer.Exit(code=1)
+    try:
+        cfg_data = json.loads(cfg_res.stdout)
+        cluster_entry = cfg_data["clusters"][0]
+        cluster_name = str(cluster_entry["name"])
+        cluster_server = str(cluster_entry["cluster"]["server"])
+        cluster_ca = str(cluster_entry["cluster"]["certificate-authority-data"])
+    except (json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
+        console.print(f"[red][ERROR] Invalid kubeconfig structure from {cluster}: {exc}[/red]")
+        raise typer.Exit(code=1)
+
+    tok_res = run_cmd([
+        "kubectl", "--context", cluster, "-n", namespace,
+        "create", "token", "soar-remediator", f"--duration={duration}",
+    ])
+    if tok_res.returncode != 0 or not tok_res.stdout.strip():
+        console.print(f"[red][ERROR] Failed to create token for soar-remediator: {tok_res.stderr.strip()}[/red]")
+        raise typer.Exit(code=1)
+
+    scoped_kubeconfig = {
+        "apiVersion": "v1",
+        "kind": "Config",
+        "clusters": [
+            {
+                "name": cluster_name,
+                "cluster": {
+                    "server": cluster_server,
+                    "certificate-authority-data": cluster_ca,
+                },
+            }
+        ],
+        "users": [
+            {
+                "name": "soar-remediator",
+                "user": {"token": tok_res.stdout.strip()},
+            }
+        ],
+        "contexts": [
+            {
+                "name": f"soar-remediator@{cluster_name}",
+                "context": {
+                    "cluster": cluster_name,
+                    "user": "soar-remediator",
+                    "namespace": namespace,
+                },
+            }
+        ],
+        "current-context": f"soar-remediator@{cluster_name}",
+    }
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(yaml.safe_dump(scoped_kubeconfig, sort_keys=False), encoding="utf-8")
+    console.print(f"[green][OK] Exported scoped remediation kubeconfig to {output} (TTL: {duration}).[/green]")
 
 
 def main() -> None:

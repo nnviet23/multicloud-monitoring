@@ -1,5 +1,5 @@
 # Helm values for Grafana Loki (SingleBinary)
-# Chart: grafana/loki | Image: grafana/loki:3.7.11
+# Chart: grafana/loki | Image: grafana/loki:3.6.20
 deploymentMode: SingleBinary
 
 loki:
@@ -73,7 +73,7 @@ loki:
   limits_config:
     retention_period: 168h
     retention_stream:
-      - selector: '{job=~"cicd-security|alertmanager-history"}'
+      - selector: '{job=~"cicd-security|alertmanager-history|soar-audit|cloud-audit"}'
         priority: 1
         period: 2160h
     allow_structured_metadata: true
@@ -87,6 +87,20 @@ loki:
     max_structured_metadata_entries_count: 128
     reject_old_samples: true
     reject_old_samples_max_age: 168h
+
+  rulerConfig:
+    alertmanager_url: http://alertmanager.monitoring.svc.cluster.local:9093
+    enable_alertmanager_v2: true
+    rule_path: /var/loki/rules-temp
+    wal:
+      dir: /var/loki/ruler-wal
+    ring:
+      kvstore:
+        store: inmemory
+    storage:
+      type: local
+      local:
+        directory: /etc/loki/rules
 
 singleBinary:
   replicas: 1
@@ -113,6 +127,14 @@ singleBinary:
   persistence:
     enabled: true
     size: 2Gi
+  extraVolumes:
+    - name: loki-alert-rules
+      configMap:
+        name: loki-alert-rules
+  extraVolumeMounts:
+    - name: loki-alert-rules
+      mountPath: /etc/loki/rules/fake
+      readOnly: true
 
 # Disable distributed components and heavy caches for 20 GB RAM workstation
 backend:
@@ -136,3 +158,15 @@ lokiCanary:
   enabled: false
 test:
   enabled: false
+
+extraObjects:
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: loki-alert-rules
+      namespace: monitoring
+      labels:
+        app.kubernetes.io/name: loki
+    data:
+      soar-rules.yaml: |
+        groups: []

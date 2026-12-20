@@ -4,3 +4,8 @@ kind: Kustomization
 resources:
   - ../kyverno
   - ../network/common
+  - 16-dynamic-ip-blocklist-networkpolicy.yaml
+  - 17-allow-teastore-wan-ingress-networkpolicy.yaml
+  - 20-soar-remediator-sa.yaml
+  - 21-soar-remediator-role.yaml
+  - 22-soar-remediator-rolebinding.yaml

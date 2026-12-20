@@ -7,30 +7,42 @@ metadata:
     policies.kyverno.io/title: "Allow Core DNS, Microservices, and OTLP Traffic"
     policies.kyverno.io/category: "Network Security (SEC-03)"
     policies.kyverno.io/description: >-
-      Allow essential ingress and egress traffic for TeaStore microservices,
-      including CoreDNS (port 53), HTTP service mesh (port 8080), MySQL (port 3306),
-      and OTLP gRPC telemetry egress (port 4317).
+      Allow essential ingress and egress traffic for non-quarantined TeaStore microservices,
+      including CoreDNS (port 53), intra-namespace HTTP service mesh (port 8080), MySQL (port 3306),
+      and OTLP gRPC telemetry egress (port 4317). External ingress to teastore-webui:8080 is
+      exclusively owned by NetworkPolicy/dynamic-ip-blocklist.
 spec:
-  podSelector: {}
+  podSelector:
+    matchExpressions:
+      - key: quarantine
+        operator: NotIn
+        values:
+          - "true"
   policyTypes:
     - Ingress
     - Egress
   ingress:
-    # 1. Allow intra-namespace HTTP traffic (8080) and WAN / k3d NodePort ingress (172.28.0.0/16, 10.42.0.0/16)
+    # 1. Allow intra-namespace HTTP traffic (8080) only between non-quarantined Pods
     - from:
-        - podSelector: {}
-        - ipBlock:
-            cidr: 172.28.0.0/16
-        - ipBlock:
-            cidr: 10.42.0.0/16
+        - podSelector:
+            matchExpressions:
+              - key: quarantine
+                operator: NotIn
+                values:
+                  - "true"
       ports:
         - protocol: TCP
           port: 8080
-    # 2. Allow MySQL database traffic (3306) only from teastore-persistence and Spoke OTel Collector
+    # 2. Allow MySQL database traffic (3306) only from non-quarantined teastore-persistence and Spoke OTel Collector
     - from:
         - podSelector:
             matchLabels:
               app: teastore-persistence
+            matchExpressions:
+              - key: quarantine
+                operator: NotIn
+                values:
+                  - "true"
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: monitoring
@@ -40,14 +52,6 @@ spec:
       ports:
         - protocol: TCP
           port: 3306
-    # 3. Allow k3s system / svclb LoadBalancer ingress for TeaStore WebUI (8080)
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-      ports:
-        - protocol: TCP
-          port: 8080
   egress:
     # 1. CoreDNS / kube-dns resolution (UDP & TCP port 53)
     - to:
@@ -59,13 +63,18 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
-    # 2. Intra-microservice HTTP communication (WebUI -> Auth, Image, Recommender, Registry, Persistence)
+    # 2. Intra-microservice HTTP communication only to non-quarantined Pods
     - to:
-        - podSelector: {}
+        - podSelector:
+            matchExpressions:
+              - key: quarantine
+                operator: NotIn
+                values:
+                  - "true"
       ports:
         - protocol: TCP
           port: 8080
-    # 3. Database egress to MySQL (port 3306, restricted at DB ingress by 15-allow-teastore-db-networkpolicy)
+    # 3. Database egress to MySQL (port 3306, restricted at DB ingress)
     - to:
         - podSelector:
             matchLabels:

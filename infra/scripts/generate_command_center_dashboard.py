@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
-"""Deterministic generator and validator for the single Master Grafana Dashboard.
+"""Deterministic generator and validator for the 3 role-based Grafana Dashboards.
 
-Generates ``deploy/platform/observability/grafana/dashboards/01-command-center.json``
-conforming strictly to ``docs/architecture/architecture.md`` §4:
-  - 1 Master Dashboard (uid: multicloud-command-center)
-  - Row 0 always expanded ("above the fold"); Rows 1, 2, 3 lazy-loaded (collapsed: true)
-  - lineInterpolation: "linear" (no "smooth"), zero pie charts
-  - $cluster variable decoupled from traces_spanmetrics_calls_total
-  - Local timeFrom ("28d" / "7d") on Governance / SLO panels
-  - DevSecOps SARIF deduped by run_id on branch="main", Spoke cert expiry, Loki Alert History
+Generates inside ``deploy/platform/observability/grafana/dashboards/``:
+  1. ``01-command-center.json`` (uid: ``multicloud-command-center``) — Executive & SLO
+  2. ``02-observability-infra.json`` (uid: ``multicloud-observability-infra``) — Deep-Dive
+  3. ``03-devsecops-governance.json`` (uid: ``multicloud-devsecops-governance``) — DevSecOps & SOAR
 """
 
 from __future__ import annotations
@@ -19,7 +15,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DASHBOARD_PATH = REPO_ROOT / "deploy" / "platform" / "observability" / "grafana" / "dashboards" / "01-command-center.json"
+DASHBOARD_DIR = REPO_ROOT / "deploy" / "platform" / "observability" / "grafana" / "dashboards"
 
 DS_PROM = {"type": "prometheus", "uid": "prometheus"}
 DS_LOKI = {"type": "loki", "uid": "loki"}
@@ -128,14 +124,38 @@ def _row(pid: int, title: str, y: int, panels: list[dict]) -> dict:
     }
 
 
-def build_dashboard() -> dict:
-    """Build the complete Master Command Center dashboard dictionary."""
-    # Row 0 — Always visible ("Above the Fold")
-    row0_panels: list[dict] = [
+def _cluster_service_vars() -> list[dict]:
+    return [
+        {
+            "name": "cluster",
+            "type": "query",
+            "datasource": DS_PROM,
+            "query": {"query": 'label_values(up{k8s_cluster_name!=""}, k8s_cluster_name)', "refId": "StandardVariableQuery"},
+            "includeAll": True,
+            "multi": True,
+            "current": {"text": "All", "value": "$__all"},
+            "refresh": 2,
+        },
+        {
+            "name": "service",
+            "type": "query",
+            "datasource": DS_PROM,
+            "query": {"query": 'label_values(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster"}, service_name)', "refId": "StandardVariableQuery"},
+            "includeAll": True,
+            "multi": True,
+            "current": {"text": "All", "value": "$__all"},
+            "refresh": 2,
+        },
+    ]
+
+
+def build_command_center() -> dict:
+    """01 - Executive & SLO Command Center (uid: multicloud-command-center)."""
+    panels: list[dict] = [
         _stat(
             1,
             "Cluster Health",
-            {"h": 4, "w": 4, "x": 0, "y": 0},
+            {"h": 4, "w": 6, "x": 0, "y": 0},
             [_prom_target("A", 'count(count by (k8s_cluster_name) (up{k8s_cluster_name=~"$cluster"} == 1))', instant=True)],
             unit="short",
             thresholds=[{"color": "red", "value": None}, {"color": "yellow", "value": 2}, {"color": "green", "value": 3}],
@@ -143,7 +163,7 @@ def build_dashboard() -> dict:
         _stat(
             2,
             "SLO Error Budget",
-            {"h": 4, "w": 4, "x": 4, "y": 0},
+            {"h": 4, "w": 6, "x": 6, "y": 0},
             [
                 _prom_target(
                     "A",
@@ -158,7 +178,7 @@ def build_dashboard() -> dict:
         _stat(
             3,
             "Error Ratio",
-            {"h": 4, "w": 4, "x": 8, "y": 0},
+            {"h": 4, "w": 6, "x": 12, "y": 0},
             [
                 _prom_target(
                     "A",
@@ -172,7 +192,7 @@ def build_dashboard() -> dict:
         _stat(
             4,
             "P95 Latency",
-            {"h": 4, "w": 4, "x": 12, "y": 0},
+            {"h": 4, "w": 6, "x": 18, "y": 0},
             [
                 _prom_target(
                     "A",
@@ -183,12 +203,26 @@ def build_dashboard() -> dict:
             unit="ms",
             thresholds=[{"color": "green", "value": None}, {"color": "yellow", "value": 350}, {"color": "red", "value": 500}],
         ),
+        _stat(
+            5,
+            "Concurrent Active Requests",
+            {"h": 4, "w": 8, "x": 0, "y": 4},
+            [
+                _prom_target(
+                    "A",
+                    'sum(http_server_active_requests{k8s_cluster_name=~"$cluster",service_name=~"$service"}) or vector(0)',
+                    instant=True,
+                )
+            ],
+            unit="short",
+            thresholds=[{"color": "green", "value": None}, {"color": "yellow", "value": 50}, {"color": "red", "value": 150}],
+        ),
         {
-            "id": 5,
+            "id": 6,
             "type": "bargauge",
             "title": "RAM / 20GB",
             "datasource": DS_PROM,
-            "gridPos": {"h": 4, "w": 4, "x": 16, "y": 0},
+            "gridPos": {"h": 4, "w": 8, "x": 8, "y": 4},
             "targets": [
                 _prom_target(
                     "A",
@@ -216,25 +250,17 @@ def build_dashboard() -> dict:
             "options": {"displayMode": "gradient", "orientation": "horizontal", "reduceOptions": {"calcs": ["lastNotNull"]}},
         },
         _stat(
-            6,
-            "Certs & Firing",
-            {"h": 4, "w": 4, "x": 20, "y": 0},
-            [
-                _prom_target("A", 'count(ALERTS{alertstate="firing",severity="critical"}) or vector(0)', legend="Critical", instant=True),
-                _prom_target(
-                    "B",
-                    'min((certmanager_certificate_expiration_timestamp_seconds - time()) / 86400)',
-                    legend="Min Cert Days",
-                    instant=True,
-                ),
-            ],
+            7,
+            "Critical Firing Alerts",
+            {"h": 4, "w": 8, "x": 16, "y": 4},
+            [_prom_target("A", 'count(ALERTS{alertstate="firing",severity="critical"}) or vector(0)', instant=True)],
             unit="short",
             thresholds=[{"color": "green", "value": None}, {"color": "yellow", "value": 1}, {"color": "red", "value": 3}],
         ),
         _ts(
-            7,
+            8,
             "Traffic & Errors",
-            {"h": 7, "w": 12, "x": 0, "y": 4},
+            {"h": 7, "w": 12, "x": 0, "y": 8},
             [
                 _prom_target(
                     "A",
@@ -250,9 +276,9 @@ def build_dashboard() -> dict:
             unit="reqps",
         ),
         _ts(
-            8,
+            9,
             "Latency P50/P95/P99",
-            {"h": 7, "w": 12, "x": 12, "y": 4},
+            {"h": 7, "w": 12, "x": 12, "y": 8},
             [
                 _prom_target(
                     "A",
@@ -273,12 +299,42 @@ def build_dashboard() -> dict:
             unit="ms",
             thresholds=[{"color": "green", "value": None}, {"color": "red", "value": 500}],
         ),
+        _ts(
+            10,
+            "Pyrra Burn Rate",
+            {"h": 7, "w": 12, "x": 0, "y": 15},
+            [
+                _prom_target(
+                    "A",
+                    'slo:requests_error:ratio_rate5m{slo="teastore-webui-availability"} / (1 - 0.995)',
+                    legend="availability 5m burn",
+                ),
+                _prom_target(
+                    "B",
+                    'slo:requests_error:ratio_rate1h{slo="teastore-webui-availability"} / (1 - 0.995)',
+                    legend="availability 1h burn",
+                ),
+                _prom_target(
+                    "C",
+                    'slo:requests_error:ratio_rate5m{slo="teastore-webui-latency"} / (1 - 0.95)',
+                    legend="latency 5m burn",
+                ),
+                _prom_target(
+                    "D",
+                    'slo:requests_error:ratio_rate1h{slo="teastore-webui-latency"} / (1 - 0.95)',
+                    legend="latency 1h burn",
+                ),
+            ],
+            unit="short",
+            thresholds=[{"color": "green", "value": None}, {"color": "red", "value": 14.4}],
+            time_from="28d",
+        ),
         {
-            "id": 9,
+            "id": 11,
             "type": "bargauge",
             "title": "CPU & RAM %",
             "datasource": DS_PROM,
-            "gridPos": {"h": 6, "w": 12, "x": 0, "y": 11},
+            "gridPos": {"h": 7, "w": 12, "x": 12, "y": 15},
             "targets": [
                 _prom_target(
                     "A",
@@ -308,15 +364,15 @@ def build_dashboard() -> dict:
             "options": {"displayMode": "lcd", "orientation": "horizontal", "reduceOptions": {"calcs": ["lastNotNull"]}},
         },
         {
-            "id": 10,
+            "id": 12,
             "type": "table",
             "title": "Active Firing Alerts",
             "datasource": DS_PROM,
-            "gridPos": {"h": 6, "w": 12, "x": 12, "y": 11},
+            "gridPos": {"h": 7, "w": 24, "x": 0, "y": 22},
             "targets": [
                 _prom_target(
                     "A",
-                    'ALERTS{alertstate="firing",k8s_cluster_name=~"$cluster"}',
+                    'ALERTS{alertstate="firing",k8s_cluster_name=~"$cluster|^$"}',
                     instant=True,
                 )
             ],
@@ -334,25 +390,40 @@ def build_dashboard() -> dict:
         },
     ]
 
-    # Row 1 (Collapsed) — Observability: Topology, Logs & Traces
+    return {
+        "uid": "multicloud-command-center",
+        "title": "01 - Executive & SLO Command Center",
+        "tags": ["multicloud", "executive", "slo", "command-center"],
+        "timezone": "browser",
+        "schemaVersion": 39,
+        "version": 2,
+        "refresh": "1m",
+        "time": {"from": "now-1h", "to": "now"},
+        "templating": {"list": _cluster_service_vars()},
+        "panels": panels,
+    }
+
+
+def build_observability_infra() -> dict:
+    """02 - Observability & Infra Deep-Dive (uid: multicloud-observability-infra)."""
     row1 = _row(
         100,
         "Observability — Topology, Logs & Traces",
-        17,
+        0,
         [
             {
                 "id": 101,
                 "type": "nodeGraph",
                 "title": "Service Topology",
                 "datasource": DS_TEMPO,
-                "gridPos": {"h": 8, "w": 12, "x": 0, "y": 18},
+                "gridPos": {"h": 8, "w": 12, "x": 0, "y": 1},
                 "targets": [{"datasource": DS_TEMPO, "refId": "A", "queryType": "serviceMap"}],
                 "fieldConfig": {"defaults": {}, "overrides": []},
             },
             _ts(
                 102,
                 "Log Error Rate",
-                {"h": 8, "w": 12, "x": 12, "y": 18},
+                {"h": 8, "w": 12, "x": 12, "y": 1},
                 [
                     _loki_target(
                         "A",
@@ -367,7 +438,7 @@ def build_dashboard() -> dict:
                 "type": "logs",
                 "title": "Log Stream",
                 "datasource": DS_LOKI,
-                "gridPos": {"h": 8, "w": 12, "x": 0, "y": 26},
+                "gridPos": {"h": 8, "w": 12, "x": 0, "y": 9},
                 "targets": [
                     _loki_target("A", '{k8s_cluster_name=~"$cluster",service_name=~"$service"}')
                 ],
@@ -378,14 +449,14 @@ def build_dashboard() -> dict:
                 "type": "table",
                 "title": "Slow & Error Traces",
                 "datasource": DS_TEMPO,
-                "gridPos": {"h": 8, "w": 12, "x": 12, "y": 26},
+                "gridPos": {"h": 8, "w": 12, "x": 12, "y": 9},
                 "targets": [
                     {
                         "datasource": DS_TEMPO,
                         "refId": "A",
-                        "queryType": "traceqlSearch",
+                        "queryType": "traceql",
+                        "query": "{ duration > 500ms || status = error }",
                         "limit": 20,
-                        "filters": [{"id": "duration", "operator": ">", "scope": "span", "tag": "duration", "value": ["500ms"]}],
                     }
                 ],
                 "fieldConfig": {"defaults": {"unit": "ms"}, "overrides": []},
@@ -393,26 +464,41 @@ def build_dashboard() -> dict:
         ],
     )
 
-    # Row 2 (Collapsed) — Infrastructure, OTel Pipeline & Database
     row2 = _row(
         200,
         "Infrastructure, OTel Pipeline & Database",
-        18,
+        1,
         [
             _ts(
                 201,
-                "Host CPU & Disk",
-                {"h": 7, "w": 12, "x": 0, "y": 19},
+                "Node CPU Utilization %",
+                {"h": 7, "w": 12, "x": 0, "y": 2},
                 [
-                    _prom_target("A", 'avg by (k8s_cluster_name) (k8s_node_cpu_utilization{k8s_cluster_name=~"$cluster"}) * 100', legend="{{k8s_cluster_name}} CPU%"),
-                    _prom_target("B", 'sum by (k8s_cluster_name) (rate(system_network_io_bytes_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} Net B/s"),
+                    _prom_target(
+                        "A",
+                        'avg by (k8s_cluster_name) (k8s_node_cpu_utilization{k8s_cluster_name=~"$cluster"}) * 100',
+                        legend="{{k8s_cluster_name}} CPU%",
+                    )
                 ],
-                unit="short",
+                unit="percent",
             ),
             _ts(
                 202,
+                "Node Network I/O B/s",
+                {"h": 7, "w": 12, "x": 12, "y": 2},
+                [
+                    _prom_target(
+                        "A",
+                        'sum by (k8s_cluster_name) (rate(system_network_io_bytes_total{k8s_cluster_name=~"$cluster"}[5m]))',
+                        legend="{{k8s_cluster_name}} Net B/s",
+                    )
+                ],
+                unit="Bps",
+            ),
+            _ts(
+                203,
                 "OTel Dropped & Refused",
-                {"h": 7, "w": 12, "x": 12, "y": 19},
+                {"h": 7, "w": 12, "x": 0, "y": 9},
                 [
                     _prom_target("A", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total[5m]))', legend="{{k8s_cluster_name}} failed spans"),
                     _prom_target("B", 'sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total[5m]))', legend="{{k8s_cluster_name}} refused spans"),
@@ -420,9 +506,9 @@ def build_dashboard() -> dict:
                 unit="ops",
             ),
             _ts(
-                203,
+                204,
                 "JVM Heap Usage",
-                {"h": 7, "w": 12, "x": 0, "y": 26},
+                {"h": 7, "w": 12, "x": 12, "y": 9},
                 [
                     _prom_target(
                         "A",
@@ -433,9 +519,9 @@ def build_dashboard() -> dict:
                 unit="bytes",
             ),
             _ts(
-                204,
+                205,
                 "MySQL Ops & Locks",
-                {"h": 7, "w": 12, "x": 12, "y": 26},
+                {"h": 7, "w": 24, "x": 0, "y": 16},
                 [
                     _prom_target("A", 'sum by (command) (rate(mysql_commands_total[5m]))', legend="{{command}}"),
                     _prom_target("B", 'sum(rate(mysql_locks_total[5m]))', legend="locks/s"),
@@ -445,197 +531,239 @@ def build_dashboard() -> dict:
         ],
     )
 
-    # Row 3 (Collapsed) — Governance: SLO Burn Rate, DevSecOps SARIF & Alert History
-    row3 = _row(
-        300,
-        "Governance — SLO Burn Rate & DevSecOps SARIF",
-        19,
-        [
-            _ts(
-                301,
-                "Pyrra Burn Rate",
-                {"h": 7, "w": 12, "x": 0, "y": 20},
-                [
-                    _prom_target("A", 'slo:requests_error:ratio_rate5m{slo=~"teastore-webui-.*"} / (1 - 0.995)', legend="{{slo}} 5m burn"),
-                    _prom_target("B", 'slo:requests_error:ratio_rate1h{slo=~"teastore-webui-.*"} / (1 - 0.995)', legend="{{slo}} 1h burn"),
-                ],
-                unit="short",
-                thresholds=[{"color": "green", "value": None}, {"color": "red", "value": 14.4}],
-                time_from="28d",
-            ),
-            _stat(
-                302,
-                "SARIF Open Findings",
-                {"h": 7, "w": 6, "x": 12, "y": 20},
-                [
-                    _loki_target(
-                        "A",
-                        'count(sum by (tool_name, run_id, fingerprint) (count_over_time({job="cicd-security",branch="main"} | json [7d])))',
-                    )
-                ],
-                unit="short",
-                thresholds=[{"color": "green", "value": None}, {"color": "yellow", "value": 1}, {"color": "red", "value": 5}],
-                time_from="7d",
-                ds=DS_LOKI,
-            ),
-            _stat(
-                303,
-                "Spoke Cert Expiry",
-                {"h": 7, "w": 6, "x": 18, "y": 20},
-                [
-                    _prom_target(
-                        "A",
-                        '(certmanager_certificate_expiration_timestamp_seconds{name=~".*otel.*|.*spoke.*"} - time()) / 86400',
-                        legend="{{name}}",
-                        instant=True,
-                    )
-                ],
-                unit="d",
-                thresholds=[{"color": "red", "value": None}, {"color": "yellow", "value": 7}, {"color": "green", "value": 15}],
-            ),
-            {
-                "id": 304,
-                "type": "table",
-                "title": "SARIF Security Findings",
-                "datasource": DS_LOKI,
-                "timeFrom": "7d",
-                "gridPos": {"h": 8, "w": 12, "x": 0, "y": 27},
-                "targets": [
-                    _loki_target(
-                        "A",
-                        '{job="cicd-security",branch="main"} | json | line_format "{{.run_id}} | {{.tool_name}} | {{.severity}} | {{.rule_id}} | {{.file_path}}:{{.line}}"',
-                    )
-                ],
-                "fieldConfig": {"defaults": {}, "overrides": []},
-            },
-            {
-                "id": 305,
-                "type": "logs",
-                "title": "Alert History (90d)",
-                "datasource": DS_LOKI,
-                "timeFrom": "28d",
-                "gridPos": {"h": 8, "w": 12, "x": 12, "y": 27},
-                "targets": [
-                    _loki_target("A", '{job="alertmanager-history"} | json')
-                ],
-                "options": {"showTime": True, "wrapLogMessage": True, "enableLogDetails": True},
-            },
-        ],
-    )
-
     return {
-        "uid": "multicloud-command-center",
-        "title": "01 - Multi-Cloud Command Center",
-        "tags": ["multicloud", "command-center", "slo", "devsecops"],
+        "uid": "multicloud-observability-infra",
+        "title": "02 - Observability & Infra Deep-Dive",
+        "tags": ["multicloud", "observability", "infra", "otel", "mysql"],
         "timezone": "browser",
         "schemaVersion": 39,
         "version": 1,
         "refresh": "1m",
         "time": {"from": "now-1h", "to": "now"},
-        "templating": {
-            "list": [
-                {
-                    "name": "cluster",
-                    "type": "query",
-                    "datasource": DS_PROM,
-                    "query": {"query": 'label_values(up{k8s_cluster_name!=""}, k8s_cluster_name)', "refId": "StandardVariableQuery"},
-                    "includeAll": True,
-                    "multi": True,
-                    "current": {"text": "All", "value": "$__all"},
-                    "refresh": 2,
-                },
-                {
-                    "name": "env",
-                    "type": "query",
-                    "datasource": DS_PROM,
-                    "query": {"query": 'label_values(up{deployment_environment_name!=""}, deployment_environment_name)', "refId": "StandardVariableQuery"},
-                    "includeAll": True,
-                    "multi": False,
-                    "current": {"text": "All", "value": "$__all"},
-                    "refresh": 2,
-                },
-                {
-                    "name": "service",
-                    "type": "query",
-                    "datasource": DS_PROM,
-                    "query": {"query": 'label_values(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster"}, service_name)', "refId": "StandardVariableQuery"},
-                    "includeAll": True,
-                    "multi": True,
-                    "current": {"text": "All", "value": "$__all"},
-                    "refresh": 2,
-                },
-            ]
-        },
-        "panels": [*row0_panels, row1, row2, row3],
+        "templating": {"list": _cluster_service_vars()},
+        "panels": [row1, row2],
     }
 
 
-def validate_dashboard(dash: dict) -> list[str]:
-    """Validate all ADR §5.2 dashboard invariants."""
+def build_devsecops_governance() -> dict:
+    """03 - DevSecOps & SOAR Governance (uid: multicloud-devsecops-governance)."""
+    panels: list[dict] = [
+        _stat(
+            301,
+            "SARIF Open Findings",
+            {"h": 6, "w": 12, "x": 0, "y": 0},
+            [
+                _loki_target(
+                    "A",
+                    'count(sum by (tool_name, fingerprint) (count_over_time({job="cicd-security",branch="main"} | json [7d])))',
+                )
+            ],
+            unit="short",
+            thresholds=[{"color": "green", "value": None}, {"color": "yellow", "value": 1}, {"color": "red", "value": 5}],
+            time_from="7d",
+            ds=DS_LOKI,
+        ),
+        _stat(
+            302,
+            "Spoke mTLS Cert Expiry",
+            {"h": 6, "w": 12, "x": 12, "y": 0},
+            [
+                _prom_target(
+                    "A",
+                    '(certmanager_certificate_expiration_timestamp_seconds{name=~".*otel.*|.*spoke.*"} - time()) / 86400',
+                    legend="{{name}}",
+                    instant=True,
+                )
+            ],
+            unit="d",
+            thresholds=[{"color": "red", "value": None}, {"color": "yellow", "value": 7}, {"color": "green", "value": 15}],
+        ),
+        {
+            "id": 303,
+            "type": "table",
+            "title": "SARIF Security Findings",
+            "datasource": DS_LOKI,
+            "timeFrom": "7d",
+            "gridPos": {"h": 9, "w": 12, "x": 0, "y": 6},
+            "targets": [
+                _loki_target(
+                    "A",
+                    '{job="cicd-security",branch="main"} | json | line_format "{{.run_id}} | {{.tool_name}} | {{.severity}} | {{.rule_id}} | {{.file_path}}:{{.line}}"',
+                )
+            ],
+            "fieldConfig": {"defaults": {}, "overrides": []},
+        },
+        {
+            "id": 304,
+            "type": "logs",
+            "title": "Alert History (90d)",
+            "datasource": DS_LOKI,
+            "timeFrom": "28d",
+            "gridPos": {"h": 9, "w": 12, "x": 12, "y": 6},
+            "targets": [_loki_target("A", '{job="alertmanager-history"} | json')],
+            "options": {"showTime": True, "wrapLogMessage": True, "enableLogDetails": True},
+        },
+    ]
+
+    return {
+        "uid": "multicloud-devsecops-governance",
+        "title": "03 - DevSecOps & SOAR Governance",
+        "tags": ["multicloud", "devsecops", "sarif", "soar", "governance"],
+        "timezone": "browser",
+        "schemaVersion": 39,
+        "version": 1,
+        "refresh": "5m",
+        "time": {"from": "now-7d", "to": "now"},
+        "templating": {"list": []},
+        "panels": panels,
+    }
+
+
+def build_dashboards() -> dict[str, dict]:
+    """Return mapping of filename -> dashboard JSON dictionary."""
+    return {
+        "01-command-center.json": build_command_center(),
+        "02-observability-infra.json": build_observability_infra(),
+        "03-devsecops-governance.json": build_devsecops_governance(),
+    }
+
+
+def _check_no_overlaps(panels: list[dict], context: str, errors: list[str]) -> None:
+    boxes: list[tuple[str, int, int, int, int]] = []
+    for p in panels:
+        gp = p.get("gridPos") or {}
+        x, y, w, h = gp.get("x", 0), gp.get("y", 0), gp.get("w", 0), gp.get("h", 0)
+        title = p.get("title", f"id={p.get('id')}")
+        for otitle, ox, oy, ow, oh in boxes:
+            if x < ox + ow and x + w > ox and y < oy + oh and y + h > oy:
+                errors.append(f"[{context}] Overlapping gridPos between '{title}' and '{otitle}'")
+        boxes.append((title, x, y, w, h))
+
+
+def validate_dashboards(dashboards: dict[str, dict]) -> list[str]:
+    """Validate structural, UX, and bug-fix invariants across all 3 dashboards."""
     errors: list[str] = []
-    if dash.get("uid") != "multicloud-command-center":
-        errors.append("Dashboard uid must be 'multicloud-command-center'")
-    if dash.get("title") != "01 - Multi-Cloud Command Center":
-        errors.append("Dashboard title must be '01 - Multi-Cloud Command Center'")
+    expected = {
+        "01-command-center.json": ("multicloud-command-center", "01 - Executive & SLO Command Center"),
+        "02-observability-infra.json": ("multicloud-observability-infra", "02 - Observability & Infra Deep-Dive"),
+        "03-devsecops-governance.json": ("multicloud-devsecops-governance", "03 - DevSecOps & SOAR Governance"),
+    }
+    if set(dashboards.keys()) != set(expected.keys()):
+        errors.append(f"Expected dashboards {sorted(expected.keys())}, got {sorted(dashboards.keys())}")
+        return errors
 
-    vars_map = {v["name"]: v for v in dash.get("templating", {}).get("list", [])}
-    cluster_q = json.dumps(vars_map.get("cluster", {}).get("query", ""))
-    if "traces_spanmetrics_calls_total" in cluster_q:
-        errors.append("$cluster variable must not depend on traces_spanmetrics_calls_total")
+    for fname, (uid, title) in expected.items():
+        dash = dashboards[fname]
+        if dash.get("uid") != uid:
+            errors.append(f"[{fname}] uid must be '{uid}'")
+        if dash.get("title") != title:
+            errors.append(f"[{fname}] title must be '{title}'")
+        if dash.get("schemaVersion") != 39:
+            errors.append(f"[{fname}] schemaVersion must be 39")
 
-    collapsed_rows = [p for p in dash.get("panels", []) if p.get("type") == "row" and p.get("collapsed") is True]
-    if len(collapsed_rows) != 3:
-        errors.append(f"Expected 3 lazy-loaded collapsed rows (Row 1/2/3), found {len(collapsed_rows)}")
+        top_panels = dash.get("panels", [])
+        _check_no_overlaps(top_panels, fname, errors)
 
-    all_panels: list[dict] = []
-    for p in dash.get("panels", []):
-        if p.get("type") == "row":
-            all_panels.extend(p.get("panels", []))
-        else:
-            all_panels.append(p)
+        seen_ids: set[int] = set()
+        all_panels: list[dict] = []
+        for p in top_panels:
+            pid = p.get("id")
+            if pid in seen_ids:
+                errors.append(f"[{fname}] Duplicate panel.id {pid}")
+            seen_ids.add(pid)
+            if p.get("type") == "row":
+                row_panels = p.get("panels", [])
+                _check_no_overlaps(row_panels, f"{fname}:{p.get('title')}", errors)
+                for rp in row_panels:
+                    rpid = rp.get("id")
+                    if rpid in seen_ids:
+                        errors.append(f"[{fname}] Duplicate panel.id {rpid}")
+                    seen_ids.add(rpid)
+                all_panels.extend(row_panels)
+            else:
+                all_panels.append(p)
 
-    for p in all_panels:
-        if p.get("type") == "piechart":
-            errors.append(f"Pie chart forbidden (panel '{p.get('title')}')")
-        interp = p.get("fieldConfig", {}).get("defaults", {}).get("custom", {}).get("lineInterpolation")
-        if p.get("type") == "timeseries" and interp != "linear":
-            errors.append(f"Time series '{p.get('title')}' must use lineInterpolation='linear' (found: {interp})")
+        all_exprs = " ".join(
+            str(t.get("expr") or t.get("query") or "")
+            for p in all_panels
+            for t in (p.get("targets") or [])
+        )
+        for v in dash.get("templating", {}).get("list", []):
+            vname = v.get("name", "")
+            if vname == "cluster" and "traces_spanmetrics_calls_total" in json.dumps(v.get("query", "")):
+                errors.append(f"[{fname}] $cluster must not depend on traces_spanmetrics_calls_total")
+            if f"${vname}" not in all_exprs:
+                errors.append(f"[{fname}] Dead templating variable '${vname}' is not used in any panel query")
 
-    blob = json.dumps(dash)
-    for required_token in ("cicd-security", "run_id", "alertmanager-history", "certmanager_certificate_expiration_timestamp_seconds"):
-        if required_token not in blob:
-            errors.append(f"Missing required governance query token: {required_token}")
+        for p in all_panels:
+            if p.get("type") == "piechart":
+                errors.append(f"[{fname}] Pie chart forbidden (panel '{p.get('title')}')")
+            if p.get("title") in {"Certs & Firing", "Host CPU & Disk"}:
+                errors.append(f"[{fname}] Deprecated misleading panel title '{p.get('title')}'")
+            if p.get("type") == "timeseries":
+                interp = p.get("fieldConfig", {}).get("defaults", {}).get("custom", {}).get("lineInterpolation")
+                if interp != "linear":
+                    errors.append(f"[{fname}] Time series '{p.get('title')}' must use lineInterpolation='linear'")
+
+    d1_blob = json.dumps(dashboards["01-command-center.json"])
+    for tok in (
+        "http_server_active_requests",
+        "Critical Firing Alerts",
+        'k8s_cluster_name=~\\"$cluster|^$\\"',
+        "(1 - 0.995)",
+        "(1 - 0.95)",
+    ):
+        if tok not in d1_blob:
+            errors.append(f"[01-command-center.json] Missing required token: {tok}")
+
+    d2 = dashboards["02-observability-infra.json"]
+    collapsed_rows = [p for p in d2.get("panels", []) if p.get("type") == "row" and p.get("collapsed") is True]
+    if len(collapsed_rows) != 2:
+        errors.append(f"[02-observability-infra.json] Expected 2 collapsed rows, found {len(collapsed_rows)}")
+    d2_blob = json.dumps(d2)
+    for tok in ("{ duration > 500ms || status = error }", "Node CPU Utilization %", "Node Network I/O B/s"):
+        if tok not in d2_blob:
+            errors.append(f"[02-observability-infra.json] Missing required token: {tok}")
+
+    d3_blob = json.dumps(dashboards["03-devsecops-governance.json"])
+    for tok in ("sum by (tool_name, fingerprint)", "alertmanager-history", "certmanager_certificate_expiration_timestamp_seconds"):
+        if tok not in d3_blob:
+            errors.append(f"[03-devsecops-governance.json] Missing required token: {tok}")
 
     return errors
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate or verify 01-command-center.json")
-    parser.add_argument("--check", action="store_true", help="Verify committed JSON matches generator and ADR rules")
+    parser = argparse.ArgumentParser(description="Generate or verify the 3 role-based Grafana dashboards")
+    parser.add_argument("--check", action="store_true", help="Verify committed JSON files match generator and invariants")
     args = parser.parse_args()
 
-    dash = build_dashboard()
-    errs = validate_dashboard(dash)
+    dashboards = build_dashboards()
+    errs = validate_dashboards(dashboards)
     if errs:
         for e in errs:
             print(f"[ERROR] {e}", file=sys.stderr)
         return 1
 
-    rendered = json.dumps(dash, indent=2, ensure_ascii=False) + "\n"
     if args.check:
-        if not DASHBOARD_PATH.is_file():
-            print(f"[ERROR] Missing {DASHBOARD_PATH}", file=sys.stderr)
-            return 1
-        actual = DASHBOARD_PATH.read_text(encoding="utf-8")
-        if actual != rendered:
-            print(f"[ERROR] {DASHBOARD_PATH} is out of date. Re-run generate_command_center_dashboard.py.", file=sys.stderr)
-            return 1
-        print(f"[OK] {DASHBOARD_PATH.name} verified (0 smooth, 0 piechart, 3 collapsed rows, $cluster decoupled).")
+        for fname, dash in dashboards.items():
+            path = DASHBOARD_DIR / fname
+            if not path.is_file():
+                print(f"[ERROR] Missing {path}", file=sys.stderr)
+                return 1
+            rendered = json.dumps(dash, indent=2, ensure_ascii=False) + "\n"
+            if path.read_text(encoding="utf-8") != rendered:
+                print(f"[ERROR] {path} is out of date. Re-run generate_command_center_dashboard.py.", file=sys.stderr)
+                return 1
+        print(f"[OK] Verified {len(dashboards)} dashboards (0 smooth, 0 piechart, 0 dead vars, 0 overlaps).")
         return 0
 
-    DASHBOARD_PATH.parent.mkdir(parents=True, exist_ok=True)
-    DASHBOARD_PATH.write_text(rendered, encoding="utf-8")
-    print(f"[OK] Generated {DASHBOARD_PATH} ({len(rendered.splitlines())} lines)")
+    DASHBOARD_DIR.mkdir(parents=True, exist_ok=True)
+    for fname, dash in dashboards.items():
+        rendered = json.dumps(dash, indent=2, ensure_ascii=False) + "\n"
+        path = DASHBOARD_DIR / fname
+        path.write_text(rendered, encoding="utf-8")
+        print(f"[OK] Generated {path} ({len(rendered.splitlines())} lines)")
     return 0
 
 

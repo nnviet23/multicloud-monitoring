@@ -9,8 +9,8 @@ from pathlib import Path
 import yaml
 
 from infra.scripts.generate_command_center_dashboard import (
-    build_dashboard,
-    validate_dashboard,
+    build_dashboards,
+    validate_dashboards,
 )
 from tests.scripts.validate_otel_rules import (
     HUB_CONFIG_PATH,
@@ -50,27 +50,42 @@ def test_prometheus_loki_tempo_storage_config() -> None:
     lc = loki["loki"]["limits_config"]
     assert lc["retention_period"] == "168h"
     assert any(
-        s["period"] == "2160h" and "cicd-security" in s["selector"] and "alertmanager-history" in s["selector"]
+        s["period"] == "2160h"
+        and all(j in s["selector"] for j in ("cicd-security", "alertmanager-history", "soar-audit", "cloud-audit"))
         for s in lc["retention_stream"]
     )
+    assert loki["sidecar"]["rules"]["enabled"] is False
+    rc = loki["loki"]["rulerConfig"]
+    assert rc["alertmanager_url"] == "http://alertmanager.monitoring.svc.cluster.local:9093"
+    assert rc["storage"]["type"] == "local"
+    assert rc["storage"]["local"]["directory"] == "/etc/loki/rules"
+    assert any(obj.get("metadata", {}).get("name") == "loki-alert-rules" for obj in loki.get("extraObjects", []))
 
     tempo = yaml.safe_load((REPO_ROOT / "deploy/platform/observability/tempo/values.yaml").read_text(encoding="utf-8"))
     assert tempo["tempo"]["retention"] == "72h"
     assert tempo["tempo"]["storage"]["trace"]["block"]["version"] == "vParquet4"
 
 
-def test_single_master_dashboard_with_collapsed_rows() -> None:
-    kust = yaml.safe_load(
-        (REPO_ROOT / "deploy/platform/observability/grafana/dashboards/kustomization.yaml").read_text(encoding="utf-8")
-    )
+def test_three_role_based_dashboards_and_invariants() -> None:
+    dash_dir = REPO_ROOT / "deploy/platform/observability/grafana/dashboards"
+    kust = yaml.safe_load((dash_dir / "kustomization.yaml").read_text(encoding="utf-8"))
+    cm_names = [g["name"] for g in kust["configMapGenerator"]]
+    assert cm_names == [
+        "grafana-dashboard-01-command-center",
+        "grafana-dashboard-02-observability-infra",
+        "grafana-dashboard-03-devsecops-governance",
+    ]
     files = [f for g in kust["configMapGenerator"] for f in g["files"]]
-    assert files == ["01-command-center.json"]
+    assert files == [
+        "01-command-center.json",
+        "02-observability-infra.json",
+        "03-devsecops-governance.json",
+    ]
 
-    committed = json.loads(
-        (REPO_ROOT / "deploy/platform/observability/grafana/dashboards/01-command-center.json").read_text(encoding="utf-8")
-    )
-    assert validate_dashboard(committed) == []
-    assert committed == build_dashboard()
+    expected = build_dashboards()
+    committed = {fname: json.loads((dash_dir / fname).read_text(encoding="utf-8")) for fname in files}
+    assert validate_dashboards(committed) == []
+    assert committed == expected
 
 
 def test_paging_alerts_count_and_pyrra_single_user_pair() -> None:
@@ -229,3 +244,30 @@ def test_no_unauthorized_cluster_admin_bindings() -> None:
             if isinstance(doc, dict) and doc.get("kind") == "ClusterRoleBinding":
                 role_name = (doc.get("roleRef") or {}).get("name", "")
                 assert role_name != "cluster-admin", f"Unauthorized cluster-admin binding in {p}"
+
+
+def test_soar_network_policies_quarantine_and_runner_rbac() -> None:
+    core_np = yaml.safe_load(
+        (REPO_ROOT / "deploy/policies/network/common/11-allow-core-traffic-networkpolicy.yaml").read_text(encoding="utf-8")
+    )
+    assert any(
+        e.get("key") == "quarantine" and e.get("operator") == "NotIn" and e.get("values") == ["true"]
+        for e in core_np["spec"]["podSelector"].get("matchExpressions", [])
+    )
+    for rule in core_np["spec"]["ingress"]:
+        for peer in rule.get("from", []):
+            assert "ipBlock" not in peer, "allow-core-traffic must not open external ipBlock to teastore-webui:8080"
+            if "podSelector" in peer and "namespaceSelector" not in peer:
+                assert any(
+                    e.get("key") == "quarantine" and e.get("operator") == "NotIn" and e.get("values") == ["true"]
+                    for e in peer["podSelector"].get("matchExpressions", [])
+                )
+
+    spokes_kust = yaml.safe_load((REPO_ROOT / "deploy/policies/spokes/kustomization.yaml").read_text(encoding="utf-8"))
+    hub_kust = yaml.safe_load((REPO_ROOT / "deploy/policies/hub/kustomization.yaml").read_text(encoding="utf-8"))
+    assert "16-dynamic-ip-blocklist-networkpolicy.yaml" in spokes_kust["resources"]
+    assert "16-dynamic-ip-blocklist-networkpolicy.yaml" not in hub_kust["resources"]
+
+    role = yaml.safe_load((REPO_ROOT / "deploy/policies/spokes/21-soar-remediator-role.yaml").read_text(encoding="utf-8"))
+    np_rule = next(r for r in role["rules"] if "networkpolicies" in r.get("resources", []))
+    assert np_rule["resourceNames"] == ["dynamic-ip-blocklist"]

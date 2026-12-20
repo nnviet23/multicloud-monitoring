@@ -3,7 +3,7 @@
 # ==============================================================================
 # Public Lifecycle Surface (4 commands):
 #   make up        - Pre-warm cache if missing, create 3 k3d clusters (--secrets-encryption),
-#                    sync CoreDNS, preload pinned images, and deploy via infra/cli.py deploy
+#                    sync CoreDNS, setup pull-through registry mirrors, and deploy via infra/cli.py deploy
 #   make validate  - Run full offline static/security/policy validation gates & export SARIF
 #   make status    - Inspect 3 clusters, nodes, and mounted mTLS 1.3 Spoke cert expiry
 #   make down      - Destroy all 3 k3d clusters and mc-monitoring-net
@@ -63,8 +63,8 @@ validate: _validate-lint _validate-kustomize _validate-helm _validate-rules _val
 	@echo "All offline validation gates PASSED!"
 
 .PHONY: status
-status: ## Inspect 3 k3d clusters, node health, and mounted mTLS Spoke cert expiry
-	$(PYTHON) -m infra.cli status
+status: ## Inspect mirrors, 3 k3d clusters, pods/probes, and mounted mTLS Spoke cert expiry
+	$(PYTHON) -m infra.cli status $(if $(filter 1 true yes,$(ONLY_ISSUES)),--only-issues,)
 
 .PHONY: down
 down: ## Destroy all 3 k3d clusters (preserving registry mirror caches)
@@ -79,6 +79,21 @@ down: ## Destroy all 3 k3d clusters (preserving registry mirror caches)
 # ------------------------------------------------------------------------------
 # Internal Helper Targets (prefixed with _ — not part of public surface)
 # ------------------------------------------------------------------------------
+
+.PHONY: _pull-tools
+_pull-tools:
+	@echo "--> Pulling validation Docker tool images (max 2 parallel)..."
+	@printf '%s\n' \
+		$(HELM_IMAGE) \
+		$(KUBECONFORM_IMAGE) \
+		$(KYVERNO_CLI_IMAGE) \
+		$(PROMTOOL_IMAGE) \
+		$(AMTOOL_IMAGE) \
+		$(WEAVER_IMAGE) \
+		$(TRIVY_IMAGE) \
+		$(ZIZMOR_IMAGE) \
+		$(GITLEAKS_IMAGE) \
+	| xargs -P 2 -n 1 docker pull
 
 .PHONY: _cache-charts
 _cache-charts:
