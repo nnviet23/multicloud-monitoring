@@ -91,6 +91,10 @@ spec:
           volumeMounts:
             - name: otel-auto-instrumentation
               mountPath: /otel-auto-instrumentation
+            - name: tomcat-server-xml
+              mountPath: /usr/local/tomcat/conf/server.xml
+              subPath: server.xml
+              readOnly: true
           startupProbe:
             tcpSocket:
               port: 8080
@@ -111,3 +115,6 @@ spec:
       volumes:
         - name: otel-auto-instrumentation
           emptyDir: {}
+        - name: tomcat-server-xml
+          configMap:
+            name: teastore-webui-tomcat-config

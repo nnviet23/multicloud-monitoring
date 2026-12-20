@@ -1,0 +1,59 @@
+name: SOAR Playbook 1 — Pod Forensics & Quarantine
+
+on:
+  workflow_dispatch:
+    inputs:
+      cluster:
+        description: "Target spoke cluster"
+        required: true
+        type: choice
+        options:
+          - aws-k3d
+          - azure-k3d
+      pod_name:
+        description: "Target Pod name in namespace teastore"
+        required: true
+        type: string
+      incident_id:
+        description: "Incident identifier (alphanumeric, ._-)"
+        required: true
+        type: string
+      action:
+        description: "quarantine or cleanup"
+        required: true
+        type: choice
+        options:
+          - quarantine
+          - cleanup
+      telegram_user_id:
+        description: "Approver Telegram numeric User ID"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  quarantine:
+    name: Execute Pod Quarantine / Cleanup (Least-Privilege RBAC)
+    runs-on: [self-hosted, linux]
+    environment: staging-remediation
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Quarantine / Forensics Script
+        env:
+          KUBECONFIG: ${{ vars.REMEDIATION_KUBECONFIG_PATH }}
+          ALLOWED_IDS: ${{ secrets.TELEGRAM_ALLOWED_USER_IDS }}
+          REQUESTED_ID: ${{ inputs.telegram_user_id }}
+          TARGET_CLUSTER: ${{ inputs.cluster }}
+          POD_NAME: ${{ inputs.pod_name }}
+          INCIDENT_ID: ${{ inputs.incident_id }}
+          ACTION: ${{ inputs.action }}
+          LOKI_URL: ${{ vars.LOKI_URL }}
+          MINIO_ENDPOINT: ${{ vars.MINIO_ENDPOINT }}
+        run: python3 infra/scripts/remediate_quarantine.py

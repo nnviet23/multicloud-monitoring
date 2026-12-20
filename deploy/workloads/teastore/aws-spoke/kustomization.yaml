@@ -11,6 +11,7 @@ resources:
   - 03-image-service.yaml
   - 04-recommender-deployment.yaml
   - 04-recommender-service.yaml
+  - 05-webui-accesslog-configmap.yaml
   - 05-webui-deployment.yaml
   - 05-webui-service.yaml
 

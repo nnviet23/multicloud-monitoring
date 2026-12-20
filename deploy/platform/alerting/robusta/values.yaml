@@ -93,6 +93,43 @@ customPlaybooks:
             *Loki Logs (50 lines, PII-redacted):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"}` (`limit=50`)
             *[Approve Action]:* Dispatch `.github/workflows/remediate.yml` (`workflow_dispatch`) on Self-Hosted Runner (least-privilege `teastore` deployment patch RBAC; allowlisted Telegram User IDs only).
 
+  # SOAR Playbook 1 Enrichment (Hub-only: Loki + Thanos/Prometheus; ZERO Spoke K8s API calls)
+  - name: "SoarQuarantineEnrichment"
+    triggers:
+      - on_prometheus_alert:
+          alert_name: TeaStoreOffHoursSensitiveAccess
+      - on_prometheus_alert:
+          alert_name: TeaStoreAuthErrorSpike
+    actions:
+      - graph_enricher:
+          graph_duration_minutes: 30
+      - button_enricher:
+          button_text: "Open 03 - DevSecOps & SOAR Governance"
+          button_url: "http://localhost:3000/d/multicloud-devsecops-governance/03-devsecops-and-soar-governance"
+      - template_enricher:
+          template: |
+            *Cluster:* `${k8s_cluster_name}` | *Service:* `${service_name}` | *Pod:* `${k8s_pod_name}`
+            *Thanos Pod Metadata:* `kube_pod_info{k8s_cluster_name="${k8s_cluster_name}", pod="${k8s_pod_name}"}` / `kube_pod_container_info{pod="${k8s_pod_name}"}`
+            *Loki Forensics Preview (200 lines):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}", k8s_pod_name="${k8s_pod_name}"}` (`limit=200`)
+            *[Approve Quarantine & Respawn]:* Dispatch `.github/workflows/remediate-quarantine.yml` (`workflow_dispatch`, max 1 quarantined Pod, allowlisted Telegram User IDs only). *(Local k3d: no public HTTPS callback_query; trigger via GitHub Actions UI/CLI.)*
+
+  # SOAR Playbook 2 Enrichment (Hub-only: Loki client_ip logs + Thanos/Prometheus)
+  - name: "SoarBlockIpEnrichment"
+    triggers:
+      - on_prometheus_alert:
+          alert_name: TeaStoreSuspiciousClientIPBurst
+    actions:
+      - graph_enricher:
+          graph_duration_minutes: 15
+      - button_enricher:
+          button_text: "Open 03 - DevSecOps & SOAR Governance"
+          button_url: "http://localhost:3000/d/multicloud-devsecops-governance/03-devsecops-and-soar-governance"
+      - template_enricher:
+          template: |
+            *Cluster:* `${k8s_cluster_name}` | *Service:* `${service_name}` | *Suspicious IP:* `${client_ip}`
+            *Loki Evidence (200 lines):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="teastore-webui"} | json | client_ip="${client_ip}"` (`limit=200`)
+            *[Approve Block IP]:* Dispatch `.github/workflows/remediate-block-ip.yml` (`workflow_dispatch`, Anti-Lockout enforced, allowlisted Telegram User IDs only).
+
 # 4. Robusta Runner (Alertmanager Webhook Receiver + Strictly Read-Only RBAC)
 runner:
   enabled: true

@@ -1,0 +1,53 @@
+name: SOAR Playbook 2 — Dynamic IP Blocklist
+
+on:
+  workflow_dispatch:
+    inputs:
+      cluster:
+        description: "Target spoke cluster"
+        required: true
+        type: choice
+        options:
+          - aws-k3d
+          - azure-k3d
+      source_ip:
+        description: "IPv4 address or CIDR to block/unblock"
+        required: true
+        type: string
+      action:
+        description: "block or unblock"
+        required: true
+        type: choice
+        options:
+          - block
+          - unblock
+      telegram_user_id:
+        description: "Approver Telegram numeric User ID"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  block-ip:
+    name: Update dynamic-ip-blocklist (Anti-Lockout Enforced)
+    runs-on: [self-hosted, linux]
+    environment: staging-remediation
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Dynamic IP Blocklist Script
+        env:
+          KUBECONFIG: ${{ vars.REMEDIATION_KUBECONFIG_PATH }}
+          ALLOWED_IDS: ${{ secrets.TELEGRAM_ALLOWED_USER_IDS }}
+          REQUESTED_ID: ${{ inputs.telegram_user_id }}
+          TARGET_CLUSTER: ${{ inputs.cluster }}
+          SOURCE_IP: ${{ inputs.source_ip }}
+          ACTION: ${{ inputs.action }}
+          LOKI_URL: ${{ vars.LOKI_URL }}
+        run: python3 infra/scripts/remediate_block_ip.py

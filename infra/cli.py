@@ -61,7 +61,7 @@ CLUSTER_CONFIGS = {
     },
     "aws-k3d": {
         "ports": [
-            "8080:8080@loadbalancer",
+            "8080:30088@server:0",
             "30080:30080@server:0",
             "8089:8089@loadbalancer",
         ]

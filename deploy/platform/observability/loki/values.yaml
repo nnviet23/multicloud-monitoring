@@ -169,4 +169,41 @@ extraObjects:
         app.kubernetes.io/name: loki
     data:
       soar-rules.yaml: |
-        groups: []
+        groups:
+          - name: soar-playbook-1-quarantine
+            rules:
+              - alert: TeaStoreOffHoursSensitiveAccess
+                expr: |
+                  sum by (k8s_cluster_name, service_name, k8s_pod_name) (
+                    count_over_time({k8s_namespace_name="teastore"} | json | path=~".*(/admin|/internal|/actuator).*" [5m])
+                  ) > 0 and on() (hour() >= 0 and hour() < 5)
+                for: 1m
+                labels:
+                  severity: critical
+                  playbook: quarantine
+                annotations:
+                  summary: "Sensitive TeaStore endpoint accessed during restricted hours (00:00-05:00 UTC)"
+              - alert: TeaStoreAuthErrorSpike
+                expr: |
+                  sum by (k8s_cluster_name, service_name, k8s_pod_name) (
+                    count_over_time({k8s_namespace_name="teastore"} | json | status=~"401|403" [2m])
+                  ) > 20
+                for: 1m
+                labels:
+                  severity: critical
+                  playbook: quarantine
+                annotations:
+                  summary: "Elevated 401/403 authentication errors on TeaStore pod"
+          - name: soar-playbook-2-block-ip
+            rules:
+              - alert: TeaStoreSuspiciousClientIPBurst
+                expr: |
+                  sum by (k8s_cluster_name, service_name, client_ip) (
+                    count_over_time({k8s_namespace_name="teastore", service_name="teastore-webui"} | json | client_ip != "" | status=~"401|403" [1m])
+                  ) > 30
+                for: 30s
+                labels:
+                  severity: critical
+                  playbook: block-ip
+                annotations:
+                  summary: "Suspicious client_ip burst (401/403 > 30/min) on teastore-webui"
