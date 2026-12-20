@@ -87,6 +87,14 @@ def validate_spoke_architecture(cfg: dict) -> list[str]:
             violations.append(
                 f"[Spoke Violation] Pipeline '{pipe_name}' does not start with 'memory_limiter' (found: {pipe_processors[0]})."
             )
+        if pipe_name.startswith("metrics"):
+            for pname in pipe_processors:
+                if pname.startswith("attributes"):
+                    actions = processors.get(pname, {}).get("actions", [])
+                    if any(isinstance(a, dict) and a.get("action") == "delete" for a in actions):
+                        violations.append(
+                            f"[Spoke Violation] Metric pipeline '{pipe_name}' uses '{pname}' with action=delete; use metricstransform instead."
+                        )
 
     return violations
 
@@ -170,6 +178,14 @@ def validate_hub_architecture(cfg: dict) -> list[str]:
             violations.append(
                 f"[Hub Violation] Pipeline '{pipe_name}' does not start with 'memory_limiter' (found: {pipe_processors[0]})."
             )
+        if pipe_name.startswith("metrics"):
+            for pname in pipe_processors:
+                if pname.startswith("attributes"):
+                    actions = processors.get(pname, {}).get("actions", [])
+                    if any(isinstance(a, dict) and a.get("action") == "delete" for a in actions):
+                        violations.append(
+                            f"[Hub Violation] Metric pipeline '{pipe_name}' uses '{pname}' with action=delete; use metricstransform instead."
+                        )
 
     return violations
 

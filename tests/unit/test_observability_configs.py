@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import yaml
@@ -170,3 +171,61 @@ def test_minio_init_job_enables_raw_versioning_and_tempo_ilm_only() -> None:
     assert "version enable local/raw" in raw_ver_args
     assert "thanos" not in raw_ver_args and "loki" not in raw_ver_args and "tempo" not in raw_ver_args
     assert "local/tempo" in " ".join(pod_spec["containers"][0]["args"])
+
+
+def test_k8s_manifest_srp_and_naming() -> None:
+    """Enforce SRP (1 resource per file) and numeric prefix naming for hand-authored manifests."""
+    multi_doc_allowlist = {
+        "deploy/platform/security/pki/01-root-ca.yaml",
+        "deploy/platform/security/pki/02-otel-certificates.yaml",
+        "deploy/platform/slo/pyrra/slos/teastore-slos.yaml",
+        "deploy/platform/telemetry/otel-collector/edge/01-rbac.yaml",
+        "deploy/platform/telemetry/otel-collector/gateway/02-rbac.yaml",
+        "deploy/platform/telemetry/otel-collector/gateway/05-service.yaml",
+    }
+    name_re = re.compile(r"^\d{2}-[a-z0-9-]+\.yaml$")
+    for p in sorted((REPO_ROOT / "deploy").rglob("*.yaml")):
+        rel = p.relative_to(REPO_ROOT).as_posix()
+        if p.name in ("kustomization.yaml", "values.yaml") or "/patches/" in rel:
+            continue
+        if rel in multi_doc_allowlist:
+            continue
+        docs = [d for d in yaml.safe_load_all(p.read_text(encoding="utf-8")) if isinstance(d, dict)]
+        assert len(docs) == 1, f"SRP violation: expected 1 resource in {rel}, found {len(docs)}"
+        if rel.startswith(("deploy/workloads/", "deploy/policies/")):
+            assert name_re.match(p.name), f"Expected NN-name.yaml naming convention for {rel}"
+
+
+def _duration_to_seconds(val: str) -> int:
+    m = re.fullmatch(r"(\d+)([smh])", str(val).strip())
+    assert m, f"Unsupported duration format: {val!r}"
+    n, unit = int(m.group(1)), m.group(2)
+    return n * {"s": 1, "m": 60, "h": 3600}[unit]
+
+
+def test_promql_rate_window_and_alert_for() -> None:
+    """Enforce rate()/increase() window >= 4*15s (60s) and alert for: >= 2*15s (30s)."""
+    rules_dir = REPO_ROOT / "deploy/platform/observability/prometheus/rules"
+    kust = yaml.safe_load((rules_dir / "kustomization.yaml").read_text(encoding="utf-8"))
+    for fname in kust["resources"]:
+        doc = yaml.safe_load((rules_dir / fname).read_text(encoding="utf-8"))
+        for grp in doc["spec"]["groups"]:
+            for rule in grp["rules"]:
+                expr = str(rule.get("expr", ""))
+                for win in re.findall(r"\[(\d+[smh])\]", expr):
+                    assert _duration_to_seconds(win) >= 60, (
+                        f"PromQL window '{win}' < 60s (4x scrape_interval) in {fname}"
+                    )
+                if "for" in rule:
+                    assert _duration_to_seconds(rule["for"]) >= 30, (
+                        f"Alert '{rule.get('alert')}' for='{rule['for']}' < 30s in {fname}"
+                    )
+
+
+def test_no_unauthorized_cluster_admin_bindings() -> None:
+    """Forbid granting cluster-admin via ClusterRoleBinding in deploy/."""
+    for p in sorted((REPO_ROOT / "deploy").rglob("*.yaml")):
+        for doc in yaml.safe_load_all(p.read_text(encoding="utf-8")):
+            if isinstance(doc, dict) and doc.get("kind") == "ClusterRoleBinding":
+                role_name = (doc.get("roleRef") or {}).get("name", "")
+                assert role_name != "cluster-admin", f"Unauthorized cluster-admin binding in {p}"
