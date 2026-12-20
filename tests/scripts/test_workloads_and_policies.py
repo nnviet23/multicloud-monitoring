@@ -77,7 +77,12 @@ def test_network_policies_zero_trust_and_srp() -> None:
         assert ("TCP", port) in egress_ports
 
     mysql_rule = next(r for r in allow_core["spec"]["ingress"] if any(p.get("port") == 3306 for p in r.get("ports", [])))
-    assert {"podSelector": {"matchLabels": {"app": "teastore-persistence"}}} in mysql_rule["from"]
+    assert {
+        "podSelector": {
+            "matchLabels": {"app": "teastore-persistence"},
+            "matchExpressions": [{"key": "quarantine", "operator": "NotIn", "values": ["true"]}],
+        }
+    } in mysql_rule["from"]
     assert {
         "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "monitoring"}},
         "podSelector": {"matchLabels": {"app": "otel-collector-spoke"}},

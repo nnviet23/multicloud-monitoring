@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-collector-cloud-config
+  namespace: monitoring
+  labels:
+    app: otel-collector-spoke
+    cloud.provider: aws
+data:
+  cloud-resourcedetection.yaml: |
+    processors:
+      resourcedetection:
+        detectors: [env, eks, ec2]
+        timeout: 5s
+        override: true

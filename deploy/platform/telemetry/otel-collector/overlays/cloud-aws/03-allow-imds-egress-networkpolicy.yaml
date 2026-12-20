@@ -1,0 +1,21 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-otel-imds-egress
+  namespace: monitoring
+  labels:
+    app: otel-collector-spoke
+    cloud.provider: aws
+spec:
+  podSelector:
+    matchLabels:
+      app: otel-collector-spoke
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 169.254.169.254/32
+      ports:
+        - protocol: TCP
+          port: 80

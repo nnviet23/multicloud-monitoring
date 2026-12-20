@@ -114,14 +114,14 @@ _validate-lint:
 
 .PHONY: _validate-kustomize
 _validate-kustomize:
-	@echo "--> Rendering 17 Kustomize targets from infra/versions.yaml..."
+	@echo "--> Rendering 19 Kustomize targets from infra/versions.yaml..."
 	@mkdir -p $(OUT)/kustomize
 	@$(PYTHON) -c "import subprocess, sys, yaml; from pathlib import Path; targets=yaml.safe_load(open('infra/versions.yaml'))['kustomize_targets']; [Path('$(OUT)/kustomize', f'{k}.yaml').write_text(subprocess.check_output(['kubectl','kustomize',v], text=True), encoding='utf-8') for k,v in targets.items()]; print(f'Rendered {len(targets)} Kustomize targets')"
 	@echo "--> Running kubeconform on Kustomize manifests..."
 	$(KUBECONFORM) $(OUT)/kustomize
 	@echo "--> Running offline Kyverno CLI on workload/platform Kustomize manifests..."
 	@for target in \
-		cluster-aws cluster-azure minio otel-edge otel-gateway loki-bridge \
+		cluster-aws cluster-azure minio otel-edge otel-edge-cloud-aws otel-edge-cloud-azure otel-gateway loki-bridge \
 		policies-hub policies-spokes teastore-aws teastore-azure; do \
 		echo "  -> kyverno apply $(OUT)/kustomize/$$target.yaml"; \
 		if command -v kyverno >/dev/null 2>&1; then \

@@ -90,7 +90,7 @@ helm_charts:
     namespace: "monitoring"
     values: "deploy/platform/alerting/robusta/values.yaml"
 
-# 17 Kustomize targets validated offline by Makefile & CI
+# 19 Kustomize targets validated offline by Makefile & CI
 kustomize_targets:
   cluster-aws: "deploy/clusters/aws"
   cluster-azure: "deploy/clusters/azure"
@@ -98,6 +98,8 @@ kustomize_targets:
   storage-namespace: "deploy/platform/storage/namespace"
   security-pki: "deploy/platform/security/pki"
   otel-edge: "deploy/platform/telemetry/otel-collector/edge"
+  otel-edge-cloud-aws: "deploy/platform/telemetry/otel-collector/overlays/cloud-aws"
+  otel-edge-cloud-azure: "deploy/platform/telemetry/otel-collector/overlays/cloud-azure"
   otel-gateway: "deploy/platform/telemetry/otel-collector/gateway"
   loki-bridge: "deploy/platform/alerting/loki-bridge"
   grafana-datasources: "deploy/platform/observability/grafana/datasources"

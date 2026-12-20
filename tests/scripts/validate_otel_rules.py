@@ -87,6 +87,10 @@ def validate_spoke_architecture(cfg: dict) -> list[str]:
             violations.append(
                 f"[Spoke Violation] Pipeline '{pipe_name}' does not start with 'memory_limiter' (found: {pipe_processors[0]})."
             )
+        if len(pipe_processors) < 2 or pipe_processors[1] != "resourcedetection":
+            violations.append(
+                f"[Spoke Violation] Pipeline '{pipe_name}' must place 'resourcedetection' immediately after 'memory_limiter'."
+            )
         if pipe_name.startswith("metrics"):
             for pname in pipe_processors:
                 if pname.startswith("attributes"):

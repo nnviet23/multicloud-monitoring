@@ -1,7 +1,4 @@
-# ==============================================================================
-# File nay duoc sinh tu dong boi OTel Weaver tu Multi-cloud Contract
-# KHONG SUA TRUC TIEP FILE NAY - Hay sua trong model/ va chay make generate-spoke
-# ==============================================================================
+# Base Split-Pipeline OTel Edge Collector (local-k3d fallback + cloud overlays)
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -183,29 +180,29 @@ data:
         log_statements:
           - context: resource
             statements:
-              - set(attributes["k8s.cluster.name"], "${env:CLUSTER_NAME}")
-              - set(attributes["cloud.provider"], "${env:CLOUD_PROVIDER}")
-              - set(attributes["cloud.region"], "${env:CLOUD_REGION}")
-              - set(attributes["deployment.environment.name"], "production")
+              - set(attributes["k8s.cluster.name"], "${env:CLUSTER_NAME}") where attributes["k8s.cluster.name"] == nil and "${env:CLUSTER_NAME}" != ""
+              - set(attributes["cloud.provider"], "${env:CLOUD_PROVIDER}") where attributes["cloud.provider"] == nil and "${env:CLOUD_PROVIDER}" != ""
+              - set(attributes["cloud.region"], "${env:CLOUD_REGION}") where attributes["cloud.region"] == nil and "${env:CLOUD_REGION}" != ""
+              - set(attributes["deployment.environment.name"], "production") where attributes["deployment.environment.name"] == nil
               - set(attributes["service.namespace"], attributes["k8s.namespace.name"]) where attributes["service.namespace"] == nil and attributes["k8s.namespace.name"] != nil
               - set(attributes["service.namespace"], "monitoring") where attributes["service.namespace"] == nil
               - set(attributes["service.name"], "otel-collector-spoke") where attributes["service.name"] == nil
         trace_statements:
           - context: resource
             statements:
-              - set(attributes["k8s.cluster.name"], "${env:CLUSTER_NAME}")
-              - set(attributes["cloud.provider"], "${env:CLOUD_PROVIDER}")
-              - set(attributes["cloud.region"], "${env:CLOUD_REGION}")
-              - set(attributes["deployment.environment.name"], "production")
+              - set(attributes["k8s.cluster.name"], "${env:CLUSTER_NAME}") where attributes["k8s.cluster.name"] == nil and "${env:CLUSTER_NAME}" != ""
+              - set(attributes["cloud.provider"], "${env:CLOUD_PROVIDER}") where attributes["cloud.provider"] == nil and "${env:CLOUD_PROVIDER}" != ""
+              - set(attributes["cloud.region"], "${env:CLOUD_REGION}") where attributes["cloud.region"] == nil and "${env:CLOUD_REGION}" != ""
+              - set(attributes["deployment.environment.name"], "production") where attributes["deployment.environment.name"] == nil
               - set(attributes["service.namespace"], attributes["k8s.namespace.name"]) where attributes["service.namespace"] == nil and attributes["k8s.namespace.name"] != nil
               - set(attributes["service.namespace"], "teastore") where attributes["service.namespace"] == nil
         metric_statements:
           - context: resource
             statements:
-              - set(attributes["k8s.cluster.name"], "${env:CLUSTER_NAME}")
-              - set(attributes["cloud.provider"], "${env:CLOUD_PROVIDER}")
-              - set(attributes["cloud.region"], "${env:CLOUD_REGION}")
-              - set(attributes["deployment.environment.name"], "production")
+              - set(attributes["k8s.cluster.name"], "${env:CLUSTER_NAME}") where attributes["k8s.cluster.name"] == nil and "${env:CLUSTER_NAME}" != ""
+              - set(attributes["cloud.provider"], "${env:CLOUD_PROVIDER}") where attributes["cloud.provider"] == nil and "${env:CLOUD_PROVIDER}" != ""
+              - set(attributes["cloud.region"], "${env:CLOUD_REGION}") where attributes["cloud.region"] == nil and "${env:CLOUD_REGION}" != ""
+              - set(attributes["deployment.environment.name"], "production") where attributes["deployment.environment.name"] == nil
               - set(attributes["service.name"], "teastore-db") where attributes["service.name"] == nil and attributes["mysql.instance.endpoint"] != nil
               - set(attributes["service.namespace"], "teastore") where attributes["service.namespace"] == nil and attributes["mysql.instance.endpoint"] != nil
               - set(attributes["k8s.namespace.name"], "teastore") where attributes["k8s.namespace.name"] == nil and attributes["mysql.instance.endpoint"] != nil
@@ -249,13 +246,13 @@ data:
       pipelines:
         traces:
           receivers: [otlp]
-          processors: [memory_limiter, filter/drop_noise, resourcedetection, k8sattributes, transform/cluster_id, redaction, batch]
+          processors: [memory_limiter, resourcedetection, filter/drop_noise, k8sattributes, transform/cluster_id, redaction, batch]
           exporters: [spanmetrics, otlp/hub]
         logs:
           receivers: [otlp, filelog]
-          processors: [memory_limiter, filter/logs, filter/drop_noise, groupbyattrs, transform/logs, resourcedetection, k8sattributes, transform/cluster_id, redaction, batch]
+          processors: [memory_limiter, resourcedetection, filter/logs, filter/drop_noise, groupbyattrs, transform/logs, k8sattributes, transform/cluster_id, redaction, batch]
           exporters: [otlp/hub]
         metrics:
           receivers: [otlp, spanmetrics, hostmetrics, kubeletstats, k8s_cluster, prometheus/internal]
-          processors: [memory_limiter, filter/metrics, resourcedetection, k8sattributes, transform/cluster_id, batch]
+          processors: [memory_limiter, resourcedetection, filter/metrics, k8sattributes, transform/cluster_id, batch]
           exporters: [otlp/hub]

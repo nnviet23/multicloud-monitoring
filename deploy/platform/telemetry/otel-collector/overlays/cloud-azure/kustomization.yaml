@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../edge
+  - 01-configmap-cloud-resourcedetection.yaml
+  - 03-allow-imds-egress-networkpolicy.yaml
+
+patches:
+  - path: patches/01-patch-deployment.yaml

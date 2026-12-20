@@ -78,14 +78,14 @@ jobs:
       - name: Install PyYAML
         run: pip install --no-cache-dir pyyaml
 
-      - name: Render 17 Kustomize targets from infra/versions.yaml
+      - name: Render 19 Kustomize targets from infra/versions.yaml
         run: |
           mkdir -p .out/kustomize
           python - <<'PY'
           import subprocess, yaml
           from pathlib import Path
           targets = yaml.safe_load(open("infra/versions.yaml"))["kustomize_targets"]
-          assert len(targets) == 17, f"Expected 17 targets, got {len(targets)}"
+          assert len(targets) == 19, f"Expected 19 targets, got {len(targets)}"
           for name, path in targets.items():
               out = subprocess.check_output(["kubectl", "kustomize", path], text=True)
               Path(f".out/kustomize/{name}.yaml").write_text(out, encoding="utf-8")
@@ -196,13 +196,15 @@ jobs:
           python - <<'PY'
           import os, yaml
           from pathlib import Path
-          for name, src in [
-              ("edge.yaml", "deploy/platform/telemetry/otel-collector/edge/02-configmap.yaml"),
-              ("hub.yaml", "deploy/platform/telemetry/otel-collector/gateway/03-configmap.yaml"),
+          for name, src, key in [
+              ("edge.yaml", "deploy/platform/telemetry/otel-collector/edge/02-configmap.yaml", "config.yaml"),
+              ("hub.yaml", "deploy/platform/telemetry/otel-collector/gateway/03-configmap.yaml", "config.yaml"),
+              ("cloud-aws.yaml", "deploy/platform/telemetry/otel-collector/overlays/cloud-aws/01-configmap-cloud-resourcedetection.yaml", "cloud-resourcedetection.yaml"),
+              ("cloud-azure.yaml", "deploy/platform/telemetry/otel-collector/overlays/cloud-azure/01-configmap-cloud-resourcedetection.yaml", "cloud-resourcedetection.yaml"),
           ]:
               cm = yaml.safe_load(open(src))
               out = Path(f".out/otel/{name}")
-              out.write_text(cm["data"]["config.yaml"], encoding="utf-8")
+              out.write_text(cm["data"][key], encoding="utf-8")
               os.chmod(out, 0o644)
           mysql_cm = yaml.safe_load(open("deploy/clusters/azure/patches/01-configmap-mysql-receiver.yaml"))
           mysql_out = Path(".out/otel/mysql.yaml")
@@ -221,6 +223,18 @@ jobs:
             -v "${{ github.workspace }}/.out/otel/certs/token:/var/run/secrets/kubernetes.io/serviceaccount/token:ro" \
             -v "${{ github.workspace }}/.out/otel/certs:/etc/otelcol/certs:ro" \
             otel/opentelemetry-collector-contrib:0.166.0 validate --config=/otel/edge.yaml --config=/otel/mysql.yaml
+          docker run --rm -e CLUSTER_NAME=aws-k3d -e K8S_NODE_NAME=node-0 \
+            -v "${{ github.workspace }}/.out/otel:/otel:ro" \
+            -v "${{ github.workspace }}/.out/otel/certs/ca.crt:/var/run/secrets/kubernetes.io/serviceaccount/ca.crt:ro" \
+            -v "${{ github.workspace }}/.out/otel/certs/token:/var/run/secrets/kubernetes.io/serviceaccount/token:ro" \
+            -v "${{ github.workspace }}/.out/otel/certs:/etc/otelcol/certs:ro" \
+            otel/opentelemetry-collector-contrib:0.166.0 validate --config=/otel/edge.yaml --config=/otel/cloud-aws.yaml
+          docker run --rm -e CLUSTER_NAME=azure-k3d -e K8S_NODE_NAME=node-0 \
+            -v "${{ github.workspace }}/.out/otel:/otel:ro" \
+            -v "${{ github.workspace }}/.out/otel/certs/ca.crt:/var/run/secrets/kubernetes.io/serviceaccount/ca.crt:ro" \
+            -v "${{ github.workspace }}/.out/otel/certs/token:/var/run/secrets/kubernetes.io/serviceaccount/token:ro" \
+            -v "${{ github.workspace }}/.out/otel/certs:/etc/otelcol/certs:ro" \
+            otel/opentelemetry-collector-contrib:0.166.0 validate --config=/otel/edge.yaml --config=/otel/cloud-azure.yaml
           docker run --rm \
             -v "${{ github.workspace }}/.out/otel:/otel:ro" \
             -v "${{ github.workspace }}/.out/otel/certs:/etc/otelcol/certs:ro" \
@@ -268,7 +282,7 @@ jobs:
 
       - name: Kyverno CLI offline CEL policy check (Hard Fail)
         run: |
-          for target in cluster-aws cluster-azure minio otel-edge otel-gateway loki-bridge policies-hub policies-spokes teastore-aws teastore-azure; do
+          for target in cluster-aws cluster-azure minio otel-edge otel-edge-cloud-aws otel-edge-cloud-azure otel-gateway loki-bridge policies-hub policies-spokes teastore-aws teastore-azure; do
             docker run --rm \
               -v "${{ github.workspace }}/deploy/policies/kyverno:/policies:ro" \
               -v "${{ github.workspace }}/.out:/work/.out:ro" -w /work \

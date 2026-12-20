@@ -16,7 +16,7 @@ def _load_versions() -> dict:
     return yaml.safe_load(VERSIONS_PATH.read_text(encoding="utf-8"))
 
 
-def test_versions_yaml_has_9_helm_charts_and_17_kustomize_targets() -> None:
+def test_versions_yaml_has_9_helm_charts_and_19_kustomize_targets() -> None:
     v = _load_versions()
     charts = v["helm_charts"]
     targets = v["kustomize_targets"]
@@ -24,8 +24,10 @@ def test_versions_yaml_has_9_helm_charts_and_17_kustomize_targets() -> None:
     assert len(charts) == 9, f"Expected 9 runtime Helm charts, got {len(charts)}"
     assert "sealed-secrets" not in charts
     assert "kyverno" not in charts
-    assert len(targets) == 17, f"Expected 17 Kustomize targets, got {len(targets)}"
+    assert len(targets) == 19, f"Expected 19 Kustomize targets, got {len(targets)}"
     assert "loki-bridge" in targets
+    assert "otel-edge-cloud-aws" in targets
+    assert "otel-edge-cloud-azure" in targets
     assert "cluster-hub" not in targets
 
     for name, cfg in charts.items():
