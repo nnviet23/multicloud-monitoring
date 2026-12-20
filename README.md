@@ -413,16 +413,18 @@ make validate-security  # Standalone Trivy (vuln, secret, misconfig) and Zizmor 
 
 ### Operational Runbooks
 
-Index and severity routing matrix in [`docs/runbooks/README.md`](docs/runbooks/README.md):
+Index and severity routing matrix in [`docs/runbooks.md`](docs/runbooks.md):
 
 | Runbook | Scope / Trigger | Link |
 |---|---|---|
-| `RB-01` | `CrossCloudWANLatencyDegraded` / `WANLatencyHigh` | [`runbook-01-spoke-wan-latency-high.md`](docs/runbooks/runbook-01-spoke-wan-latency-high.md) |
-| `RB-02` | `CrossClusterTraceBroken` / `mTLSHandshakeFailed` | [`runbook-02-cross-cluster-trace-broken.md`](docs/runbooks/runbook-02-cross-cluster-trace-broken.md) |
-| `RB-03` | `ThanosCompactHalted` / `ThanosStorageFailure` | [`runbook-03-thanos-compact-halted.md`](docs/runbooks/runbook-03-thanos-compact-halted.md) |
-| `RB-04` | `PrometheusScrapeFailed` / `SpokeClusterHeartbeatAbsent` | [`runbook-04-prometheus-scrape-failed.md`](docs/runbooks/runbook-04-prometheus-scrape-failed.md) |
-| `RB-05` | `OtelCollectorMemoryHigh` / `MemoryLimiterTriggered` | [`runbook-05-otel-collector-memory-pressure.md`](docs/runbooks/runbook-05-otel-collector-memory-pressure.md) |
-| `RB-07` | `TeaStoreDatabaseLatencyHigh` / `MicroserviceHighErrorRate` | [`runbook-07-teastore-database-latency.md`](docs/runbooks/runbook-07-teastore-database-latency.md) |
+| `RB-01` | `SpokeClusterHeartbeatAbsent` | [`RB-01`](docs/runbooks.md#rb-01-spoke-cluster-heartbeat-absent) |
+| `RB-02` | `MySQLDown` | [`RB-02`](docs/runbooks.md#rb-02-mysql-down--database-latency) |
+| `RB-03` | `TeaStoreHighErrorRate` / `TeaStoreHighLatency` | [`RB-03`](docs/runbooks.md#rb-03-teastore-high-error-rate--latency) |
+| `RB-04` | `HubGatewayDroppedSpansHigh` | [`RB-04`](docs/runbooks.md#rb-04-otel-collector-memory--dropped-spans) |
+| `RB-05` | `PrometheusTargetDown` | [`RB-05`](docs/runbooks.md#rb-05-prometheus-target-down) |
+| `RB-06` | `ThanosSidecarUploadFailed` / `ThanosCompactHalted` | [`RB-06`](docs/runbooks.md#rb-06-thanos-sidecar-upload-failed--compact-halted) |
+| `RB-07` | `CertManagerCertExpirySoon` | [`RB-07`](docs/runbooks.md#rb-07-mtls-certificate-expiry-soon) |
+| `RB-08` | `PodOOMKilled` | [`RB-08`](docs/runbooks.md#rb-08-pod-oomkilled--chatops-remediation) |
 
 ---
 

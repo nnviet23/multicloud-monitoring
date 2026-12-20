@@ -1,5 +1,5 @@
 ## Summary
-- Briefly describe the change and link the relevant ADR section (`docs/architecture/adr_review.md`).
+- Briefly describe the change and link the relevant architecture section (`docs/architecture/architecture.md` or `superpowers/audit/adr_review.md`).
 
 ## Verification Checklist
 - [ ] `yamllint` & `kubectl kustomize` (17 targets) pass locally / in CI

@@ -1,244 +1,271 @@
-# Sổ Tay Vận Hành & Hướng Dẫn Xử Lý Sự Cố (Runbooks Overview)
+# Operational Runbooks
 
-> **LƯU Ý:** Hệ thống đã được nâng cấp sang mô hình sổ tay vận hành dạng mô-đun (Modular SRE Runbooks) theo chuẩn Google SRE.  
-> Chi tiết từng kịch bản xử lý chuyên sâu được tổ chức độc lập trong thư mục [docs/runbooks/](./runbooks/README.md):
-> - [RB-01: Spoke WAN Latency High](./runbooks/runbook-01-spoke-wan-latency-high.md)
-> - [RB-02: Cross Cluster Trace Broken](./runbooks/runbook-02-cross-cluster-trace-broken.md)
-> - [RB-03: Thanos Compact Halted](./runbooks/runbook-03-thanos-compact-halted.md)
-> - [RB-04: Prometheus Scrape Failed](./runbooks/runbook-04-prometheus-scrape-failed.md)
-> - [RB-05: OTel Collector Memory Pressure](./runbooks/runbook-05-otel-collector-memory-pressure.md)
-> - [RB-07: TeaStore Database Latency](./runbooks/runbook-07-teastore-database-latency.md)
+Unified incident response guide for the `multicloud-monitoring` platform (`hub-k3d`, `aws-k3d`, `azure-k3d` on 4 vCPU / 20 GB RAM WSL2).
+All dashboards live in **1 Master Dashboard**: `01 - Multi-Cloud Command Center` (`deploy/platform/observability/grafana/dashboards/01-command-center.json`).
+All alert history (`firing` and `resolved`) is persisted in Loki under `job="alertmanager-history"` (90d retention) via `alertmanager-loki-bridge`.
 
----
+## Alert-to-Runbook Routing Matrix
 
-## Mục Lục Tổng Quan Sự Cố (Quick Triage Reference)
+| ID | Active Paging Alert | Severity | Runbook Section | Primary Dashboard Row |
+| :--- | :--- | :--- | :--- | :--- |
+| RB-01 | `SpokeClusterHeartbeatAbsent` | `critical` | [Spoke Cluster Heartbeat Absent](#rb-01-spoke-cluster-heartbeat-absent) | Row 0 (Health/Up) & Row 2 |
+| RB-02 | `MySQLDown` | `critical` | [MySQL Down & Database Latency](#rb-02-mysql-down--database-latency) | Row 0 & Row 2 (MySQL) |
+| RB-03 | `TeaStoreHighErrorRate` | `critical` | [TeaStore High Error Rate / Latency](#rb-03-teastore-high-error-rate--latency) | Row 0 (RED) & Row 1 (Traces) |
+| RB-04 | `TeaStoreHighLatency` | `critical` | [TeaStore High Error Rate / Latency](#rb-03-teastore-high-error-rate--latency) | Row 0 (P95) & Row 1 (Traces) |
+| RB-05 | `HubGatewayDroppedSpansHigh` | `critical` | [OTel Collector Memory & Dropped Spans](#rb-04-otel-collector-memory--dropped-spans) | Row 2 (OTel Pipeline) |
+| RB-06 | `PrometheusTargetDown` | `critical` | [Prometheus Target Down](#rb-05-prometheus-target-down) | Row 2 (OTel Pipeline) |
+| RB-07 | `ThanosSidecarUploadFailed` | `critical` | [Thanos Sidecar Upload Failed & Compact Halted](#rb-06-thanos-sidecar-upload-failed--compact-halted) | Row 2 & Row 3 |
+| RB-08 | `ThanosCompactHalted` | `critical` | [Thanos Sidecar Upload Failed & Compact Halted](#rb-06-thanos-sidecar-upload-failed--compact-halted) | Row 2 & Row 3 |
+| RB-09 | `CertManagerCertExpirySoon` | `critical` | [mTLS Certificate Expiry Soon](#rb-07-mtls-certificate-expiry-soon) | Row 0 (Certs) & Row 3 |
+| RB-10 | `PodOOMKilled` | `critical` | [Pod OOMKilled & ChatOps Remediation](#rb-08-pod-oomkilled--chatops-remediation) | Row 0 (RAM) & Row 2 (JVM) |
 
-- [1. SpokePodCrashLooping](#1-spokepodcrashlooping)
-- [2. SpokeClusterHeartbeatAbsent](#2-spokeclusterheartbeatabsent)
-- [3. CrossCloudWANLatencyDegraded](#3-crosscloudwanlatencydegraded)
-- [4. MicroserviceHighErrorRate](#4-microservicehigherrorrate)
-- [5. OtelCollectorMemoryHigh](#5-otelcollectormemoryhigh)
-- [7. ErrorBudgetBurn (Pyrra SLO)](#7-errorbudgetburn-pyrra-slo)
-- [8. ThanosStorageFailure / MinIO AccessDenied](#8-thanosstoragefailure--minio-accessdenied)
-- [9. mTLS 1.3 Handshake Failure](#9-mtls-13-handshake-failure)
-- [10. Quy Trình Khởi Động & Khôi Phục Toàn Cụm (Disaster Recovery)](#10-quy-trình-khởi-động--khôi-phục-toàn-cụm-disaster-recovery)
+## Quick Lifecycle Commands
 
----
-
-## 1. SpokePodCrashLooping
-
-* **Mức độ:** `critical` (Khẩn cấp, tác động trực tiếp đến dịch vụ TeaStore).
-* **Ý nghĩa:** Container ứng dụng trên `aws-k3d` hoặc `azure-k3d` bị khởi động lại liên tục do lỗi ứng dụng (Java Exception) hoặc bị nhân Linux ép dừng do tràn bộ nhớ (`OOMKilled`).
-
-### Kiểm tra:
-1. Xác định Pod nào đang gặp sự cố:
-   ```bash
-   kubectl --context k3d-aws-k3d get pods -n teastore
-   kubectl --context k3d-azure-k3d get pods -n teastore
-   ```
-2. Kiểm tra lý do dừng gần nhất (Exit Code & Terminated Reason):
-   ```bash
-   kubectl --context k3d-aws-k3d describe pod <pod-name> -n teastore | grep -A 5 "Last State"
-   ```
-3. Xem 50 dòng log cuối cùng trước khi crash (hoặc xem trong tin nhắn Robusta gửi về Telegram):
-   ```bash
-   kubectl --context k3d-aws-k3d logs <pod-name> -n teastore --previous --tail=50
-   ```
-
-### Làm gì:
-- **Nếu `Reason: OOMKilled` (Exit Code 137):**
-  - Tăng giới hạn RAM cho Pod trong Kustomize overlay tương ứng (`deploy/clusters/<spoke>/patches/`).
-  - Kiểm tra xem Java Heap có bị leak bởi `FaultAgent` không:
-    ```bash
-    kubectl --context k3d-aws-k3d exec -it <pod-name> -n teastore -- jcmd 1 GC.heap_info
-    ```
-- **Nếu `Reason: Error` (CrashLoop do Database):**
-  - Xem chi tiết tại [Runbook 07: TeaStore Database Latency](./runbooks/runbook-07-teastore-database-latency.md).
-  - Kiểm tra cơ sở dữ liệu MySQL trên `azure-k3d`:
-    ```bash
-    kubectl --context k3d-azure-k3d get pods -l app=teastore-db -n teastore
-    ```
+- **Bootstrap (first run / full reset):** `make up` (runs `setup-mirrors` for `mc-registry-{dockerhub,quay,ghcr}`, creates 3 k3d clusters with `max_workers=2` and `--secrets-encryption`, applies manifests with SOPS RAM decryption + `kubectl apply --server-side`).
+- **Incremental config update (no cluster rebuild):** `python -m infra.cli deploy --delta`
+- **Health & Spoke x509 cert expiry check:** `make status` (or `python -m infra.cli status`)
+- **Static validation:** `make validate`
+- **Post-deploy regression / rollback:** handled by `cd.yml` via `infra/scripts/verify_deploy_metrics.py` (`--auto-rollback`).
 
 ---
 
-## 2. SpokeClusterHeartbeatAbsent
+## RB-01: Spoke Cluster Heartbeat Absent
 
-* **Mức độ:** `critical` (Đứt gãy đường ống viễn trắc đa đám mây).
-* **Ý nghĩa:** Central Hub không nhận được tín hiệu nhịp tim (`up == 1`) từ cụm `aws-k3d` hoặc `azure-k3d` trong hơn 120 giây. Xem thêm [Runbook 04: Prometheus Scrape Failed](./runbooks/runbook-04-prometheus-scrape-failed.md).
+**Alert:** `SpokeClusterHeartbeatAbsent`
 
-### Kiểm tra:
-1. Kiểm tra trạng thái OTel Edge Collector trên Spoke:
-   ```bash
-   kubectl --context k3d-aws-k3d get pods -l app=otel-collector-spoke -n monitoring
-   kubectl --context k3d-azure-k3d get pods -l app=otel-collector-spoke -n monitoring
-   ```
-2. Kiểm tra kết nối mạng giữa Spoke và Hub Gateway:
-   ```bash
-   docker exec -it k3d-aws-k3d-server-0 ping -c 3 k3d-hub-k3d-serverlb
-   ```
-3. Kiểm tra log của Hub Gateway xem có từ chối kết nối mTLS không:
-   ```bash
-   kubectl --context k3d-hub-k3d logs -l app=otel-collector-hub -n monitoring --tail=100 | grep -i "tls"
-   ```
+### Summary
+One of the spoke clusters (`aws-k3d` or `azure-k3d`) stopped sending telemetry or metrics to `hub-k3d`.
 
-### Làm gì:
-- Nếu OTel Edge Collector bị crash: `kubectl --context k3d-<spoke> rollout restart deployment/otel-collector-spoke -n monitoring`.
-- Nếu mạng Docker bị lỗi hoặc mất DNS hosts: Chạy lệnh đồng bộ lại mạng từ Python Platform CLI:
-  ```bash
-  python -m infra.cli sync-hosts
-  ```
+### How to confirm
+1. Run `make status` to verify node readiness and CoreDNS `NodeHosts` mapping across all 3 clusters.
+2. Check Edge Collector pods on the affected spoke: `kubectl --context k3d-aws-k3d -n monitoring get pods` (or `k3d-azure-k3d`).
+3. Verify mTLS connectivity on port `:4317` (OTLP/gRPC) from spoke edge collector logs.
 
----
+### First mitigations
+- Re-apply configuration drift without recreating clusters: `python -m infra.cli deploy --delta`.
+- If the spoke edge collector is stuck, restart it: `kubectl --context k3d-<spoke> -n monitoring rollout restart deployment/otel-collector`.
+- Verify `hub-gateway.hub.multicloud.local` resolves in spoke CoreDNS.
 
-## 3. CrossCloudWANLatencyDegraded
+### What NOT to do (known footguns)
+- Do **not** run `make down` just to fix a single unreachable spoke.
+- Do **not** disable mTLS on `:4317` to work around certificate errors.
 
-* **Mức độ:** `high` (Độ trễ liên vùng suy giảm nghiêm trọng).
-* **Ý nghĩa:** Độ trễ P99 của các cuộc gọi liên đám mây vượt ngưỡng **1500ms** trong 2 phút liên tiếp. Chi tiết xem tại [Runbook 01: Spoke WAN Latency High](./runbooks/runbook-01-spoke-wan-latency-high.md).
+### Escalation / Rollback
+If the spoke still cannot reach `hub-k3d`, check Docker bridge `mc-monitoring-net` (`docker network inspect mc-monitoring-net`) and review `alertmanager-loki-bridge` history in Row 3.
 
-### Kiểm tra:
-1. Xem biểu đồ độ trễ liên cụm trên Grafana Dashboard 01 (Multi-Cloud Overview).
-2. Kiểm tra cấu hình suy hao `tc netem` trên container Spoke:
-   ```bash
-   docker exec -it k3d-aws-k3d-server-0 tc qdisc show dev eth0
-   ```
-3. Kiểm tra xem có kịch bản Chaos tiêm chậm trễ WAN đang chạy không:
-   ```bash
-   ps aux | grep -i "run_service_faults.py"
-   ```
-
-### Làm gì:
-- Nếu do tiêm lỗi thực nghiệm: Dừng kịch bản tiêm lỗi `python tests/chaos/run_service_faults.py --cleanup` (hoặc `python -m infra.cli wan --reset`).
-- Khôi phục tham số suy hao WAN về trạng thái chuẩn ($10\text{ ms} \pm 2\text{ ms}$):
-  ```bash
-  python -m infra.cli wan --latency 10ms --jitter 2ms --loss 0.1%
-  ```
+### Related queries
+```promql
+absent(up{k8s_cluster_name=~"aws-k3d|azure-k3d"})
+```
 
 ---
 
-## 4. MicroserviceHighErrorRate
+## RB-02: MySQL Down & Database Latency
 
-* **Mức độ:** `high` (Tỷ lệ lỗi vượt chuẩn).
-* **Ý nghĩa:** Tỷ lệ mã lỗi HTTP 5xx trên đồ thị liên kết dịch vụ vượt quá **5%** trong 2 phút. Xem thêm [Runbook 07: TeaStore Database Latency](./runbooks/runbook-07-teastore-database-latency.md).
+**Alert:** `MySQLDown`
 
-### Kiểm tra:
-1. Mở Grafana Dashboard 03 (Application RED Metrics) để xác định dịch vụ phát sinh lỗi.
-2. Truy vấn vết lỗi (Error Traces) trên Grafana Tempo:
-   - Filter: `status = error` và `duration > 1s`.
-3. Kiểm tra log tập trung qua Grafana Loki:
-   ```logql
-   {namespace="teastore"} |= "ERROR" or |= "Exception"
-   ```
+### Summary
+`MySQLDown` fires when `absent(mysql_commands_total{k8s_cluster_name="azure-k3d"})` evaluates true, indicating the MySQL persistence tier or its receiver on `azure-k3d` is down. Alertmanager inhibits downstream pod noise when `MySQLDown` is firing.
 
-### Làm gì:
-- Nếu lỗi do `teastore-persistence` không kết nối được MySQL:
-  ```bash
-  kubectl --context k3d-azure-k3d logs -l app=teastore-persistence -n teastore --tail=50
-  ```
-- Khởi động lại dịch vụ lỗi:
-  ```bash
-  kubectl --context k3d-<cluster> rollout restart deployment/<service-name> -n teastore
-  ```
+### How to confirm
+1. Check pod state: `kubectl --context k3d-azure-k3d -n teastore get pods -l app=teastore-db`.
+2. Inspect logs: `kubectl --context k3d-azure-k3d -n teastore logs -l app=teastore-db --tail=100`.
+3. Confirm the `mysql` receiver on `azure-k3d` Edge Collector is healthy and scraping.
 
----
+### First mitigations
+- If the pod is restarting or unresponsive, roll it cleanly: `kubectl --context k3d-azure-k3d -n teastore rollout restart statefulset/teastore-db` (or deployment as applicable).
+- Confirm `--innodb-buffer-pool-size=256M` is active and the container is not OOMKilled.
 
-## 5. OtelCollectorMemoryHigh
+### What NOT to do (known footguns)
+- Do **not** query the removed `mysql_up` metric; this platform uses `mysql_commands_total`.
+- Do **not** run heavy analytical queries against the benchmark MySQL instance during active Locust load tests.
 
-* **Mức độ:** `warning` (Nguy cơ tràn bộ nhớ Collector).
-* **Ý nghĩa:** Bộ nhớ Resident Set (RSS) của OTel Collector vượt quá **400MB**. Xem chi tiết xử lý tại [Runbook 05: OTel Collector Memory Pressure](./runbooks/runbook-05-otel-collector-memory-pressure.md).
+### Escalation / Rollback
+If a recent manifest change caused the outage, roll back via `kubectl --context k3d-azure-k3d -n teastore rollout undo` or revert the commit and re-run `python -m infra.cli deploy --delta`.
 
-### Kiểm tra:
-1. Kiểm tra mức tiêu thụ RAM của Collector:
-   ```bash
-   kubectl --context k3d-hub-k3d top pod -l app=otel-gateway -n monitoring
-   ```
-2. Kiểm tra log xem `memory_limiter` đã kích hoạt cơ chế drop dữ liệu chưa:
-   ```bash
-   kubectl --context k3d-hub-k3d logs -l app=otel-gateway -n monitoring | grep -i "memory_limiter"
-   ```
-
-### Làm gì:
-- Tăng tỷ lệ lọc tại biên: Kiểm tra cấu hình `filter/drop_noise` tại Spoke Collector để bảo đảm loại bỏ các endpoint `/healthz`, `/readyz`.
-- Giảm tỷ lệ lấy mẫu vết (Trace Sampling Rate): Tạm thời điều chỉnh head-based sampling từ `20%` xuống `10%` trong ConfigMap của Spoke Collector nếu tải đang quá cao.
+### Related queries
+```promql
+absent(mysql_commands_total{k8s_cluster_name="azure-k3d"})
+rate(mysql_commands_total{k8s_cluster_name="azure-k3d"}[5m])
+```
 
 ---
 
-## 7. ErrorBudgetBurn (Pyrra SLO)
+## RB-03: TeaStore High Error Rate / Latency
 
-* **Mức độ:** `high` (Đang bào mòn ngân sách lỗi SLO).
-* **Ý nghĩa:** Pyrra tính toán tốc độ tiêu hao ngân sách lỗi (Error Budget Burn Rate) của TeaStore vượt ngưỡng cho phép (tốc độ tiêu hao cạn budget trong 1 giờ hoặc 6 giờ).
+**Alerts:** `TeaStoreHighErrorRate`, `TeaStoreHighLatency`
 
-### Kiểm tra:
-1. Truy cập giao diện Pyrra (`http://localhost:9099`).
-2. Xem tỷ lệ lỗi thành công/thất bại và số lượng request vi phạm.
+### Summary
+Symptom-based SLO alerts aligned with Pyrra (`99.5%` availability, `95% < 500ms` latency over 28d). Because the Split-Pipeline runs `spanmetrics` on **100% of valid spans** at Spoke Edge before Hub Gateway `tail_sampling` (`ERROR`, `>=500ms`, `20%` baseline), error ratio and P95/P99 latency are mathematically undistorted.
 
-### Làm gì:
-- Kích hoạt quy trình đóng băng phát hành (Freeze Release) nếu đang chạy thử nghiệm canary.
-- Kiểm tra các commit cấu hình gần nhất trên Git để xác định nguyên nhân gây lỗi.
+### How to confirm
+1. Open **Row 0** of `01 - Multi-Cloud Command Center` (Traffic & Errors RED, Latency P50/P95/P99).
+2. Expand **Row 1** (Service Map `nodeGraph`, Loki Log Stream, Tempo Trace Search) and filter by `trace_id` for slow (`>=500ms`) or errored traces.
+3. Check whether `MySQLDown` is already firing (root cause in `azure-k3d`).
 
----
+### First mitigations
+- If triggered immediately after a deployment, check `cd.yml` post-deploy output from `infra/scripts/verify_deploy_metrics.py`.
+- Restart only the degraded TeaStore deployment if logs show transient connection pool exhaustion.
+- Confirm Locust load level is within the 4 vCPU / 20 GB RAM host budget.
 
-## 8. ThanosStorageFailure / MinIO AccessDenied
+### What NOT to do (known footguns)
+- Do **not** assume sampling is skewing `spanmetrics` — `spanmetrics` runs at Spoke Edge *before* `tail_sampling`.
+- Do **not** bypass `tail_sampling` by setting 100% sampling on all traffic (will overwhelm Tempo/MinIO on 20 GB RAM).
 
-* **Mức độ:** `critical` (Tê liệt lưu trữ dài hạn).
-* **Ý nghĩa:** Thanos Sidecar/Receive không thể tải nén các khối TSDB lên MinIO S3 bucket, trả về mã lỗi `403 AccessDenied`. Chi tiết xem tại [Runbook 03: Thanos Compact Halted](./runbooks/runbook-03-thanos-compact-halted.md).
+### Escalation / Rollback
+Trigger rollback via `kubectl --context k3d-<cluster> -n teastore rollout undo deployment/<service>` or approve remediation in Telegram (`remediate.yml`).
 
-### Kiểm tra:
-1. Kiểm tra log của Thanos Sidecar:
-   ```bash
-   kubectl --context k3d-hub-k3d logs -l app.kubernetes.io/component=sidecar -n monitoring | grep -i "accessdenied"
-   ```
-2. Kiểm tra mật khẩu MinIO trong Secret K8s:
-   ```bash
-   kubectl --context k3d-hub-k3d get secret thanos-s3-creds -n monitoring -o yaml
-   ```
-
-### Làm gì:
-- Đồng bộ lại mật khẩu MinIO từ `.env.enc` và triển khai lại Secret:
-  ```bash
-  make seal-secrets
-  kubectl --context k3d-hub-k3d apply -k deploy/clusters/hub
-  kubectl --context k3d-hub-k3d rollout restart statefulset/prometheus-kube-prometheus-stack-prometheus -n monitoring
-  ```
+### Related queries
+```promql
+sum(rate(traces_spanmetrics_calls_total{status_code="STATUS_CODE_ERROR"}[5m]))
+/ sum(rate(traces_spanmetrics_calls_total[5m]))
+histogram_quantile(0.95, sum(rate(traces_spanmetrics_latency_bucket[5m])) by (le))
+```
 
 ---
 
-## 9. mTLS 1.3 Handshake Failure
+## RB-04: OTel Collector Memory & Dropped Spans
 
-* **Mức độ:** `high` (Đứt gãy liên lạc bảo mật).
-* **Ý nghĩa:** OTel Collector tại Spoke bị từ chối kết nối vào Hub OTel Gateway do chứng chỉ hết hạn, sai tên định danh (SAN mismatch) hoặc không cùng Root CA. Chi tiết xem tại [Runbook 02: Cross Cluster Trace Broken](./runbooks/runbook-02-cross-cluster-trace-broken.md).
+**Alert:** `HubGatewayDroppedSpansHigh`
 
-### Kiểm tra:
-1. Kiểm tra trạng thái Certificate của `cert-manager` trên cụm Hub:
-   ```bash
-   kubectl --context k3d-hub-k3d get certificates -n monitoring
-   ```
-2. Kiểm tra log bắt tay TLS trên Hub Gateway:
-   ```bash
-   kubectl --context k3d-hub-k3d logs -l app=otel-collector-hub -n monitoring | grep -i "bad certificate"
-   ```
+### Summary
+The Hub OTel Gateway (1 replica running `servicegraph` + `tail_sampling`) or a Spoke Edge Collector is dropping or refusing spans due to memory pressure or backpressure.
 
-### Làm gì:
-- Đồng bộ lại chứng chỉ in-cluster từ `cert-manager` trên Hub sang 2 Spoke:
-  ```bash
-  make sync-certs
-  ```
+### How to confirm
+1. Expand **Row 2** of `01 - Multi-Cloud Command Center` and inspect `otelcol_exporter_send_failed_spans_total` and `otelcol_processor_refused_spans_total`.
+2. Check collector memory: `kubectl --context k3d-hub-k3d -n monitoring top pods -l app=otel-hub-gateway` (and spoke edge collectors).
+3. Inspect `tail_sampling` settings (`decision_wait: 5s`, `num_traces: 2000`) against current trace ingestion rate.
+
+### First mitigations
+- Confirm Tempo and MinIO (`raw` bucket with `gzip` compression) are healthy and reachable from Hub Gateway.
+- Restart the collector only if memory is pinned near the limit after traffic subsides.
+- Verify no high-cardinality noise endpoints (e.g., `/isready`, `/finished`, `/status`) bypassed `filter/drop_noise`.
+
+### What NOT to do (known footguns)
+- Do **not** scale Hub Gateway to `> 1` replica without adding a trace-ID load-balancing exporter in front of it (breaks `servicegraph` and `tail_sampling` trace integrity).
+- Do **not** remove `redaction` processor from Spoke Edge.
+
+### Escalation / Rollback
+Check host RAM usage (`docker stats`). Reduce Locust concurrency if the 4 vCPU / 20 GB RAM host is saturated.
+
+### Related queries
+```promql
+rate(otelcol_processor_refused_spans_total[5m])
+rate(otelcol_exporter_send_failed_spans_total[5m])
+```
 
 ---
 
-## 10. Quy Trình Khởi Động & Khôi Phục Toàn Cụm (Disaster Recovery)
+## RB-05: Prometheus Target Down
 
-Nếu môi trường máy trạm bị tắt đột ngột hoặc Docker bị restart, thực hiện quy trình khôi phục chuẩn theo 4 bước:
+**Alert:** `PrometheusTargetDown`
 
-```bash
-# Bước 1: Khởi động lại 3 cụm k3d
-k3d cluster start hub-k3d
-k3d cluster start aws-k3d
-k3d cluster start azure-k3d
+### Summary
+Prometheus on `hub-k3d` failed to scrape a configured target or lost OTLP ingestion from the Hub Gateway (`/api/v1/otlp`).
 
-# Bước 2: Tái thiết lập suy hao mạng WAN qua Python Platform CLI
-python -m infra.cli wan --latency 10ms --jitter 2ms --loss 0.1%
+### How to confirm
+1. Port-forward Prometheus (`kubectl --context k3d-hub-k3d -n monitoring port-forward svc/prometheus-kube-prometheus-prometheus 9090:9090`) and inspect `/targets`.
+2. Check Prometheus logs for `out_of_order_time_window` or scrape timeout errors.
 
-# Bước 3: Kiểm tra sức khỏe toàn bộ Pods trên 3 cụm
-make status
-python tests/scripts/verify_pods_network.py
+### First mitigations
+- Verify the target pod is `Running` and `Ready`.
+- Re-apply monitoring config via `python -m infra.cli deploy --delta` if a `ServiceMonitor` or `NetworkPolicy` is out of sync.
+
+### What NOT to do (known footguns)
+- Do **not** disable `--web.enable-otlp-receiver` or widen `min-block-duration` / `max-block-duration` away from `2h` (conflicts with Thanos Sidecar).
+
+### Escalation / Rollback
+Check Row 2 of `01 - Multi-Cloud Command Center` for OTel pipeline errors and inspect `NetworkPolicy` rules in `monitoring`.
+
+### Related queries
+```promql
+up == 0
+```
+
+---
+
+## RB-06: Thanos Sidecar Upload Failed & Compact Halted
+
+**Alerts:** `ThanosSidecarUploadFailed`, `ThanosCompactHalted`
+
+### Summary
+Thanos Sidecar failed to ship a 2h TSDB block to MinIO (`thanos` bucket), or Thanos Compactor halted due to overlapping blocks or MinIO errors.
+
+### How to confirm
+1. Check pods in `hub-k3d`: `kubectl --context k3d-hub-k3d -n monitoring get pods -l 'app.kubernetes.io/name in (thanos-compact,thanos-storegateway)'`.
+2. Check MinIO health in `storage` namespace: `kubectl --context k3d-hub-k3d -n storage get pods`.
+3. Inspect logs of `thanos-sidecar` and `thanos-compact` for S3 permission, bucket missing, or overlapping block messages.
+
+### First mitigations
+- Confirm all 4 MinIO buckets (`thanos`, `loki`, `tempo`, `raw`) exist and versioning is **suspended** on `thanos`, `loki`, and `tempo` (enabled only on `raw` with 30d noncurrent ILM).
+- If `minio-init-buckets` job has not completed, re-apply it via `python -m infra.cli deploy --delta`.
+
+### What NOT to do (known footguns)
+- Do **not** enable bucket versioning on `thanos`, `loki`, or `tempo` (creates delete markers that bloat MinIO and break compaction).
+- Do **not** run two replicas of Thanos Compactor simultaneously.
+
+### Escalation / Rollback
+Inspect MinIO PVC usage and verify S3 credentials decrypted via SOPS RAM match between `storage` and `monitoring`.
+
+### Related queries
+```promql
+rate(thanos_shipper_upload_failures_total[5m])
+```
+
+---
+
+## RB-07: mTLS Certificate Expiry Soon
+
+**Alert:** `CertManagerCertExpirySoon`
+
+### Summary
+A `cert-manager` ECDSA P-256 certificate (90d lifetime, 15d `renewBefore`) has less than 7 days remaining, or spoke certificates synced via `sync-certs` are nearing expiry.
+
+### How to confirm
+1. Run `make status` to inspect live x509 expiry on `aws-k3d` and `azure-k3d` spokes.
+2. Check certificates on `hub-k3d`: `kubectl --context k3d-hub-k3d -n monitoring get certificate,certificaterequest`.
+
+### First mitigations
+- Verify `cert-manager` controller pods are healthy on `hub-k3d`.
+- Re-run `python -m infra.cli deploy --delta` to trigger `sync-certs` from `hub-k3d` to spokes after renewal.
+- Confirm OTel Hub Gateway reloads certs automatically (`reload_interval: 1h`).
+
+### What NOT to do (known footguns)
+- Do **not** commit private keys or decrypted `.env` files to Git when troubleshooting certificates.
+
+### Escalation / Rollback
+Check `cert-manager` webhook and issuer status (`kubectl --context k3d-hub-k3d describe clusterissuer`).
+
+### Related queries
+```promql
+(certmanager_certificate_expiration_timestamp_seconds - time()) / 86400 < 7
+```
+
+---
+
+## RB-08: Pod OOMKilled & ChatOps Remediation
+
+**Alert:** `PodOOMKilled`
+
+### Summary
+A container exceeded its memory limit (common on TeaStore JVM pods if heap + Metaspace + OTel Agent exceed `512Mi`–`768Mi`, or under excessive Locust load on 20 GB RAM).
+
+### How to confirm
+1. Check termination reason: `kubectl --context k3d-<cluster> -n <ns> get pods -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.containerStatuses[*].lastState.terminated.reason}{"\n"}{end}'`.
+2. Expand **Row 2** of `01 - Multi-Cloud Command Center` (JVM Heap & Container RAM % vs Limit).
+
+### First mitigations
+- Confirm TeaStore uses `-XX:MaxRAMPercentage=65.0` (not fixed `-Xmx192m`) and `image`/`recommender` have `640Mi–768Mi` limits.
+- Use the Telegram `[Approve Action]` button (allowlisted User ID → `remediate.yml` `workflow_dispatch` on Self-Hosted Runner) for safe restart/rollback.
+
+### What NOT to do (known footguns)
+- Do **not** grant write RBAC permissions directly to Robusta; Robusta must remain **Read-Only** (`kubewatch: false`).
+- Do **not** raise all pod memory limits blindly without checking the 20 GB RAM ceiling.
+
+### Escalation / Rollback
+Check `alertmanager-loki-bridge` history in **Row 3** and Loki app logs (7d retention) for stacktraces prior to termination.
+
+### Related queries
+```promql
+kube_pod_container_status_terminated_reason{reason="OOMKilled"} > 0
 ```

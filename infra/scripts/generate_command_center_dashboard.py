@@ -2,7 +2,7 @@
 """Deterministic generator and validator for the single Master Grafana Dashboard.
 
 Generates ``deploy/platform/observability/grafana/dashboards/01-command-center.json``
-conforming strictly to ``docs/architecture/adr_review.md`` §5.2:
+conforming strictly to ``docs/architecture/architecture.md`` §4:
   - 1 Master Dashboard (uid: multicloud-command-center)
   - Row 0 always expanded ("above the fold"); Rows 1, 2, 3 lazy-loaded (collapsed: true)
   - lineInterpolation: "linear" (no "smooth"), zero pie charts

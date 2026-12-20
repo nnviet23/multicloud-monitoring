@@ -27,24 +27,26 @@ EXPECTED_ADRS = [
     "ADR-0013-why-ai-anomaly-detection-and-rca.md",
 ]
 
-MODULAR_RUNBOOKS = [
-    "runbook-01-spoke-wan-latency-high.md",
-    "runbook-02-cross-cluster-trace-broken.md",
-    "runbook-03-thanos-compact-halted.md",
-    "runbook-04-prometheus-scrape-failed.md",
-    "runbook-05-otel-collector-memory-pressure.md",
-    "runbook-07-teastore-database-latency.md",
+RUNBOOK_REQUIRED_ALERTS = [
+    "SpokeClusterHeartbeatAbsent",
+    "MySQLDown",
+    "TeaStoreHighErrorRate",
+    "TeaStoreHighLatency",
+    "HubGatewayDroppedSpansHigh",
+    "PrometheusTargetDown",
+    "ThanosSidecarUploadFailed",
+    "ThanosCompactHalted",
+    "CertManagerCertExpirySoon",
+    "PodOOMKilled",
 ]
 
 RUNBOOK_REQUIRED_SECTIONS = [
-    "## Summary",
-    "## What this means",
-    "## How to confirm",
-    "## First mitigations",
+    "### Summary",
+    "### How to confirm",
+    "### First mitigations",
     "### What NOT to do (known footguns)",
-    "## Escalation",
-    "## Related dashboards and queries",
-    "## After the incident",
+    "### Escalation / Rollback",
+    "### Related queries",
 ]
 
 
@@ -61,20 +63,21 @@ def test_thirteen_canonical_adrs_and_structure() -> None:
 
 
 def test_runbooks_index_structure_and_links() -> None:
-    readme_content = (REPO_ROOT / "docs/runbooks/README.md").read_text(encoding="utf-8")
+    assert not (REPO_ROOT / "docs/runbooks").exists(), "docs/runbooks/ directory should be consolidated into docs/runbooks.md"
+    rb_path = REPO_ROOT / "docs/runbooks.md"
+    assert rb_path.is_file()
+    content = rb_path.read_text(encoding="utf-8")
+    for alert in RUNBOOK_REQUIRED_ALERTS:
+        assert alert in content, f"docs/runbooks.md missing alert {alert}"
+    for sec in RUNBOOK_REQUIRED_SECTIONS:
+        assert sec in content, f"docs/runbooks.md missing section {sec}"
     link_pattern = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
-    for rb in MODULAR_RUNBOOKS:
-        assert rb in readme_content
-        rb_path = REPO_ROOT / "docs/runbooks" / rb
-        content = rb_path.read_text(encoding="utf-8")
-        for sec in RUNBOOK_REQUIRED_SECTIONS:
-            assert sec in content, f"{rb} missing {sec}"
-        for text, target in link_pattern.findall(content):
-            if target.startswith(("http://", "https://", "mailto:", "#")):
-                continue
-            target_path = target.split("#")[0].strip()
-            if target_path:
-                assert (rb_path.parent / target_path).resolve().exists(), f"Broken link [{text}]({target}) in {rb}"
+    for text, target in link_pattern.findall(content):
+        if target.startswith(("http://", "https://", "mailto:", "#")):
+            continue
+        target_path = target.split("#")[0].strip()
+        if target_path:
+            assert (rb_path.parent / target_path).resolve().exists(), f"Broken link [{text}]({target}) in docs/runbooks.md"
 
 
 def test_requirements_pinned_and_conftest_fixtures() -> None:

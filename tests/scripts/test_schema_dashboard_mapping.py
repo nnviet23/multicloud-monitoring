@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DASH = ROOT / "deploy/platform/observability/grafana/dashboards"
 RULES = ROOT / "deploy/platform/observability/prometheus/rules"
 DS = ROOT / "deploy/platform/observability/grafana/datasources/grafana-datasources.yaml"
-CONTRACT = ROOT / "docs/architecture/observability-contract.md"
+CONTRACT = ROOT / "docs/architecture/architecture.md"
 
 PREFIX = re.compile(
     r'(?<![\w.])((?:jvm|k8s|system|mysql|http|traces|otelcol|pyrra|thanos|certmanager|kube|kubelet|node|container)_[A-Za-z0-9_:]*|ALERTS)\b(?!\s*=)'
@@ -48,7 +48,7 @@ def test_all_metrics_are_mapped():
         names.update(PREFIX.findall(re.sub(r'"[^"]*"', '""', e)))
     names -= LABELS
     missing = sorted(n for n in names if f"`{n}`" not in contract)
-    assert not missing, f"metrics missing from observability-contract.md section 6: {missing}"
+    assert not missing, f"metrics missing from architecture.md section 6: {missing}"
 
 
 def test_dashboard_datasource_variables_resolve():
