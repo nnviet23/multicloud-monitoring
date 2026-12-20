@@ -78,7 +78,7 @@ spec:
             description: "No telemetry/heartbeat received from aws-k3d or azure-k3d for >2m."
 
         - alert: MySQLDown
-          expr: mysql_up == 0 or absent(mysql_up)
+          expr: absent(mysql_commands_total{k8s_cluster_name="azure-k3d"})
           for: 45s
           labels:
             severity: critical

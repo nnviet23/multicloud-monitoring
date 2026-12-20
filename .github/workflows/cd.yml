@@ -11,6 +11,11 @@ on:
         description: "Immutable bundle commit SHA to deploy / promote"
         required: true
         type: string
+      ci_run_id:
+        description: "CI workflow run ID that produced platform-bundle-<commit_sha> (required for workflow_dispatch)"
+        required: false
+        default: ""
+        type: string
       run_production_dry_run:
         description: "Run Stage 10 Production dry-run (kubectl diff) after approval"
         required: false
@@ -41,18 +46,23 @@ jobs:
       )
     outputs:
       target_sha: ${{ steps.resolve.outputs.sha }}
+      ci_run_id: ${{ steps.resolve.outputs.ci_run_id }}
     steps:
-      - name: Resolve target commit SHA
+      - name: Resolve target commit SHA and CI run ID
         id: resolve
         env:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_COMMIT_SHA: ${{ inputs.commit_sha }}
+          INPUT_CI_RUN_ID: ${{ inputs.ci_run_id }}
           WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
             echo "sha=${INPUT_COMMIT_SHA}" >> "$GITHUB_OUTPUT"
+            echo "ci_run_id=${INPUT_CI_RUN_ID}" >> "$GITHUB_OUTPUT"
           else
             echo "sha=${WORKFLOW_RUN_SHA}" >> "$GITHUB_OUTPUT"
+            echo "ci_run_id=${WORKFLOW_RUN_ID}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Checkout exact immutable commit
@@ -65,7 +75,7 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: platform-bundle-${{ steps.resolve.outputs.sha }}
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ steps.resolve.outputs.ci_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: .out/cd-bundle
 
@@ -147,16 +157,27 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: platform-bundle-${{ needs.deploy-staging.outputs.target_sha }}
+          run-id: ${{ needs.deploy-staging.outputs.ci_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: .out/prod-bundle
 
-      - name: Verify SHA-256 checksum & run kubectl diff dry-run (never targets k3d Staging)
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Verify SHA-256 + Cosign keyless signature & run kubectl diff dry-run (never targets k3d Staging)
         env:
           PROD_KUBECONFIG: ${{ vars.PROD_KUBECONFIG_PATH }}
           TARGET_SHA: ${{ needs.deploy-staging.outputs.target_sha }}
+          GITHUB_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           cd .out/prod-bundle
           sha256sum -c "platform-bundle-${TARGET_SHA}.tar.gz.sha256"
+          cosign verify-blob \
+            --bundle "platform-bundle-${TARGET_SHA}.tar.gz.bundle" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --certificate-identity-regexp "^https://github\\.com/${GITHUB_REPO}/\\.github/workflows/ci\\.yml@refs/heads/main$" \
+            "platform-bundle-${TARGET_SHA}.tar.gz"
           mkdir -p extracted
           tar -xzf "platform-bundle-${TARGET_SHA}.tar.gz" -C extracted
           if [ -z "${PROD_KUBECONFIG:-}" ] || [ ! -f "${PROD_KUBECONFIG}" ]; then
