@@ -45,3 +45,36 @@ misconfigurations:
     statement: >-
       Spoke edge OTel Collector kubeletstats receiver requires read-only get on
       nodes/proxy and nodes/stats to scrape Kubelet metrics on port 10250.
+
+  - id: KSV-0048
+    paths:
+      - deploy/policies/spokes/21-soar-remediator-role.yaml
+      - policies/spokes/21-soar-remediator-role.yaml
+    statement: >-
+      Namespace-scoped Role/soar-remediator in teastore intentionally grants
+      human-approved pod patch/delete and dynamic-ip-blocklist patch for SOAR Playbooks 1 & 2.
+
+  - id: KSV-0049
+    paths:
+      - deploy/policies/spokes/21-soar-remediator-role.yaml
+      - policies/spokes/21-soar-remediator-role.yaml
+    statement: >-
+      Namespace-scoped Role/soar-remediator in teastore intentionally grants
+      human-approved pod/deployment patch for SOAR Playbooks 1 & 2.
+
+  - id: KSV-0056
+    paths:
+      - deploy/policies/spokes/21-soar-remediator-role.yaml
+      - policies/spokes/21-soar-remediator-role.yaml
+    statement: >-
+      Namespace-scoped Role/soar-remediator in teastore intentionally grants
+      patch/update strictly on resourceNames: [dynamic-ip-blocklist] for human-approved
+      SOAR Playbook 2 (Dynamic IP Blocklist).
+
+  - id: KSV-0114
+    paths:
+      - deploy/policies/spokes/21-soar-remediator-role.yaml
+      - policies/spokes/21-soar-remediator-role.yaml
+    statement: >-
+      Namespace-scoped Role/soar-remediator in teastore is restricted to
+      resourceNames: [dynamic-ip-blocklist] for networkpolicies (no wildcard).
