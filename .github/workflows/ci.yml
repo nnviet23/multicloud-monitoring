@@ -13,14 +13,15 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Stage 1 = Local pre-commit / make validate; CI runs Stages 2-7
 jobs:
   # Stage 2: Lint + Format (cheapest/fastest gates first)
   lint-and-schema:
     name: "2. Lint, Schema & Rule Checks"
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
-      id-token: write
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,6 +48,11 @@ jobs:
           docker run --rm -v "${{ github.workspace }}/schemas:/schemas:ro" \
             otel/weaver:v0.28.0 registry check --v2 -r /schemas/model -p /schemas/policies
 
+      - name: Telemetry contract generate & drift check (Weaver v2)
+        run: |
+          make -C telemetry-contracts generate-all
+          git diff --exit-code -w deploy/platform/telemetry/otel-collector/ telemetry-contracts/docs/
+
       - name: Prometheus rules (promtool) & Alertmanager (amtool)
         run: |
           python infra/scripts/ci_helpers.py extract-prom-rules
@@ -56,14 +62,14 @@ jobs:
           docker run --rm -v "${{ github.workspace }}/.out/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro" \
             --entrypoint amtool prom/alertmanager:v0.35.1 check-config --enable-feature="utf8-strict-mode" /etc/alertmanager/alertmanager.yml
 
-  # Stage 3: Build (Render 9 Helm Charts + 17 Kustomize Targets + Kubeconform)
+  # Stage 3: Build (Render 9 Helm Charts + 19 Kustomize Targets + Kubeconform)
   build-render:
-    name: "3. Build (Render 9 Helm + 17 Kustomize)"
+    name: "3. Build (Render 9 Helm + 19 Kustomize)"
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     needs: [lint-and-schema]
     permissions:
       contents: read
-      id-token: write
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -130,14 +136,14 @@ jobs:
             .out/helm/
           retention-days: 1
 
-  # Stage 4: Unit Tests (pytest tests/unit/ + version matrix + dashboard check)
+  # Stage 4: Unit Tests (pytest tests/unit/ tests/scripts/ + version matrix + dashboard check)
   unit-tests:
     name: "4. Unit Tests"
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     needs: [lint-and-schema]
     permissions:
       contents: read
-      id-token: write
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -155,17 +161,17 @@ jobs:
       - name: Verify Master Dashboard generator determinism
         run: python infra/scripts/generate_command_center_dashboard.py --check
 
-      - name: Run unit tests (including test_version_matrix.py)
-        run: pytest tests/unit/ -v
+      - name: Run unit & script tests (including test_version_matrix.py)
+        run: pytest tests/unit/ tests/scripts/ -v
 
   # Stage 5: Quick Integration (OTel Collector config dry-run validate)
   quick-integration:
     name: "5. Quick Integration (OTel Validate)"
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     needs: [build-render]
     permissions:
       contents: read
-      id-token: write
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -244,10 +250,10 @@ jobs:
   security-scan:
     name: "6. Security Scan (SARIF v2.1.0)"
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     needs: [build-render, unit-tests, quick-integration]
     permissions:
       contents: read
-      id-token: write
     steps:
       - name: Checkout code (full history for Gitleaks deep scan)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -332,6 +338,7 @@ jobs:
   package-bundle:
     name: "7. Package Immutable Platform Bundle (<commit-sha>)"
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     needs: [build-render, unit-tests, quick-integration, security-scan]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:

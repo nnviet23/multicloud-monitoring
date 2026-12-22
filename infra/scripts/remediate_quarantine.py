@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import io
 import json
 import os
@@ -13,6 +14,7 @@ import tarfile
 import time
 import urllib.parse
 import urllib.request
+from datetime import UTC, datetime
 from typing import Any
 
 ALLOWED_CLUSTERS = {"aws-k3d", "azure-k3d"}
@@ -115,6 +117,46 @@ def _push_loki_audit(loki_url: str, record: dict[str, Any]) -> None:
     _http_post_json(push_url, payload)
 
 
+def _hmac_sha256(key: bytes, msg: str) -> bytes:
+    return hmac.new(key, msg.encode("utf-8"), hashlib.sha256).digest()
+
+
+def _sign_s3v4_put_headers(
+    *,
+    host: str,
+    canonical_uri: str,
+    payload_sha256: str,
+    access_key: str,
+    secret_key: str,
+    region: str = "us-east-1",
+    now: datetime | None = None,
+) -> dict[str, str]:
+    """Compute AWS SigV4 (AWS4-HMAC-SHA256) headers for MinIO/S3 PUT object."""
+    dt = now or datetime.now(UTC)
+    amz_date = dt.strftime("%Y%m%dT%H%M%SZ")
+    date_stamp = dt.strftime("%Y%m%d")
+    canonical_headers = f"host:{host}\nx-amz-content-sha256:{payload_sha256}\nx-amz-date:{amz_date}\n"
+    signed_headers = "host;x-amz-content-sha256;x-amz-date"
+    canonical_request = f"PUT\n{canonical_uri}\n\n{canonical_headers}\n{signed_headers}\n{payload_sha256}"
+    scope = f"{date_stamp}/{region}/s3/aws4_request"
+    string_to_sign = "\n".join([
+        "AWS4-HMAC-SHA256",
+        amz_date,
+        scope,
+        hashlib.sha256(canonical_request.encode("utf-8")).hexdigest(),
+    ])
+    k_date = _hmac_sha256(f"AWS4{secret_key}".encode(), date_stamp)
+    k_region = _hmac_sha256(k_date, region)
+    k_service = _hmac_sha256(k_region, "s3")
+    k_signing = _hmac_sha256(k_service, "aws4_request")
+    signature = hmac.new(k_signing, string_to_sign.encode("utf-8"), hashlib.sha256).hexdigest()
+    return {
+        "x-amz-date": amz_date,
+        "x-amz-content-sha256": payload_sha256,
+        "Authorization": f"AWS4-HMAC-SHA256 Credential={access_key}/{scope}, SignedHeaders={signed_headers}, Signature={signature}",
+    }
+
+
 def _upload_forensics_minio(minio_endpoint: str, incident_id: str, archive_bytes: bytes, sha256_hex: str) -> str:
     target = f"raw/forensics/{incident_id}/forensics.tar.gz"
     if not minio_endpoint:
@@ -123,12 +165,19 @@ def _upload_forensics_minio(minio_endpoint: str, incident_id: str, archive_bytes
     if parsed.scheme not in {"http", "https"}:
         raise ValueError(f"Unsupported MINIO_ENDPOINT scheme: {parsed.scheme}")
     put_url = minio_endpoint.rstrip("/") + "/" + target
-    req = urllib.request.Request(
-        put_url,
-        data=archive_bytes,
-        headers={"Content-Type": "application/gzip", "X-Amz-Meta-Sha256": sha256_hex},
-        method="PUT",
-    )
+    headers = {"Content-Type": "application/gzip", "X-Amz-Meta-Sha256": sha256_hex}
+    access_key = os.environ.get("MINIO_ACCESS_KEY", "").strip() or os.environ.get("MINIO_ROOT_USER", "").strip()
+    secret_key = os.environ.get("MINIO_SECRET_KEY", "").strip() or os.environ.get("MINIO_ROOT_PASSWORD", "").strip()
+    if access_key and secret_key:
+        sig_headers = _sign_s3v4_put_headers(
+            host=parsed.netloc,
+            canonical_uri="/" + target,
+            payload_sha256=sha256_hex,
+            access_key=access_key,
+            secret_key=secret_key,
+        )
+        headers.update(sig_headers)
+    req = urllib.request.Request(put_url, data=archive_bytes, headers=headers, method="PUT")
     with urllib.request.urlopen(req, timeout=15):  # nosec B310
         return put_url
 

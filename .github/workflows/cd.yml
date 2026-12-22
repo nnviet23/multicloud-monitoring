@@ -33,6 +33,7 @@ jobs:
   deploy-staging:
     name: "8. Deploy Staging (Self-Hosted Runner) + E2E"
     runs-on: [self-hosted, linux]
+    timeout-minutes: 20
     permissions:
       contents: read
       actions: read
@@ -58,6 +59,14 @@ jobs:
           WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            if ! [[ "${INPUT_COMMIT_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "[ERROR] commit_sha must be a 40-char lowercase hex SHA." >&2
+              exit 1
+            fi
+            if ! [[ "${INPUT_CI_RUN_ID}" =~ ^[0-9]+$ ]]; then
+              echo "[ERROR] ci_run_id must be a numeric GitHub Actions run ID." >&2
+              exit 1
+            fi
             echo "sha=${INPUT_COMMIT_SHA}" >> "$GITHUB_OUTPUT"
             echo "ci_run_id=${INPUT_CI_RUN_ID}" >> "$GITHUB_OUTPUT"
           else
@@ -70,6 +79,9 @@ jobs:
         with:
           ref: ${{ steps.resolve.outputs.sha }}
           persist-credentials: false
+
+      - name: Clean stale staging bundle directory
+        run: rm -rf .out/cd-bundle
 
       - name: Download & verify immutable bundle SHA-256
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -131,7 +143,9 @@ jobs:
   approve-production:
     name: "9. Approve Production (Audit Trail)"
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     needs: [deploy-staging]
+    if: github.event_name == 'workflow_dispatch' && inputs.run_production_dry_run == true
     permissions:
       contents: read
     steps:
@@ -139,13 +153,14 @@ jobs:
         env:
           TARGET_SHA: ${{ needs.deploy-staging.outputs.target_sha }}
         run: |
-          echo "Approved immutable artifact commit SHA: ${TARGET_SHA}"
-          echo "Review Grafana Row 3 Governance & E2E results before approving."
+          echo "Pre-Promotion Readiness Gate — awaiting Production environment approval"
+          echo "Target immutable artifact commit SHA: ${TARGET_SHA}"
 
   # Stage 10: Deploy Production (Promote SAME artifact <commit-sha> — dry-run kubectl diff only)
   deploy-production:
     name: "10. Deploy Production (Promote Same Bundle — Dry-Run)"
     runs-on: [self-hosted, linux]
+    timeout-minutes: 15
     needs: [deploy-staging, approve-production]
     if: github.event_name == 'workflow_dispatch' && inputs.run_production_dry_run == true
     environment: production
@@ -153,6 +168,9 @@ jobs:
       contents: read
       actions: read
     steps:
+      - name: Clean stale production bundle directory
+        run: rm -rf .out/prod-bundle
+
       - name: Download SAME immutable bundle (<commit-sha>)
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -186,4 +204,11 @@ jobs:
             # TODO(prod): switch to exit 1 and reject k3d-* contexts once real EKS/AKS exists
             exit 0
           fi
-          KUBECONFIG="${PROD_KUBECONFIG}" kubectl diff --server-side -f extracted/kustomize/ || true
+          set +e
+          KUBECONFIG="${PROD_KUBECONFIG}" kubectl diff --server-side -f extracted/kustomize/
+          diff_rc=$?
+          set -e
+          if [ "${diff_rc}" -gt 1 ]; then
+            echo "[ERROR] kubectl diff failed with exit code ${diff_rc}." >&2
+            exit "${diff_rc}"
+          fi

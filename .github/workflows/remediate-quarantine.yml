@@ -30,12 +30,17 @@ on:
         required: true
         type: string
 
+concurrency:
+  group: soar-remediation-${{ inputs.cluster }}
+  cancel-in-progress: false
+
 permissions: {}
 
 jobs:
   quarantine:
     name: Execute Pod Quarantine / Cleanup (Least-Privilege RBAC)
     runs-on: [self-hosted, linux]
+    timeout-minutes: 10
     environment: staging-remediation
     permissions:
       contents: read
@@ -56,4 +61,6 @@ jobs:
           ACTION: ${{ inputs.action }}
           LOKI_URL: ${{ vars.LOKI_URL }}
           MINIO_ENDPOINT: ${{ vars.MINIO_ENDPOINT }}
+          MINIO_ROOT_USER: ${{ secrets.MINIO_ROOT_USER }}
+          MINIO_ROOT_PASSWORD: ${{ secrets.MINIO_ROOT_PASSWORD }}
         run: python3 infra/scripts/remediate_quarantine.py

@@ -179,3 +179,16 @@ def test_pr3_manifests_accesslog_nodeport_loki_and_robusta() -> None:
     pb_names = [p["name"] for p in robusta["customPlaybooks"]]
     assert "SoarQuarantineEnrichment" in pb_names
     assert "SoarBlockIpEnrichment" in pb_names
+
+
+def test_minio_upload_uses_aws_sigv4_not_basic_auth() -> None:
+    sig = remediate_quarantine._sign_s3v4_put_headers(
+        host="minio.storage.svc.cluster.local:9000",
+        canonical_uri="/raw/forensics/inc-001/forensics.tar.gz",
+        payload_sha256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        access_key="minio-svc",
+        secret_key="minio-secret",
+    )
+    assert sig["Authorization"].startswith("AWS4-HMAC-SHA256 Credential=minio-svc/")
+    assert "Basic " not in sig["Authorization"]
+    assert "x-amz-date" in sig and "x-amz-content-sha256" in sig

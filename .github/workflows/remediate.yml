@@ -1,4 +1,4 @@
-name: ChatOps Human-in-the-Loop Remediation
+name: SOAR Playbook 0 — Rollout Restart (ChatOps)
 
 on:
   workflow_dispatch:
@@ -33,12 +33,17 @@ on:
         required: true
         type: string
 
+concurrency:
+  group: soar-remediation-${{ inputs.cluster }}
+  cancel-in-progress: false
+
 permissions: {}
 
 jobs:
   remediate:
     name: Execute Approved Remediation (Least-Privilege RBAC)
     runs-on: [self-hosted, linux]
+    timeout-minutes: 10
     environment: staging-remediation
     permissions:
       contents: read

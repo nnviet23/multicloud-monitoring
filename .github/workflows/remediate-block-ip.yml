@@ -26,12 +26,17 @@ on:
         required: true
         type: string
 
+concurrency:
+  group: soar-remediation-${{ inputs.cluster }}
+  cancel-in-progress: false
+
 permissions: {}
 
 jobs:
   block-ip:
     name: Update dynamic-ip-blocklist (Anti-Lockout Enforced)
     runs-on: [self-hosted, linux]
+    timeout-minutes: 10
     environment: staging-remediation
     permissions:
       contents: read
