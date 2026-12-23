@@ -82,7 +82,11 @@ def test_quarantine_input_validation_redaction_and_cap() -> None:
 def test_quarantine_patches_labels_and_respawns() -> None:
     calls: list[list[str]] = []
     pod_doc = {
-        "metadata": {"name": "teastore-webui-abc", "labels": {"app": "teastore-webui"}},
+        "metadata": {
+            "name": "teastore-webui-abc",
+            "labels": {"app": "teastore-webui"},
+            "ownerReferences": [{"kind": "ReplicaSet", "name": "teastore-webui-rs"}],
+        },
         "spec": {"containers": [{"name": "webui", "env": []}]},
     }
 
@@ -111,19 +115,64 @@ def test_quarantine_patches_labels_and_respawns() -> None:
     assert patch_json["metadata"]["labels"]["quarantine"] == "true"
 
 
+def test_quarantine_blocks_statefulset_and_teastore_db() -> None:
+    for bad_pod in (
+        {"metadata": {"name": "teastore-db-0", "labels": {"app": "teastore-db"}, "ownerReferences": [{"kind": "StatefulSet"}]}},
+        {"metadata": {"name": "bare-pod", "labels": {"app": "teastore-webui"}}},
+        {"metadata": {"name": "ds-pod", "labels": {"app": "agent"}, "ownerReferences": [{"kind": "DaemonSet"}]}},
+    ):
+        with pytest.raises(PermissionError):
+            remediate_quarantine.validate_quarantine_target(bad_pod)
+
+    with pytest.raises(PermissionError, match="database pod"):
+        remediate_quarantine.execute_quarantine(
+            cluster="azure-k3d",
+            pod_name="teastore-db-0",
+            incident_id="inc-db",
+            action="cleanup",
+            approver_id="222",
+            run_cmd=lambda _cmd: _ok(json.dumps({"metadata": {"name": "teastore-db-0", "labels": {"app": "teastore-db", "quarantine": "true"}}})),
+        )
+
+    with pytest.raises(PermissionError, match="without label quarantine=true"):
+        remediate_quarantine.execute_quarantine(
+            cluster="aws-k3d",
+            pod_name="teastore-webui-abc",
+            incident_id="inc-clean",
+            action="cleanup",
+            approver_id="222",
+            run_cmd=lambda _cmd: _ok(json.dumps({"metadata": {"name": "teastore-webui-abc", "labels": {"app": "teastore-webui"}}})),
+        )
+
+
 def test_block_ip_anti_lockout_and_idempotent_patch() -> None:
-    for blocked_bad in ("172.28.0.5/32", "127.0.0.1", "10.42.1.5", "10.43.0.1", "0.0.0.0/0", "not-an-ip"):
+    for blocked_bad in (
+        "172.28.0.5/32",
+        "172.28.200.10",
+        "172.28.0.0/16",
+        "172.28.0.0/15",
+        "127.0.0.1",
+        "10.42.1.5",
+        "10.43.0.1",
+        "0.0.0.0/0",
+        "not-an-ip",
+    ):
         with pytest.raises(ValueError):
             remediate_block_ip.validate_and_normalize_ip(blocked_bad)
 
-    assert remediate_block_ip.validate_and_normalize_ip("172.28.200.10") == "172.28.200.10/32"
     assert remediate_block_ip.validate_and_normalize_ip("203.0.113.10/32") == "203.0.113.10/32"
+    assert remediate_block_ip.validate_and_normalize_ip("198.51.100.20") == "198.51.100.20/32"
+    assert remediate_block_ip.validate_and_normalize_ip("172.28.200.10", allow_local_e2e=True) == "172.28.200.10/32"
+    with pytest.raises(ValueError):
+        remediate_block_ip.validate_and_normalize_ip("172.28.0.5/32", allow_local_e2e=True)
+    with pytest.raises(ValueError):
+        remediate_block_ip.validate_and_normalize_ip("172.28.0.0/15", allow_local_e2e=True)
 
     np_state = {
         "spec": {
             "ingress": [
                 {
-                    "from": [{"ipBlock": {"cidr": "0.0.0.0/0", "except": ["172.28.200.10/32"]}}],
+                    "from": [{"ipBlock": {"cidr": "0.0.0.0/0", "except": ["203.0.113.10/32"]}}],
                     "ports": [{"protocol": "TCP", "port": 8080}],
                 }
             ]
@@ -142,14 +191,14 @@ def test_block_ip_anti_lockout_and_idempotent_patch() -> None:
 
     # Block same IP is idempotent
     res1 = remediate_block_ip.execute_block_ip(
-        cluster="aws-k3d", source_ip="172.28.200.10/32", action="block", approver_id="222", run_cmd=fake_run
+        cluster="aws-k3d", source_ip="203.0.113.10/32", action="block", approver_id="222", run_cmd=fake_run
     )
     assert res1["except_count"] == 1
     assert all("list" not in c for c in calls)
 
     # Unblock removes it cleanly
     res2 = remediate_block_ip.execute_block_ip(
-        cluster="aws-k3d", source_ip="172.28.200.10/32", action="unblock", approver_id="222", run_cmd=fake_run
+        cluster="aws-k3d", source_ip="203.0.113.10/32", action="unblock", approver_id="222", run_cmd=fake_run
     )
     assert res2["except_count"] == 0
 

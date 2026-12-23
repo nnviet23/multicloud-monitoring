@@ -191,6 +191,25 @@ def validate_hub_architecture(cfg: dict) -> list[str]:
                             f"[Hub Violation] Metric pipeline '{pipe_name}' uses '{pname}' with action=delete; use metricstransform instead."
                         )
 
+    # BLOCKER-1 regression guard: simulated cloud-metadata set() in transform/normalize_cloud must not overwrite IMDS
+    norm = processors.get("transform/normalize_cloud", {})
+    guarded_keys = (
+        "cloud.provider", "cloud.region", "cloud.account.id", "microsoft.entra.tenant_id",
+        "cloud.platform", "network.vpc.id", "network.vnet.id", "network.subnet.id",
+        "network.security_group.id", "cloud.identity.arn", "cloud.resource_id",
+        "deployment.environment.name",
+    )
+    for section in ("log_statements", "trace_statements", "metric_statements"):
+        for block in norm.get(section) or []:
+            if block.get("context") != "resource":
+                continue
+            for stmt in block.get("statements") or []:
+                for key in guarded_keys:
+                    if stmt.startswith(f'set(attributes["{key}"],') and " == nil" not in stmt:
+                        violations.append(
+                            f"[Hub Violation] Unconditional overwrite in transform/normalize_cloud.{section}: {stmt}"
+                        )
+
     return violations
 
 def main():

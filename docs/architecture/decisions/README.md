@@ -1,8 +1,6 @@
 # Architecture Decision Records (ADR) — Multi-Cloud Observability Platform
 
-This directory contains the **13 Canonical Architecture Decision Records (ADRs)** for the **Multi-Cloud Observability & GitOps Platform** using the **SPEC RG TeaStore** benchmark across three `k3d` clusters (`hub-k3d`, `aws-k3d`, `azure-k3d`).
-
-All normative configuration parameters, retention periods, WAN emulation parameters, and Zero-Trust security controls are embedded directly into their corresponding ADRs to ensure full traceability.
+> **Note:** These 13 ADRs are preserved as **historical thesis decision records**. The canonical live runtime architecture and metric contract is [`docs/architecture/architecture.md`](../architecture.md), and the active version matrix is [`infra/versions.yaml`](../../../infra/versions.yaml).
 
 ---
 
@@ -10,44 +8,44 @@ All normative configuration parameters, retention periods, WAN emulation paramet
 
 | ADR ID | Title | Domain | Status |
 | :--- | :--- | :--- | :--- |
-| [ADR-0001](./ADR-0001-why-multi-cluster-hub-spoke.md) | Why Multi-Cluster Hub-Spoke Topology and WAN Emulation | Infrastructure & Network | `Accepted` |
-| [ADR-0002](./ADR-0002-why-kyverno.md) | Why Kyverno for Policy-as-Code | DevSecOps & Compliance | `Accepted` |
+| [ADR-0001](./ADR-0001-why-multi-cluster-hub-spoke.md) | Why Multi-Cluster Hub-Spoke Topology | Infrastructure & Network | `Accepted` |
+| [ADR-0002](./ADR-0002-why-kyverno.md) | Why Kyverno for Policy-as-Code (Shift-Left CLI) | DevSecOps & Compliance | `Accepted` |
 | [ADR-0003](./ADR-0003-why-mtls-zero-trust-pki.md) | Why Native mTLS 1.3 and Zero-Trust PKI | Security & Zero-Trust | `Accepted` |
-| [ADR-0004](./ADR-0004-why-argocd-and-applicationsets.md) | Direct Makefile & GitHub Actions Delivery (Superseding Argo CD) | Delivery & Automation | `Superseded` |
+| [ADR-0004](./ADR-0004-why-argocd-and-applicationsets.md) | Declarative Push-Based Python CD (Superseding Argo CD) | Delivery & Automation | `Superseded` |
 | [ADR-0005](./ADR-0005-why-folder-over-branch-and-kustomize.md) | Why Folder-Over-Branch and Kustomize | Repository & Manifest Hygiene | `Accepted` |
 | [ADR-0006](./ADR-0006-why-pyrra-and-robusta.md) | Why Pyrra and Robusta for SLOs and Smart Alerting | SRE & Smart Alerting | `Accepted` |
-| [ADR-0007](./ADR-0007-why-opentelemetry-and-hub-spoke-pipeline.md) | Why OpenTelemetry and a Hub-Spoke Collector Pipeline | Telemetry & Processing | `Accepted` |
+| [ADR-0007](./ADR-0007-why-opentelemetry-and-hub-spoke-pipeline.md) | Why OpenTelemetry and a Hub-Spoke Split-Pipeline | Telemetry & Processing | `Accepted` |
 | [ADR-0008](./ADR-0008-why-thanos-loki-tempo.md) | Why Thanos, Loki, and Tempo for Observability Storage | Storage & Query Federation | `Accepted` |
 | [ADR-0009](./ADR-0009-why-minio-object-storage.md) | Why MinIO for S3-Compatible Object Storage | Storage & Persistence | `Accepted` |
 | [ADR-0010](./ADR-0010-why-teastore-and-locust.md) | Why SPEC RG TeaStore and Locust for Benchmarking | Benchmark & Workloads | `Accepted` |
-| [ADR-0011](./ADR-0011-why-chaos-fault-injection.md) | Why Controlled Chaos Fault Injection | Chaos & Reliability | `Accepted` |
-| [ADR-0012](./ADR-0012-why-telemetry-finops.md) | Why Multi-Cloud Telemetry FinOps Governance | FinOps & Economics | `Accepted` |
+| [ADR-0011](./ADR-0011-why-chaos-fault-injection.md) | Why Controlled Chaos Fault Injection | Chaos & Reliability | `Deferred / Clean Local Network` |
+| [ADR-0012](./ADR-0012-why-telemetry-finops.md) | Why Multi-Cloud Telemetry FinOps Governance | FinOps & Economics | `Deferred` |
 | [ADR-0013](./ADR-0013-why-ai-anomaly-detection-and-rca.md) | Why Closed-Loop AI Anomaly Detection and Trace RCA | AIOps & Intelligence | `Deferred / Archived` |
 
 ---
 
 ## 2. Traceability Matrix
 
-| Canonical ADR | Key Quantitative & Normative Parameters |
+| Canonical ADR | Current Runtime State (`HEAD`) |
 | :--- | :--- |
-| **ADR-0001** (Hub-Spoke Topology & WAN) | Docker subnet `172.28.0.0/16`, `k3d v5.6.0` (`rancher/k3s:v1.37.2-k3s1`), CoreDNS `NodeHosts` (`hub-gateway.hub.multicloud.local`, `thanos-query.hub.multicloud.local`, `k3d-*-serverlb`), `nicolaka/netshoot:v0.13` `tc netem` (`10ms` delay, `2ms` jitter, `0.1%` loss), 20 GB RAM workstation budget (~9.1 GiB Pod requests). |
-| **ADR-0002** (Kyverno Policy-as-Code) | Kyverno `v1.20.0` (5 CEL `ValidatingPolicy` `policies.kyverno.io/v1` rules + 2 `PolicyException`s), Shift-Left enforcement via `kyverno-cli:v1.20.0` in `make validate-kustomize`/`make validate-helm` (live controllers omitted in `deploy.sh` for 20 GB RAM budget). |
-| **ADR-0003** (Zero-Trust PKI & mTLS 1.3) | `cert-manager v1.21.3` + `deploy/platform/security/pki` issuing Root CA (`otel-root-ca`) and 3 ECDSA P-256 certs (`hub-otel-gateway-tls`, `{aws,azure}-spoke-collector-tls`, 90d/15d renew), `make sync-certs` cross-cluster Secret distribution, OTLP mTLS 1.3, `SOPS + age` + `SealedSecrets v0.41.2`. |
-| **ADR-0004** (Direct Delivery, Superseding Argo CD) | Argo CD `v3.6.2` & Argo Workflows superseded by ordered 4-step `infra/scripts/deploy.sh` (`make deploy`) + `.github/workflows/deploy-local.yml` (`self-hosted` runner with `concurrency` lock). |
-| **ADR-0005** (Folder-Over-Branch & Kustomize) | Single-branch Folder-Over-Branch layout (`deploy/{clusters,platform,policies,workloads}/`), SRP manifest numbering (`00-`–`07-`), 17 Kustomize targets + 11 validated Helm charts (10 deployed live). |
-| **ADR-0006** (Pyrra & Robusta) | Pyrra `v0.10.2` (`configMapMode.enabled: false`, querying `thanos-query:9090`), Alertmanager `v0.35.1` (`utf8-strict-mode`, inhibit rules), Robusta `0.53.0` (Grafana `http://localhost:3000` deep links, Telegram sink, `auto-remediate.yml` capped at `2048Mi`), 8 `PrometheusRule` CRDs. |
-| **ADR-0007** (OpenTelemetry Hub-Spoke Pipeline) | OTel Collector `0.166.0`, Java Agent `2.34.0` on all 6 TeaStore Java workloads, Edge `filter/drop_noise` + `tail_sampling` (`100%` errors / `>=1500ms` / `20%` baseline), Hub `servicegraph` + `spanmetrics` pre-tail-sampling (`100%` after Edge), OTTL SemConv `v1.45.0` (`otel/weaver:v0.28.0`), `:8889` scrape. |
-| **ADR-0008** (Thanos, Loki, Tempo) | Prometheus `v3.16.0` (`24h` TSDB, `disableCompaction: true`), Thanos `v0.42.0` (`7d` raw, `30d` 5m after `40h`, `90d` 1h after `10d`), Loki `v3.7.11` (`168h` Schema v13), Tempo `v2.7.2` (`24h` `vParquet4` + `local-blocks` remote-write), Grafana `13.3.2` (`k8s-sidecar:2.14.3`, **8** provisioned dashboards). |
-| **ADR-0009** (MinIO Object Storage) | MinIO Server + `mc` Chainguard SHA-256 digests (`storage` NS), 7 buckets (`thanos`, `loki`, `loki-chunks`, `loki-ruler`, `loki-admin`, `tempo`, `raw`) via `07-job-init-buckets.yaml`. |
-| **ADR-0010** (TeaStore & Locust) | TeaStore `1.4.1`: compute (`webui`, `auth`, `recommender`, `image`, `registry`) on `aws-k3d`, persistence (`persistence`, `teastore-db` MySQL) on `azure-k3d`; Locust `2.24.0` (`locustfile.py` targeting `http://localhost:8080/tools.descartes.teastore.webui/`). |
-| **ADR-0011** (Chaos Fault Injection) | `tests/chaos/` bounded fault runners (`tc netem` WAN via `nicolaka/netshoot:v0.13`, `http_5xx`, `webui_outage`, `db_lock`, JVM `FaultAgent` `cpu`/`memory_leak`) + `make test-chaos` unit suite + `make reset-wan` recovery. |
-| **ADR-0012** (Telemetry FinOps) | Multi-cloud WAN egress optimization: `filter/drop_noise`, `20%` baseline tail sampling (`100%` errors & `>=1500ms`), OTLP `gzip` compression, MinIO S3 tiered storage + Thanos downsampling. |
-| **ADR-0013** (AI Anomaly Detection & Trace RCA) | **Deferred / Archived** to branch `archive/ai-engine` (GRU Autoencoder + TCN + Isolation Forest, `:9108`, Grafana Panel 7, `AIOpsAnomalyDetected`, `runbook-06` removed from `main` to preserve 20 GB RAM headroom). |
+| **ADR-0001** (Hub-Spoke Topology) | Docker subnet `172.28.0.0/16` (`mc-monitoring-net`), 3 `k3d` clusters with `--secrets-encryption@server:*` and 3 pull-through registry mirrors (`mc-registry-{dockerhub,quay,ghcr}`). `tc netem`/`netshoot` removed for clean local baseline. |
+| **ADR-0002** (Kyverno Policy-as-Code) | 5 CEL `ValidatingPolicy` rules + 2 scoped `PolicyException`s (`teastore-db`, Tomcat), enforced Shift-Left via `kyverno-cli` in CI/`make validate`. |
+| **ADR-0003** (Zero-Trust PKI & mTLS 1.3) | `cert-manager` (`otel-root-ca`, ECDSA P-256) issuing mTLS 1.3 certs + `SOPS + age` RAM decryption with `kubectl apply --server-side` (SealedSecrets removed). |
+| **ADR-0004** (Direct Push-Based CD) | Argo CD superseded by `infra/cli.py` + `infra/deploy.py` (`--delta`, `max_workers=2`) and 4 public `Makefile` commands (`up`, `validate`, `status`, `down`). `deploy.sh` removed. |
+| **ADR-0005** (Folder-Over-Branch & Kustomize) | `deploy/{clusters,platform,policies,workloads}/`, **9 runtime Helm charts** and **19 Kustomize targets** pinned in `infra/versions.yaml`. |
+| **ADR-0006** (Pyrra & Robusta) | Pyrra 2 user-facing SLOs (`99.5%` avail, `95% < 500ms` latency), 8 static + 2 Fast-Burn paging alerts, `alertmanager-loki-bridge` (90d), Read-Only Robusta `0.53.0` (`kubewatch: false`), SOAR Playbooks 0/1/2 (`remediate.yml`, `remediate-quarantine.yml`, `remediate-block-ip.yml`). |
+| **ADR-0007** (OpenTelemetry Split-Pipeline) | Collector `0.166.0`, Java Agent `2.34.0`: Spoke Edge runs `resourcedetection` → `redaction` → `spanmetrics` (100% valid spans); Hub Gateway runs `transform/normalize_cloud` (with `nil`/`""` guards) → `servicegraph` → `tail_sampling` (`ERROR`, `>=500ms`, `20%`). |
+| **ADR-0008** (Thanos, Loki, Tempo) | Prometheus + Thanos (`Sidecar`, `Query`, `Store Gateway`, `Compactor`), Loki `3.6.20` (`TSDB v13`, local Ruler, 7d app / 90d audit retention), Tempo `2.9.0` (`vParquet4`, `72h`), **3 role-based Grafana dashboards** (`01-command-center.json`, `02-observability-infra.json`, `03-devsecops-governance.json`). |
+| **ADR-0009** (MinIO Object Storage) | **4 MinIO buckets** (`thanos`, `loki`, `tempo` unversioned; `raw` versioned + 30d noncurrent ILM; `tempo` 3d ILM). |
+| **ADR-0010** (TeaStore & Locust) | TeaStore `1.4.1` (`-XX:MaxRAMPercentage=65.0`, `startupProbe`, JSON `AccessLogValve` `/dev/stdout` + NodePort `externalTrafficPolicy: Local` on `webui`), MySQL `256M` pool; Locust load generator. |
+| **ADR-0011** (Chaos Fault Injection) | **Deferred / Clean Local Network** (`tc netem`/`netshoot` removed from runtime path). |
+| **ADR-0012** (Telemetry FinOps) | **Deferred** (out of scope for current architecture doc; basic OTLP `gzip` & `filter/drop_noise` active). |
+| **ADR-0013** (AI Anomaly Detection & RCA) | **Deferred / Archived** to branch `archive/ai-engine` to preserve 20 GB RAM headroom. |
 
 ---
 
 ## 3. ADR Evolution Rules
 
-1. Any change to technical architecture, platform components, or SLO/FinOps parameters must be reflected in the corresponding canonical ADR.
+1. Any change to technical architecture, platform components, or SLO parameters must be reflected in `docs/architecture/architecture.md`.
 2. ADR lifecycle states: `Proposed` → `Accepted` → `Implemented` → `Verified` → `Deferred / Archived` or `Superseded`.
-3. Every Kubernetes manifest under `deploy/` or infrastructure script under `infra/` must trace back to these ADRs.
+3. Every Kubernetes manifest under `deploy/` or infrastructure script under `infra/` must trace back to `docs/architecture/architecture.md` and `infra/versions.yaml`.

@@ -92,12 +92,12 @@ spec:
         - alert: PodOOMKilled
           expr: >
             sum by (k8s_cluster_name, namespace, pod) (
-              increase(kube_pod_container_status_last_terminated_reason{reason="OOMKilled",namespace=~"teastore|monitoring"}[5m])
+              increase(kube_pod_container_status_last_terminated_reason{reason="OOMKilled",k8s_cluster_name="hub-k3d",namespace="monitoring"}[5m])
             ) > 0
           for: 30s
           labels:
             severity: critical
             tier: paging
           annotations:
-            summary: "Pod OOMKilled ({{ $labels.namespace }}/{{ $labels.pod }})"
-            description: "Container in {{ $labels.k8s_cluster_name }} {{ $labels.namespace }}/{{ $labels.pod }} terminated with OOMKilled."
+            summary: "Hub Pod OOMKilled ({{ $labels.namespace }}/{{ $labels.pod }})"
+            description: "Container in hub-k3d {{ $labels.namespace }}/{{ $labels.pod }} terminated with OOMKilled. (Scope: Hub kube-state-metrics only; Spoke OOMKilled tracked as known gap in adr_review.md.)"

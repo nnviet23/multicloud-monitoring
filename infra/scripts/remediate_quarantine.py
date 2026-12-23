@@ -182,6 +182,22 @@ def _upload_forensics_minio(minio_endpoint: str, incident_id: str, archive_bytes
         return put_url
 
 
+def validate_quarantine_target(pod_doc: dict[str, Any]) -> None:
+    """Reject StatefulSet/DaemonSet/bare Pods and teastore-db* so only Deployment Pods are quarantined."""
+    meta = pod_doc.get("metadata") or {}
+    name = str(meta.get("name") or "")
+    labels = meta.get("labels") or {}
+    if name.startswith("teastore-db") or str(labels.get("app") or "") == "teastore-db":
+        raise PermissionError(f"Refusing to quarantine database pod '{name}' (teastore-db is protected).")
+    owners = meta.get("ownerReferences") or []
+    if not any(isinstance(o, dict) and o.get("kind") == "ReplicaSet" for o in owners):
+        owner_kinds = [str(o.get("kind") or "unknown") for o in owners if isinstance(o, dict)] or ["none"]
+        raise PermissionError(
+            f"Refusing to quarantine pod '{name}': ownerReferences {owner_kinds} is not ReplicaSet "
+            "(auto-respawn requires a Deployment/ReplicaSet)."
+        )
+
+
 def execute_quarantine(
     *,
     cluster: str,
@@ -201,7 +217,12 @@ def execute_quarantine(
         if check.returncode != 0:
             raise RuntimeError(f"Pod {pod_name} not found: {check.stderr.strip()}")
         pod_doc = json.loads(check.stdout)
-        if (pod_doc.get("metadata", {}).get("labels") or {}).get("quarantine") != "true":
+        meta = pod_doc.get("metadata") or {}
+        name = str(meta.get("name") or pod_name)
+        labels = meta.get("labels") or {}
+        if name.startswith("teastore-db") or str(labels.get("app") or "") == "teastore-db":
+            raise PermissionError(f"Refusing to delete database pod '{name}' (teastore-db is protected).")
+        if labels.get("quarantine") != "true":
             raise PermissionError(f"Refusing to delete pod '{pod_name}' without label quarantine=true")
         del_res = run_cmd(["kubectl", "--context", ctx, "-n", TARGET_NAMESPACE, "delete", "pod", pod_name])
         if del_res.returncode != 0:
@@ -226,6 +247,7 @@ def execute_quarantine(
     if pod_res.returncode != 0:
         raise RuntimeError(f"Pod {pod_name} not found: {pod_res.stderr.strip()}")
     pod_doc = json.loads(pod_res.stdout)
+    validate_quarantine_target(pod_doc)
     orig_app = str((pod_doc.get("metadata", {}).get("labels") or {}).get("app") or "unknown")
 
     desc_res = run_cmd(["kubectl", "--context", ctx, "-n", TARGET_NAMESPACE, "describe", "pod", pod_name])

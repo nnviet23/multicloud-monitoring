@@ -36,6 +36,14 @@ def test_otel_split_pipeline_conforms_to_adr() -> None:
     assert "spanmetrics" in mysql_cfg["service"]["pipelines"]["metrics"]["receivers"]
     assert "mysql" in mysql_cfg["service"]["pipelines"]["metrics"]["receivers"]
 
+    # BLOCKER-1 regression check: Hub transform/normalize_cloud rejects unconditional overwrites
+    broken_hub = yaml.safe_load(yaml.safe_dump(hub))
+    broken_hub["processors"]["transform/normalize_cloud"]["trace_statements"][0]["statements"].append(
+        'set(attributes["cloud.region"], "us-east-1") where attributes["cloud.provider"] == "aws"'
+    )
+    hub_errs = validate_hub_architecture(broken_hub)
+    assert any("Unconditional overwrite" in e for e in hub_errs)
+
 
 def test_prometheus_loki_tempo_storage_config() -> None:
     prom = yaml.safe_load((REPO_ROOT / "deploy/platform/observability/prometheus/values.yaml").read_text(encoding="utf-8"))

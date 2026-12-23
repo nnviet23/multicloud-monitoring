@@ -7,6 +7,9 @@ metadata:
     app.kubernetes.io/part-of: multicloud-monitoring
     app.kubernetes.io/component: soar-containment
 rules:
+  # K8s RBAC cannot use wildcards in resourceNames for dynamic Deployment Pod names.
+  # StatefulSet/DB protection (blocking teastore-db* and non-ReplicaSet owners) is enforced
+  # in infra/scripts/remediate_quarantine.py before any patch/delete call.
   - apiGroups: [""]
     resources: ["pods"]
     verbs: ["get", "list", "patch", "delete"]

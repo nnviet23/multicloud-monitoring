@@ -16,11 +16,12 @@ ALLOWED_CLUSTERS = {"aws-k3d", "azure-k3d"}
 TARGET_NAMESPACE = "teastore"
 BLOCKLIST_NP_NAME = "dynamic-ip-blocklist"
 PROTECTED_CIDRS = [
-    ipaddress.ip_network("172.28.0.0/24"),
+    ipaddress.ip_network("172.28.0.0/16"),
     ipaddress.ip_network("127.0.0.0/8"),
     ipaddress.ip_network("10.42.0.0/16"),
     ipaddress.ip_network("10.43.0.0/16"),
 ]
+LOCAL_E2E_TEST_CIDR = ipaddress.ip_network("172.28.200.0/24")
 
 
 def _run_cmd(cmd: list[str]) -> subprocess.CompletedProcess[str]:
@@ -34,7 +35,7 @@ def verify_approver(allowed_ids_raw: str, requested_id: str) -> None:
         raise PermissionError(f"Approver telegram_user_id '{req}' is not in TELEGRAM_ALLOWED_USER_IDS allowlist.")
 
 
-def validate_and_normalize_ip(source_ip: str) -> str:
+def validate_and_normalize_ip(source_ip: str, *, allow_local_e2e: bool = False) -> str:
     """Validate IPv4/CIDR and enforce Anti-Lockout against protected platform CIDRs."""
     try:
         net = ipaddress.ip_network(source_ip.strip(), strict=False)
@@ -44,6 +45,8 @@ def validate_and_normalize_ip(source_ip: str) -> str:
         raise ValueError(f"Only IPv4 addresses/CIDRs are supported (got '{source_ip}')")
     if net.prefixlen < 8:
         raise ValueError(f"Refusing overly broad CIDR '{net}' (prefixlen < 8)")
+    if allow_local_e2e and net.subnet_of(LOCAL_E2E_TEST_CIDR):
+        return str(net)
     for protected in PROTECTED_CIDRS:
         if net.overlaps(protected):
             raise ValueError(f"Anti-Lockout: '{net}' overlaps protected CIDR '{protected}'")
@@ -81,6 +84,7 @@ def execute_block_ip(
     source_ip: str,
     action: str,
     approver_id: str,
+    allow_local_e2e: bool = False,
     run_cmd=_run_cmd,
     loki_url: str = "",
 ) -> dict[str, Any]:
@@ -88,7 +92,7 @@ def execute_block_ip(
         raise ValueError(f"Cluster '{cluster}' not in allowlist {sorted(ALLOWED_CLUSTERS)}")
     if action not in {"block", "unblock"}:
         raise ValueError(f"Unsupported action '{action}'")
-    cidr = validate_and_normalize_ip(source_ip)
+    cidr = validate_and_normalize_ip(source_ip, allow_local_e2e=allow_local_e2e)
 
     ctx = f"k3d-{cluster}"
     get_res = run_cmd([
@@ -138,6 +142,7 @@ def main() -> int:
             source_ip=os.environ.get("SOURCE_IP", "").strip(),
             action=os.environ.get("ACTION", "").strip(),
             approver_id=os.environ.get("REQUESTED_ID", "").strip(),
+            allow_local_e2e=os.environ.get("ALLOW_LOCAL_E2E_CIDR") == "1",
             loki_url=os.environ.get("LOKI_URL", "").strip(),
         )
         print(json.dumps(result))
