@@ -103,12 +103,16 @@ Luồng đọc tổng thể trên Hình 1:
 | `k8s_container_restarts` | Edge `kubeletstats` / `k8s_cluster` | Container restarts |
 | `k8s_deployment_available` | Edge `k8s_cluster` | Available replicas |
 | `k8s_deployment_desired` | Edge `k8s_cluster` | Desired replicas |
+| `k8s_node_condition_disk_pressure` | Edge `k8s_cluster` | Node DiskPressure condition |
+| `k8s_node_condition_memory_pressure` | Edge `k8s_cluster` | Node MemoryPressure condition |
+| `k8s_node_condition_ready` | Edge `k8s_cluster` | Node Ready condition |
 | `k8s_node_cpu_usage` | Edge `kubeletstats` | Node CPU usage & `$cluster` var |
 | `k8s_node_cpu_utilization` | Edge `kubeletstats` | Node CPU utilization ratio |
 | `k8s_node_memory_available_bytes` | Edge `kubeletstats` | Node available memory bytes |
 | `k8s_node_memory_working_set_bytes` | Edge `kubeletstats` | Node memory working set |
 | `k8s_pod_cpu_usage` | Edge `kubeletstats` | Pod CPU usage |
 | `k8s_pod_memory_working_set_bytes` | Edge `kubeletstats` | Pod memory working set |
+| `k8s_pod_phase` | Edge `k8s_cluster` | Pod lifecycle phase (Spokes) |
 | `k8s_statefulset_desired_pods` | Edge `k8s_cluster` | StatefulSet desired pods |
 | `k8s_statefulset_ready_pods` | Edge `k8s_cluster` | StatefulSet ready pods |
 | `k8s_volume_available_bytes` | Edge `kubeletstats` | Volume available bytes |

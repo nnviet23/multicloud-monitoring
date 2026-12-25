@@ -63,26 +63,21 @@ customPlaybooks:
       - loki_logs_enricher:
           limit: 50
       - button_enricher:
-          button_text: "Open 01 - Multi-Cloud Command Center"
-          button_url: "http://localhost:3000/d/multicloud-command-center/01-multi-cloud-command-center?var-cluster=${k8s_cluster_name}&var-service=${service_name}"
+          button_text: "Open D06 - Incident Investigation"
+          # Uses GRAFANA_EXTERNAL_URL (defaults to http://localhost:3000 on local k3d; override with HTTPS Ingress in cloud)
+          button_url: "http://localhost:3000/d/multicloud-incident-investigation/06-incident-investigation?var-cluster=${k8s_cluster_name}&var-namespace=${k8s_namespace_name}&var-service=${service_name}&var-pod=${k8s_pod_name}&from=now-30m&to=now"
       - template_enricher:
           template: |
             *Target:* `${k8s_cluster_name}` / `${k8s_namespace_name}` / `${service_name}`
             *Query:* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"}`
-            *Runbook:* `RB-03` | *Dashboard:* `D01 / D02`
+            *Runbook:* `RB-03` | *Dashboard:* `D01 / D06`
             *Action (HITL):* Run `.github/workflows/remediate.yml` (`workflow_dispatch`)
 
   # Playbook 2: Core Paging Alerts (PromQL-backed -> graph_enricher + loki_logs_enricher)
   - name: "CorePagingAlertEnrichment"
     triggers:
       - on_prometheus_alert:
-          alert_name: SpokeClusterHeartbeatAbsent
-      - on_prometheus_alert:
           alert_name: MySQLDown
-      - on_prometheus_alert:
-          alert_name: TeaStoreHighErrorRate
-      - on_prometheus_alert:
-          alert_name: TeaStoreHighLatency
       - on_prometheus_alert:
           alert_name: OTelCollectorDown
       - on_prometheus_alert:
@@ -91,8 +86,6 @@ customPlaybooks:
           alert_name: PrometheusTargetDown
       - on_prometheus_alert:
           alert_name: ThanosSidecarUploadFailed
-      - on_prometheus_alert:
-          alert_name: ThanosCompactHalted
       - on_prometheus_alert:
           alert_name: CertificateExpiringSoon
       - on_prometheus_alert:
@@ -103,32 +96,34 @@ customPlaybooks:
       - loki_logs_enricher:
           limit: 50
       - button_enricher:
-          button_text: "Open 01 - Multi-Cloud Command Center"
-          button_url: "http://localhost:3000/d/multicloud-command-center/01-multi-cloud-command-center?var-cluster=${k8s_cluster_name}&var-service=${service_name}"
+          button_text: "Open D06 - Incident Investigation"
+          button_url: "http://localhost:3000/d/multicloud-incident-investigation/06-incident-investigation?var-cluster=${k8s_cluster_name}&var-namespace=${k8s_namespace_name}&var-service=${service_name}&var-pod=${k8s_pod_name}&from=now-30m&to=now"
       - template_enricher:
           template: |
             *Target:* `${k8s_cluster_name}` / `${k8s_namespace_name}` / `${service_name}`
             *Query:* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"}`
-            *Runbook:* `RB-01..RB-07` | *Dashboard:* `D01 / D02`
+            *Runbook:* `RB-01..RB-07` | *Dashboard:* `D02 / D06`
             *Action (HITL):* Run `.github/workflows/remediate.yml` (`workflow_dispatch`)
 
-  # Playbook 2b: Spoke PodOOMKilled Enrichment (LogQL-backed -> no graph_enricher, oom-diagnostics.txt)
+  # Playbook 2b: Pod OOMKilled Enrichment (Hub KSM & Spoke Loki Ruler -> distinct alert names)
   - name: "OomEventAlertEnrichment"
     triggers:
       - on_prometheus_alert:
-          alert_name: PodOOMKilled
+          alert_name: HubPodOOMKilled
+      - on_prometheus_alert:
+          alert_name: SpokePodOOMKilled
     actions:
       - loki_logs_enricher:
           limit: 50
           mode: "oom"
       - button_enricher:
-          button_text: "Open 01 - Multi-Cloud Command Center"
-          button_url: "http://localhost:3000/d/multicloud-command-center/01-multi-cloud-command-center?var-cluster=${k8s_cluster_name}&var-service=${service_name}"
+          button_text: "Open D06 - Incident Investigation"
+          button_url: "http://localhost:3000/d/multicloud-incident-investigation/06-incident-investigation?var-cluster=${k8s_cluster_name}&var-namespace=${k8s_namespace_name}&var-service=${service_name}&var-pod=${k8s_pod_name}&from=now-30m&to=now"
       - template_enricher:
           template: |
             *Target:* `${k8s_cluster_name}` / `${k8s_namespace_name}` / `${service_name}`
             *Query:* `{k8s_cluster_name="${k8s_cluster_name}", service_name="otel-collector-spoke"} | json | object_reason=~"(?i)OOMKill(ing|ed)"`
-            *Runbook:* `RB-08` | *Dashboard:* `D01 / D02`
+            *Runbook:* `RB-08` | *Dashboard:* `D02 / D06`
             *Action (HITL):* Run `.github/workflows/remediate.yml` (`workflow_dispatch`)
 
   # SOAR Playbook 1 Enrichment (LogQL-backed -> no graph_enricher, recent-error-logs.txt)
@@ -142,13 +137,13 @@ customPlaybooks:
       - loki_logs_enricher:
           limit: 50
       - button_enricher:
-          button_text: "Open 03 - DevSecOps & SOAR Governance"
-          button_url: "http://localhost:3000/d/multicloud-devsecops-governance/03-devsecops-and-soar-governance"
+          button_text: "Open D06 - Incident Investigation"
+          button_url: "http://localhost:3000/d/multicloud-incident-investigation/06-incident-investigation?var-cluster=${k8s_cluster_name}&var-namespace=${k8s_namespace_name}&var-service=${service_name}&var-pod=${k8s_pod_name}&from=now-30m&to=now"
       - template_enricher:
           template: |
             *Target:* `${k8s_cluster_name}` / `${k8s_namespace_name}` / `${service_name}` (`${k8s_pod_name}`)
             *Query:* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}", k8s_pod_name="${k8s_pod_name}"}`
-            *Runbook:* `RB-08` | *Dashboard:* `D03`
+            *Runbook:* `RB-08` | *Dashboard:* `D03 / D06`
             *Action (HITL):* Run `.github/workflows/remediate-quarantine.yml` (`workflow_dispatch`)
 
   # SOAR Playbook 2 Enrichment (LogQL-backed -> no graph_enricher, recent-error-logs.txt)
@@ -162,8 +157,8 @@ customPlaybooks:
       - loki_logs_enricher:
           limit: 50
       - button_enricher:
-          button_text: "Open 03 - DevSecOps & SOAR Governance"
-          button_url: "http://localhost:3000/d/multicloud-devsecops-governance/03-devsecops-and-soar-governance"
+          button_text: "Open D06 - Incident Investigation"
+          button_url: "http://localhost:3000/d/multicloud-incident-investigation/06-incident-investigation?var-cluster=${k8s_cluster_name}&var-namespace=${k8s_namespace_name}&var-service=${service_name}&var-pod=${k8s_pod_name}&from=now-30m&to=now"
       - template_enricher:
           template: |
             *Target:* `${k8s_cluster_name}` / `${k8s_namespace_name}` / `${service_name}` (`${client_ip}`)
@@ -228,7 +223,7 @@ runner:
       allowPrivilegeEscalation: false
       runAsNonRoot: true
       privileged: false
-      readOnlyRootFilesystem: false
+      readOnlyRootFilesystem: true
       capabilities:
         drop:
           - ALL
@@ -249,18 +244,8 @@ runner:
           name: robusta-secrets
           key: TELEGRAM_ALLOWED_USER_IDS
           optional: true
-    - name: GITHUB_REPO
-      valueFrom:
-        secretKeyRef:
-          name: robusta-secrets
-          key: GITHUB_REPO
-          optional: true
-    - name: GITHUB_PAT
-      valueFrom:
-        secretKeyRef:
-          name: robusta-secrets
-          key: GITHUB_PAT
-          optional: true
+    - name: GRAFANA_EXTERNAL_URL
+      value: "http://localhost:3000"
     - name: HTTPS_PROXY
       valueFrom:
         secretKeyRef:
@@ -275,10 +260,14 @@ runner:
     - name: custom-playbooks
       configMap:
         name: robusta-custom-playbooks
+    - name: tmp
+      emptyDir: {}
   extraVolumeMounts:
     - name: custom-playbooks
       mountPath: /etc/robusta/custom_playbooks/multicloud_playbooks
       readOnly: true
+    - name: tmp
+      mountPath: /tmp
 
 # 5. Disable kubewatch completely (no duplicate K8s event triggers, no extra Deployment/RBAC)
 kubewatch:

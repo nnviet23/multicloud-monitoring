@@ -237,6 +237,7 @@ data:
         metrics:
           receivers: [otlp, hostmetrics]
           processors: [memory_limiter, transform/normalize_cloud, batch]
+          # TODO(runtime-verify): F-06 — verify live Prometheus series deduplication before removing duplicate prometheus (:8889) vs otlphttp/prometheus export
           exporters: [otlphttp/prometheus, prometheus, awss3/normalized]
         metrics/servicegraph:
           receivers: [servicegraph]

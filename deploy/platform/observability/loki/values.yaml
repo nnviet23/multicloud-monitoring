@@ -227,7 +227,7 @@ extraObjects:
         groups:
           - name: spoke-k8s-oom-alerts
             rules:
-              - alert: PodOOMKilled
+              - alert: SpokePodOOMKilled
                 expr: |
                   sum by (k8s_cluster_name, k8s_namespace_name, service_name) (
                     count_over_time({service_name="otel-collector-spoke"} | json | object_reason=~"(?i)OOMKill(ing|ed)" [5m])

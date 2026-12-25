@@ -10,39 +10,111 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "5m",
   "time": {
     "from": "now-7d",
     "to": "now"
   },
+  "links": [
+    {
+      "title": "D01 Executive & SLO",
+      "type": "link",
+      "url": "/d/multicloud-command-center/01-executive-and-slo-command-center",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "D02 Infra & K8s",
+      "type": "link",
+      "url": "/d/multicloud-observability-infra/02-observability-and-infra-deep-dive",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "D03 DevSecOps & SOAR",
+      "type": "link",
+      "url": "/d/multicloud-devsecops-governance/03-devsecops-and-soar-governance",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "D04 App Perf & Traces",
+      "type": "link",
+      "url": "/d/multicloud-app-performance/04-app-performance-and-tracing",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "D05 Pipeline & Storage",
+      "type": "link",
+      "url": "/d/multicloud-pipeline-storage/05-pipeline-and-storage",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "D06 Incident Investigation",
+      "type": "link",
+      "url": "/d/multicloud-incident-investigation/06-incident-investigation",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    }
+  ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "cluster",
+        "label": "Cluster",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(up{k8s_cluster_name!=\"\"}, k8s_cluster_name)",
+          "refId": "StandardVariableQuery"
+        },
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 2
+      }
+    ]
   },
   "panels": [
     {
       "id": 301,
-      "type": "stat",
       "title": "SARIF Open Findings",
+      "type": "stat",
       "datasource": {
         "type": "loki",
         "uid": "loki"
       },
       "gridPos": {
-        "h": 6,
-        "w": 12,
+        "h": 4,
+        "w": 6,
         "x": 0,
         "y": 0
       },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "loki",
             "uid": "loki"
           },
-          "refId": "A",
           "expr": "count(sum by (tool_name, fingerprint) (count_over_time({job=\"cicd-security\",branch=\"main\"} | json [7d])))",
-          "queryType": "range"
+          "queryType": "instant",
+          "instant": true
         }
       ],
       "fieldConfig": {
@@ -69,40 +141,53 @@
         "overrides": []
       },
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
-        }
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
       },
       "timeFrom": "7d"
     },
     {
       "id": 302,
+      "title": "mTLS Cert Expiry (Spoke vs Hub)",
       "type": "stat",
-      "title": "Spoke mTLS Cert Expiry",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 6,
-        "w": 12,
-        "x": 12,
+        "h": 4,
+        "w": 6,
+        "x": 6,
         "y": 0
       },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "A",
-          "expr": "(certmanager_certificate_expiration_timestamp_seconds{name=~\".*otel.*|.*spoke.*\"} - time()) / 86400",
-          "legendFormat": "{{name}}",
-          "instant": true
+          "expr": "(certmanager_certificate_expiration_timestamp_seconds{name=~\".*spoke.*\"} - time()) / 86400",
+          "legendFormat": "Spoke {{name}}",
+          "instant": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(certmanager_certificate_expiration_timestamp_seconds{name=~\".*hub-otel.*\"} - time()) / 86400",
+          "legendFormat": "Hub {{name}}",
+          "instant": true,
+          "format": "time_series"
         }
       ],
       "fieldConfig": {
@@ -117,11 +202,11 @@
               },
               {
                 "color": "yellow",
-                "value": 7
+                "value": 14
               },
               {
                 "color": "green",
-                "value": 15
+                "value": 30
               }
             ]
           }
@@ -129,69 +214,81 @@
         "overrides": []
       },
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
-        }
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
       }
     },
     {
       "id": 303,
-      "type": "table",
       "title": "SARIF Security Findings",
+      "type": "table",
       "datasource": {
         "type": "loki",
         "uid": "loki"
       },
-      "timeFrom": "7d",
       "gridPos": {
-        "h": 9,
+        "h": 10,
         "w": 12,
         "x": 0,
-        "y": 6
+        "y": 4
       },
+      "timeFrom": "7d",
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "loki",
             "uid": "loki"
           },
-          "refId": "A",
-          "expr": "{job=\"cicd-security\",branch=\"main\"} | json | line_format \"{{.run_id}} | {{.tool_name}} | {{.severity}} | {{.rule_id}} | {{.file_path}}:{{.line}}\"",
+          "expr": "{job=\"cicd-security\",branch=\"main\"} | json",
           "queryType": "range"
         }
       ],
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      }
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "includeByName": {
+              "run_id": true,
+              "tool_name": true,
+              "severity": true,
+              "rule_id": true,
+              "file_path": true,
+              "line": true
+            }
+          }
+        }
+      ]
     },
     {
       "id": 304,
-      "type": "logs",
       "title": "Alert History (90d)",
+      "type": "logs",
       "datasource": {
         "type": "loki",
         "uid": "loki"
       },
-      "timeFrom": "28d",
       "gridPos": {
-        "h": 9,
+        "h": 10,
         "w": 12,
         "x": 12,
-        "y": 6
+        "y": 4
       },
+      "timeFrom": "90d",
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "loki",
             "uid": "loki"
           },
-          "refId": "A",
-          "expr": "{job=\"alertmanager-history\"} | json",
+          "expr": "{job=\"alertmanager-history\", k8s_cluster_name=~\"$cluster\"} | json",
           "queryType": "range"
         }
       ],
@@ -203,47 +300,39 @@
     },
     {
       "id": 350,
-      "type": "row",
       "title": "SOAR Operations & Client IP Visibility",
+      "type": "row",
       "collapsed": true,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 15
+        "y": 14
       },
       "panels": [
         {
           "id": 351,
+          "title": "Suspicious Client IPs (401/403, 6h)",
           "type": "logs",
-          "title": "Suspicious & Recent Client IPs (teastore-webui)",
           "datasource": {
             "type": "loki",
             "uid": "loki"
           },
+          "timeFrom": "6h",
           "gridPos": {
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 16
+            "y": 15
           },
           "targets": [
             {
-              "datasource": {
-                "type": "loki",
-                "uid": "loki"
-              },
               "refId": "A",
-              "expr": "{k8s_namespace_name=\"teastore\", service_name=\"teastore-webui\"} | json | client_ip != \"\" | status=~\"401|403\"",
-              "queryType": "range"
-            },
-            {
               "datasource": {
                 "type": "loki",
                 "uid": "loki"
               },
-              "refId": "B",
-              "expr": "{k8s_namespace_name=\"teastore\", service_name=\"teastore-webui\"} | json | client_ip != \"\"",
+              "expr": "{k8s_cluster_name=~\"$cluster\", k8s_namespace_name=\"teastore\", service_name=\"teastore-webui\"} | json | client_ip != \"\" | status=~\"401|403\"",
               "queryType": "range"
             }
           ],
@@ -255,8 +344,8 @@
         },
         {
           "id": 352,
-          "type": "logs",
           "title": "SOAR Remediation & Blocked IP Audit",
+          "type": "logs",
           "datasource": {
             "type": "loki",
             "uid": "loki"
@@ -265,16 +354,16 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 16
+            "y": 15
           },
           "targets": [
             {
+              "refId": "A",
               "datasource": {
                 "type": "loki",
                 "uid": "loki"
               },
-              "refId": "A",
-              "expr": "{job=\"soar-audit\"} | json",
+              "expr": "{job=\"soar-audit\", k8s_cluster_name=~\"$cluster\"} | json",
               "queryType": "range"
             }
           ],

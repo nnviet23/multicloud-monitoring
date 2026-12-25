@@ -22,10 +22,10 @@
 
 **Observability, SLO & Alerting**  
 [![Prometheus](https://img.shields.io/badge/Prometheus-v3.16.0-E6522C?logo=prometheus&logoColor=white)](https://github.com/prometheus/prometheus)
-[![Thanos](https://img.shields.io/badge/Thanos-v0.42.0-7B42BC)](https://github.com/thanos-io/thanos)
-[![Grafana Loki](https://img.shields.io/badge/Loki-3.7.11-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/loki)
+[![Thanos](https://img.shields.io/badge/Thanos-v0.39.2-7B42BC)](https://github.com/thanos-io/thanos)
+[![Grafana Loki](https://img.shields.io/badge/Loki-3.6.20-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/loki)
 [![Grafana Tempo](https://img.shields.io/badge/Tempo-2.9.0-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/tempo)
-[![Grafana](https://img.shields.io/badge/Grafana-13.3.2-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/grafana)
+[![Grafana](https://img.shields.io/badge/Grafana-12.3.1-F46800?logo=grafana&logoColor=white)](https://github.com/grafana/grafana)
 [![Pyrra](https://img.shields.io/badge/Pyrra_SLO-v0.10.2-0EA5E9)](https://github.com/prometheus-community/pyrra)
 [![Alertmanager](https://img.shields.io/badge/Alertmanager-v0.35.1-E6522C?logo=prometheus&logoColor=white)](https://github.com/prometheus/alertmanager)
 [![Robusta](https://img.shields.io/badge/Robusta-0.53.0-2563EB)](https://github.com/robusta-dev/robusta)

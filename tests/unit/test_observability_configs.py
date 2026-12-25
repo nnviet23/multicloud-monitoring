@@ -74,7 +74,7 @@ def test_prometheus_loki_tempo_storage_config() -> None:
     assert tempo["tempo"]["storage"]["trace"]["block"]["version"] == "vParquet4"
 
 
-def test_three_role_based_dashboards_and_invariants() -> None:
+def test_six_role_based_dashboards_and_invariants() -> None:
     dash_dir = REPO_ROOT / "deploy/platform/observability/grafana/dashboards"
     kust = yaml.safe_load((dash_dir / "kustomization.yaml").read_text(encoding="utf-8"))
     cm_names = [g["name"] for g in kust["configMapGenerator"]]
@@ -82,12 +82,18 @@ def test_three_role_based_dashboards_and_invariants() -> None:
         "grafana-dashboard-01-command-center",
         "grafana-dashboard-02-observability-infra",
         "grafana-dashboard-03-devsecops-governance",
+        "grafana-dashboard-04-app-performance",
+        "grafana-dashboard-05-pipeline-storage",
+        "grafana-dashboard-06-incident-investigation",
     ]
     files = [f for g in kust["configMapGenerator"] for f in g["files"]]
     assert files == [
         "01-command-center.json",
         "02-observability-infra.json",
         "03-devsecops-governance.json",
+        "04-app-performance.json",
+        "05-pipeline-storage.json",
+        "06-incident-investigation.json",
     ]
 
     expected = build_dashboards()
@@ -188,18 +194,29 @@ def test_robusta_oom_enrichment_and_url_separation() -> None:
     pb_map = {p["name"]: p for p in robusta["customPlaybooks"]}
     core_triggers = [t["on_prometheus_alert"]["alert_name"] for t in pb_map["CorePagingAlertEnrichment"]["triggers"]]
     assert "PodOOMKilled" not in core_triggers
+    assert "HubPodOOMKilled" not in core_triggers
+    assert "SpokePodOOMKilled" not in core_triggers
     for required_alert in (
-        "SpokeClusterHeartbeatAbsent",
-        "TeaStoreHighErrorRate",
-        "TeaStoreHighLatency",
-        "ThanosCompactHalted",
+        "MySQLDown",
+        "OTelCollectorDown",
+        "HubGatewayDroppedSpansHigh",
+        "PrometheusTargetDown",
+        "ThanosSidecarUploadFailed",
+        "CertificateExpiringSoon",
+        "CrossClusterReachabilityDown",
     ):
         assert required_alert in core_triggers
 
     assert "OomEventAlertEnrichment" in pb_map
     oom_pb = pb_map["OomEventAlertEnrichment"]
     oom_triggers = [t["on_prometheus_alert"]["alert_name"] for t in oom_pb["triggers"]]
-    assert oom_triggers == ["PodOOMKilled"]
+    assert oom_triggers == ["HubPodOOMKilled", "SpokePodOOMKilled"]
+
+    env_names = {e["name"] for e in robusta["runner"]["additional_env_vars"]}
+    assert "GITHUB_PAT" not in env_names
+    assert "GITHUB_REPO" not in env_names
+    assert "GRAFANA_EXTERNAL_URL" in env_names
+    assert robusta["runner"]["securityContext"]["container"]["readOnlyRootFilesystem"] is True
 
     for promql_pb in ("PyrraErrorBudgetBurnEnrichment", "CorePagingAlertEnrichment"):
         actions = pb_map[promql_pb]["actions"]
@@ -213,6 +230,8 @@ def test_robusta_oom_enrichment_and_url_separation() -> None:
         actions = pb["actions"]
         assert any("loki_logs_enricher" in a for a in actions)
         assert sum(1 for a in actions if "button_enricher" in a) <= 1
+        btn = next(a["button_enricher"] for a in actions if "button_enricher" in a)
+        assert "multicloud-incident-investigation" in btn["button_url"]
         tpl = next(a["template_enricher"]["template"] for a in actions if "template_enricher" in a)
         assert "TELEGRAM_ALLOWED_USER_IDS" not in tpl
 
@@ -224,7 +243,11 @@ def test_robusta_oom_enrichment_and_url_separation() -> None:
     )
     for token in (
         "def loki_logs_enricher",
-        "object_reason",
+        "def _redact_line",
+        "def _build_d06_url",
+        "urllib.parse",
+        "Insufficient labels for scoped log query.",
+        'service_name=~".+"' not in cm_text and "object_reason" or "INVALID",
         'service_name="otel-collector-spoke"',
         "oom-diagnostics.txt",
         "recent-error-logs.txt",

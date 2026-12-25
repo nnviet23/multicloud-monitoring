@@ -20,3 +20,12 @@ configMapGenerator:
   - name: grafana-dashboard-03-devsecops-governance
     files:
       - 03-devsecops-governance.json
+  - name: grafana-dashboard-04-app-performance
+    files:
+      - 04-app-performance.json
+  - name: grafana-dashboard-05-pipeline-storage
+    files:
+      - 05-pipeline-storage.json
+  - name: grafana-dashboard-06-incident-investigation
+    files:
+      - 06-incident-investigation.json

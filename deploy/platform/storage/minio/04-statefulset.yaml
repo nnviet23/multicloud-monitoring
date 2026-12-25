@@ -41,6 +41,8 @@ spec:
           env:
             - name: HOME
               value: /tmp
+            - name: MINIO_PROMETHEUS_AUTH_TYPE
+              value: "public"
           envFrom:
             - secretRef:
                 name: minio-creds

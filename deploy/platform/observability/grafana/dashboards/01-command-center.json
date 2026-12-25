@@ -9,16 +9,67 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "1m",
   "time": {
     "from": "now-1h",
     "to": "now"
   },
+  "links": [
+    {
+      "title": "D01 Executive & SLO",
+      "type": "link",
+      "url": "/d/multicloud-command-center/01-executive-and-slo-command-center",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "D02 Infra & K8s",
+      "type": "link",
+      "url": "/d/multicloud-observability-infra/02-observability-and-infra-deep-dive",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "D03 DevSecOps & SOAR",
+      "type": "link",
+      "url": "/d/multicloud-devsecops-governance/03-devsecops-and-soar-governance",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "D04 App Perf & Traces",
+      "type": "link",
+      "url": "/d/multicloud-app-performance/04-app-performance-and-tracing",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "D05 Pipeline & Storage",
+      "type": "link",
+      "url": "/d/multicloud-pipeline-storage/05-pipeline-and-storage",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "D06 Incident Investigation",
+      "type": "link",
+      "url": "/d/multicloud-incident-investigation/06-incident-investigation",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    }
+  ],
   "templating": {
     "list": [
       {
         "name": "cluster",
+        "label": "Cluster",
         "type": "query",
         "datasource": {
           "type": "prometheus",
@@ -38,6 +89,7 @@
       },
       {
         "name": "service",
+        "label": "Service",
         "type": "query",
         "datasource": {
           "type": "prometheus",
@@ -60,27 +112,29 @@
   "panels": [
     {
       "id": 1,
-      "type": "stat",
       "title": "Cluster Health",
+      "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
+        "w": 3,
         "x": 0,
         "y": 0
       },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "A",
           "expr": "count(count by (k8s_cluster_name) (up{k8s_cluster_name=~\"$cluster\"} == 1))",
-          "instant": true
+          "legendFormat": "",
+          "instant": true,
+          "format": "time_series"
         }
       ],
       "fieldConfig": {
@@ -107,38 +161,41 @@
         "overrides": []
       },
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
-        }
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
       }
     },
     {
       "id": 2,
-      "type": "stat",
       "title": "SLO Error Budget",
+      "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 6,
+        "w": 3,
+        "x": 3,
         "y": 0
       },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "A",
-          "expr": "100 * (1 - ((1 - pyrra_availability{slo=\"teastore-webui-availability\"}) / (1 - pyrra_objective{slo=\"teastore-webui-availability\"})))",
-          "instant": true
+          "expr": "100 * (1 - ((1 - pyrra_availability{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-availability\"}) / (1 - pyrra_objective{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-availability\"})))",
+          "legendFormat": "",
+          "instant": true,
+          "format": "time_series"
         }
       ],
       "fieldConfig": {
@@ -165,39 +222,42 @@
         "overrides": []
       },
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
-        }
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
       },
       "timeFrom": "28d"
     },
     {
       "id": 3,
-      "type": "stat",
       "title": "Error Ratio",
+      "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 12,
+        "w": 3,
+        "x": 6,
         "y": 0
       },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "A",
           "expr": "100 * sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",status_code=\"STATUS_CODE_ERROR\"}[5m])) / clamp_min(sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])), 1e-6)",
-          "instant": true
+          "legendFormat": "",
+          "instant": true,
+          "format": "time_series"
         }
       ],
       "fieldConfig": {
@@ -216,7 +276,7 @@
               },
               {
                 "color": "red",
-                "value": 2.0
+                "value": 1
               }
             ]
           }
@@ -224,38 +284,41 @@
         "overrides": []
       },
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
-        }
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
       }
     },
     {
       "id": 4,
-      "type": "stat",
       "title": "P95 Latency",
+      "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 4,
-        "w": 6,
-        "x": 18,
+        "w": 3,
+        "x": 9,
         "y": 0
       },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "A",
           "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])))",
-          "instant": true
+          "legendFormat": "",
+          "instant": true,
+          "format": "time_series"
         }
       ],
       "fieldConfig": {
@@ -282,38 +345,41 @@
         "overrides": []
       },
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
-        }
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
       }
     },
     {
       "id": 5,
-      "type": "stat",
       "title": "Concurrent Active Requests",
+      "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 4,
-        "w": 8,
-        "x": 0,
-        "y": 4
+        "w": 3,
+        "x": 12,
+        "y": 0
       },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "A",
           "expr": "sum(http_server_active_requests{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}) or vector(0)",
-          "instant": true
+          "legendFormat": "",
+          "instant": true,
+          "format": "time_series"
         }
       ],
       "fieldConfig": {
@@ -328,11 +394,11 @@
               },
               {
                 "color": "yellow",
-                "value": 50
+                "value": 200
               },
               {
                 "color": "red",
-                "value": 150
+                "value": 400
               }
             ]
           }
@@ -340,46 +406,47 @@
         "overrides": []
       },
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
-        }
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
       }
     },
     {
       "id": 6,
+      "title": "Node RAM Working Set",
       "type": "bargauge",
-      "title": "RAM / 20GB",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 4,
-        "w": 8,
-        "x": 8,
-        "y": 4
+        "w": 6,
+        "x": 15,
+        "y": 0
       },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "A",
-          "expr": "sum(k8s_node_memory_working_set_bytes{k8s_cluster_name=~\"$cluster\"}) / 1073741824",
-          "legendFormat": "Used GB",
-          "instant": true
+          "expr": "sum by (k8s_cluster_name) (k8s_node_memory_working_set_bytes{k8s_cluster_name=~\"$cluster\"}) / 1073741824",
+          "legendFormat": "{{k8s_cluster_name}} RAM (GiB)",
+          "instant": true,
+          "format": "time_series"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "decgbytes",
+          "unit": "gibibytes",
           "min": 0,
-          "max": 20,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -389,11 +456,11 @@
               },
               {
                 "color": "yellow",
-                "value": 15
+                "value": 12
               },
               {
                 "color": "red",
-                "value": 18
+                "value": 16
               }
             ]
           }
@@ -401,8 +468,8 @@
         "overrides": []
       },
       "options": {
-        "displayMode": "gradient",
         "orientation": "horizontal",
+        "displayMode": "gradient",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -412,27 +479,29 @@
     },
     {
       "id": 7,
-      "type": "stat",
       "title": "Critical Firing Alerts",
+      "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "h": 4,
-        "w": 8,
-        "x": 16,
-        "y": 4
+        "w": 3,
+        "x": 21,
+        "y": 0
       },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "A",
-          "expr": "count(ALERTS{alertstate=\"firing\",severity=\"critical\"}) or vector(0)",
-          "instant": true
+          "expr": "count(ALERTS{alertstate=\"firing\",severity=\"critical\",k8s_cluster_name=~\"$cluster|^$\"}) or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "format": "time_series"
         }
       ],
       "fieldConfig": {
@@ -446,12 +515,8 @@
                 "value": null
               },
               {
-                "color": "yellow",
-                "value": 1
-              },
-              {
                 "color": "red",
-                "value": 3
+                "value": 1
               }
             ]
           }
@@ -459,47 +524,52 @@
         "overrides": []
       },
       "options": {
-        "colorMode": "value",
-        "graphMode": "none",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
-          ]
-        }
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
       }
     },
     {
       "id": 8,
+      "title": "Traffic & Errors (AWS vs Azure)",
       "type": "timeseries",
-      "title": "Traffic & Errors",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 7,
+        "h": 8,
         "w": 12,
         "x": 0,
-        "y": 8
+        "y": 4
       },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "A",
-          "expr": "sum by (service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m]))",
-          "legendFormat": "{{service_name}} total"
+          "expr": "sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m]))",
+          "legendFormat": "{{k8s_cluster_name}} / {{service_name}}",
+          "instant": false,
+          "format": "time_series"
         },
         {
+          "refId": "B",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "B",
-          "expr": "sum by (service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",status_code=\"STATUS_CODE_ERROR\"}[5m]))",
-          "legendFormat": "{{service_name}} error"
+          "expr": "sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",status_code=\"STATUS_CODE_ERROR\"}[5m]))",
+          "legendFormat": "{{k8s_cluster_name}} / {{service_name}} error",
+          "instant": false,
+          "format": "time_series"
         }
       ],
       "fieldConfig": {
@@ -509,21 +579,11 @@
             "drawStyle": "line",
             "lineInterpolation": "linear",
             "lineWidth": 2,
-            "fillOpacity": 10,
+            "fillOpacity": 8,
             "showPoints": "never",
-            "thresholdsStyle": {
-              "mode": "off"
-            }
+            "spanNulls": false
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
+          "min": 0
         },
         "overrides": []
       },
@@ -533,51 +593,58 @@
           "placement": "bottom"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
     {
       "id": 9,
-      "type": "timeseries",
       "title": "Latency P50/P95/P99",
+      "type": "timeseries",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 7,
+        "h": 8,
         "w": 12,
         "x": 12,
-        "y": 8
+        "y": 4
       },
       "targets": [
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
           "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "expr": "histogram_quantile(0.50, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])))",
-          "legendFormat": "P50"
+          "legendFormat": "P50",
+          "instant": false,
+          "format": "time_series"
         },
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
           "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])))",
-          "legendFormat": "P95"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])))",
+          "legendFormat": "P95",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
           "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "expr": "histogram_quantile(0.99, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])))",
-          "legendFormat": "P99"
+          "legendFormat": "P99",
+          "instant": false,
+          "format": "time_series"
         }
       ],
       "fieldConfig": {
@@ -587,25 +654,11 @@
             "drawStyle": "line",
             "lineInterpolation": "linear",
             "lineWidth": 2,
-            "fillOpacity": 10,
+            "fillOpacity": 8,
             "showPoints": "never",
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "spanNulls": false
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 500
-              }
-            ]
-          }
+          "min": 0
         },
         "overrides": []
       },
@@ -615,60 +668,80 @@
           "placement": "bottom"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
     {
       "id": 10,
-      "type": "timeseries",
       "title": "Pyrra Burn Rate",
+      "type": "timeseries",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 7,
-        "w": 12,
+        "h": 8,
+        "w": 8,
         "x": 0,
-        "y": 15
+        "y": 12
       },
       "targets": [
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
           "refId": "A",
-          "expr": "traces_spanmetrics_calls:burnrate5m{slo=\"teastore-webui-availability\"} / (1 - 0.995)",
-          "legendFormat": "webui avail 5m burn"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
+          "expr": "traces_spanmetrics_calls:burnrate5m{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-availability\"} / clamp_min(1 - pyrra_objective{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-availability\"}, 1e-6)",
+          "legendFormat": "webui avail 5m",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
           "refId": "B",
-          "expr": "traces_spanmetrics_calls:burnrate1h{slo=\"teastore-webui-availability\"} / (1 - 0.995)",
-          "legendFormat": "webui avail 1h burn"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
+          "expr": "traces_spanmetrics_calls:burnrate1h{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-availability\"} / clamp_min(1 - pyrra_objective{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-availability\"}, 1e-6)",
+          "legendFormat": "webui avail 1h",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
           "refId": "C",
-          "expr": "(pyrra_errors:rate5m{slo=\"teastore-webui-latency\"} / clamp_min(pyrra_requests:rate5m{slo=\"teastore-webui-latency\"}, 1e-6)) / (1 - 0.95)",
-          "legendFormat": "webui latency 5m burn"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
+          "expr": "(pyrra_errors:rate5m{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-latency\"} / clamp_min(pyrra_requests:rate5m{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-latency\"}, 1e-6)) / clamp_min(1 - pyrra_objective{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-latency\"}, 1e-6)",
+          "legendFormat": "webui latency 5m",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
           "refId": "D",
-          "expr": "traces_spanmetrics_calls:burnrate5m{slo=\"teastore-persistence-azure-availability\"} / (1 - 0.995)",
-          "legendFormat": "persistence avail 5m burn"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "traces_spanmetrics_calls:burnrate5m{k8s_cluster_name=~\"$cluster\",slo=\"teastore-persistence-azure-availability\"} / clamp_min(1 - pyrra_objective{k8s_cluster_name=~\"$cluster\",slo=\"teastore-persistence-azure-availability\"}, 1e-6)",
+          "legendFormat": "azure avail 5m",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(pyrra_errors:rate5m{k8s_cluster_name=~\"$cluster\",slo=\"teastore-persistence-azure-latency\"} / clamp_min(pyrra_requests:rate5m{k8s_cluster_name=~\"$cluster\",slo=\"teastore-persistence-azure-latency\"}, 1e-6)) / clamp_min(1 - pyrra_objective{k8s_cluster_name=~\"$cluster\",slo=\"teastore-persistence-azure-latency\"}, 1e-6)",
+          "legendFormat": "azure latency 5m",
+          "instant": false,
+          "format": "time_series"
         }
       ],
       "fieldConfig": {
@@ -678,25 +751,11 @@
             "drawStyle": "line",
             "lineInterpolation": "linear",
             "lineWidth": 2,
-            "fillOpacity": 10,
+            "fillOpacity": 8,
             "showPoints": "never",
-            "thresholdsStyle": {
-              "mode": "line"
-            }
+            "spanNulls": false
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 14.4
-              }
-            ]
-          }
+          "min": 0
         },
         "overrides": []
       },
@@ -706,75 +765,60 @@
           "placement": "bottom"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "desc"
         }
-      },
-      "timeFrom": "28d"
+      }
     },
     {
       "id": 11,
-      "type": "bargauge",
       "title": "CPU & RAM %",
+      "type": "bargauge",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 7,
-        "w": 12,
-        "x": 12,
-        "y": 15
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 12
       },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "A",
-          "expr": "avg by (k8s_cluster_name) (k8s_node_cpu_usage{k8s_cluster_name=~\"$cluster\"}) * 25",
-          "legendFormat": "{{k8s_cluster_name}} CPU%",
-          "instant": true
+          "expr": "100 * avg by (k8s_cluster_name) (k8s_node_cpu_utilization{k8s_cluster_name=~\"$cluster\"})",
+          "legendFormat": "{{k8s_cluster_name}} CPU %",
+          "instant": true,
+          "format": "time_series"
         },
         {
+          "refId": "B",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "B",
           "expr": "100 * sum by (k8s_cluster_name) (k8s_node_memory_working_set_bytes{k8s_cluster_name=~\"$cluster\"}) / clamp_min(sum by (k8s_cluster_name) (k8s_node_memory_available_bytes{k8s_cluster_name=~\"$cluster\"} + k8s_node_memory_working_set_bytes{k8s_cluster_name=~\"$cluster\"}), 1)",
-          "legendFormat": "{{k8s_cluster_name}} RAM%",
-          "instant": true
+          "legendFormat": "{{k8s_cluster_name}} RAM %",
+          "instant": true,
+          "format": "time_series"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
           "min": 0,
-          "max": 100,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 70
-              },
-              {
-                "color": "red",
-                "value": 85
-              }
-            ]
-          }
+          "max": 100
         },
         "overrides": []
       },
       "options": {
-        "displayMode": "lcd",
         "orientation": "horizontal",
+        "displayMode": "gradient",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -784,26 +828,27 @@
     },
     {
       "id": 12,
-      "type": "table",
       "title": "Active Firing Alerts",
+      "type": "table",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 7,
-        "w": 24,
-        "x": 0,
-        "y": 22
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 12
       },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "refId": "A",
           "expr": "ALERTS{alertstate=\"firing\",k8s_cluster_name=~\"$cluster|^$\"}",
+          "legendFormat": "",
           "instant": true,
           "format": "table"
         }
@@ -812,28 +857,16 @@
         {
           "id": "organize",
           "options": {
-            "excludeByName": {
-              "Time": true,
-              "__name__": true,
-              "Value": true,
-              "alertstate": true
-            },
             "includeByName": {
               "alertname": true,
               "severity": true,
               "k8s_cluster_name": true,
-              "service_name": true
+              "service_name": true,
+              "namespace": true
             }
           }
         }
-      ],
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "options": {
-        "showHeader": true
-      }
+      ]
     }
   ]
 }

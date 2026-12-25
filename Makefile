@@ -114,7 +114,7 @@ _validate-lint:
 
 .PHONY: _validate-kustomize
 _validate-kustomize:
-	@echo "--> Rendering 19 Kustomize targets from infra/versions.yaml..."
+	@echo "--> Rendering 25 Kustomize targets from infra/versions.yaml..."
 	@mkdir -p $(OUT)/kustomize
 	@$(PYTHON) -c "import subprocess, sys, yaml; from pathlib import Path; targets=yaml.safe_load(open('infra/versions.yaml'))['kustomize_targets']; [Path('$(OUT)/kustomize', f'{k}.yaml').write_text(subprocess.check_output(['kubectl','kustomize',v], text=True), encoding='utf-8') for k,v in targets.items()]; print(f'Rendered {len(targets)} Kustomize targets')"
 	@echo "--> Running kubeconform on Kustomize manifests..."

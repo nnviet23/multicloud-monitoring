@@ -3,23 +3,74 @@
   "title": "02 - Observability & Infra Deep-Dive",
   "tags": [
     "multicloud",
-    "observability",
     "infra",
-    "otel",
+    "kubernetes",
+    "jvm",
     "mysql"
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "1m",
   "time": {
     "from": "now-1h",
     "to": "now"
   },
+  "links": [
+    {
+      "title": "D01 Executive & SLO",
+      "type": "link",
+      "url": "/d/multicloud-command-center/01-executive-and-slo-command-center",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "D02 Infra & K8s",
+      "type": "link",
+      "url": "/d/multicloud-observability-infra/02-observability-and-infra-deep-dive",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "D03 DevSecOps & SOAR",
+      "type": "link",
+      "url": "/d/multicloud-devsecops-governance/03-devsecops-and-soar-governance",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "D04 App Perf & Traces",
+      "type": "link",
+      "url": "/d/multicloud-app-performance/04-app-performance-and-tracing",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "D05 Pipeline & Storage",
+      "type": "link",
+      "url": "/d/multicloud-pipeline-storage/05-pipeline-and-storage",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    },
+    {
+      "title": "D06 Incident Investigation",
+      "type": "link",
+      "url": "/d/multicloud-incident-investigation/06-incident-investigation",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false
+    }
+  ],
   "templating": {
     "list": [
       {
         "name": "cluster",
+        "label": "Cluster",
         "type": "query",
         "datasource": {
           "type": "prometheus",
@@ -39,6 +90,7 @@
       },
       {
         "name": "service",
+        "label": "Service",
         "type": "query",
         "datasource": {
           "type": "prometheus",
@@ -61,9 +113,9 @@
   "panels": [
     {
       "id": 100,
+      "title": "Node & Infrastructure Health",
       "type": "row",
-      "title": "Observability — Topology, Logs & Traces",
-      "collapsed": true,
+      "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
@@ -73,194 +125,29 @@
       "panels": [
         {
           "id": 101,
-          "type": "nodeGraph",
-          "title": "Service Topology",
-          "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
-          },
-          "gridPos": {
-            "h": 13,
-            "w": 24,
-            "x": 0,
-            "y": 1
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "tempo",
-                "uid": "tempo"
-              },
-              "refId": "A",
-              "queryType": "serviceMap"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {},
-            "overrides": []
-          }
-        },
-        {
-          "id": 102,
-          "type": "timeseries",
-          "title": "Log Error Rate",
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "gridPos": {
-            "h": 6,
-            "w": 24,
-            "x": 0,
-            "y": 14
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "loki"
-              },
-              "refId": "A",
-              "expr": "sum by (service_name) (rate({k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"} |= \"ERROR\" [5m]))",
-              "queryType": "range"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "ops",
-              "custom": {
-                "drawStyle": "line",
-                "lineInterpolation": "linear",
-                "lineWidth": 2,
-                "fillOpacity": 10,
-                "showPoints": "never",
-                "thresholdsStyle": {
-                  "mode": "off"
-                }
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi"
-            }
-          }
-        },
-        {
-          "id": 103,
-          "type": "logs",
-          "title": "Log Stream",
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "gridPos": {
-            "h": 8,
-            "w": 12,
-            "x": 0,
-            "y": 20
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "loki",
-                "uid": "loki"
-              },
-              "refId": "A",
-              "expr": "{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}",
-              "queryType": "range"
-            }
-          ],
-          "options": {
-            "showTime": true,
-            "wrapLogMessage": true,
-            "enableLogDetails": true
-          }
-        },
-        {
-          "id": 104,
-          "type": "table",
-          "title": "Slow & Error Traces",
-          "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
-          },
-          "gridPos": {
-            "h": 8,
-            "w": 12,
-            "x": 12,
-            "y": 20
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "tempo",
-                "uid": "tempo"
-              },
-              "refId": "A",
-              "queryType": "traceql",
-              "query": "{ duration > 500ms || status = error }",
-              "limit": 20
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "ms"
-            },
-            "overrides": []
-          }
-        }
-      ]
-    },
-    {
-      "id": 200,
-      "type": "row",
-      "title": "Infrastructure, OTel Pipeline & Database",
-      "collapsed": true,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 1
-      },
-      "panels": [
-        {
-          "id": 201,
-          "type": "timeseries",
           "title": "Node CPU Utilization %",
+          "type": "timeseries",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
           "gridPos": {
             "h": 7,
-            "w": 12,
+            "w": 8,
             "x": 0,
-            "y": 2
+            "y": 1
           },
           "targets": [
             {
+              "refId": "A",
               "datasource": {
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "refId": "A",
-              "expr": "avg by (k8s_cluster_name) (k8s_node_cpu_usage{k8s_cluster_name=~\"$cluster\"}) * 25",
-              "legendFormat": "{{k8s_cluster_name}} CPU%"
+              "expr": "100 * avg by (k8s_cluster_name) (k8s_node_cpu_utilization{k8s_cluster_name=~\"$cluster\"})",
+              "legendFormat": "{{k8s_cluster_name}}",
+              "instant": false,
+              "format": "time_series"
             }
           ],
           "fieldConfig": {
@@ -270,21 +157,11 @@
                 "drawStyle": "line",
                 "lineInterpolation": "linear",
                 "lineWidth": 2,
-                "fillOpacity": 10,
+                "fillOpacity": 8,
                 "showPoints": "never",
-                "thresholdsStyle": {
-                  "mode": "off"
-                }
+                "spanNulls": false
               },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              }
+              "min": 0
             },
             "overrides": []
           },
@@ -294,33 +171,36 @@
               "placement": "bottom"
             },
             "tooltip": {
-              "mode": "multi"
+              "mode": "multi",
+              "sort": "desc"
             }
           }
         },
         {
-          "id": 202,
+          "id": 102,
+          "title": "Node Network I/O (RX/TX)",
           "type": "timeseries",
-          "title": "Node Network I/O B/s",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
           "gridPos": {
             "h": 7,
-            "w": 12,
-            "x": 12,
-            "y": 2
+            "w": 8,
+            "x": 8,
+            "y": 1
           },
           "targets": [
             {
+              "refId": "A",
               "datasource": {
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "refId": "A",
-              "expr": "sum by (k8s_cluster_name) (rate(system_network_io_bytes_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
-              "legendFormat": "{{k8s_cluster_name}} Net B/s"
+              "expr": "sum by (k8s_cluster_name, direction) (rate(system_network_io_bytes_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
+              "legendFormat": "{{k8s_cluster_name}} {{direction}}",
+              "instant": false,
+              "format": "time_series"
             }
           ],
           "fieldConfig": {
@@ -330,21 +210,11 @@
                 "drawStyle": "line",
                 "lineInterpolation": "linear",
                 "lineWidth": 2,
-                "fillOpacity": 10,
+                "fillOpacity": 8,
                 "showPoints": "never",
-                "thresholdsStyle": {
-                  "mode": "off"
-                }
+                "spanNulls": false
               },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              }
+              "min": 0
             },
             "overrides": []
           },
@@ -354,235 +224,15 @@
               "placement": "bottom"
             },
             "tooltip": {
-              "mode": "multi"
+              "mode": "multi",
+              "sort": "desc"
             }
           }
         },
         {
-          "id": 203,
+          "id": 103,
+          "title": "Spoke Node Conditions",
           "type": "timeseries",
-          "title": "OTel Dropped & Refused",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "gridPos": {
-            "h": 7,
-            "w": 12,
-            "x": 0,
-            "y": 9
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "refId": "A",
-              "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total{k8s_cluster_name=~\"$cluster\"}[5m])) or vector(0)",
-              "legendFormat": "{{k8s_cluster_name}} failed spans"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "refId": "B",
-              "expr": "sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total{k8s_cluster_name=~\"$cluster\"}[5m])) or vector(0)",
-              "legendFormat": "{{k8s_cluster_name}} refused spans"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "ops",
-              "custom": {
-                "drawStyle": "line",
-                "lineInterpolation": "linear",
-                "lineWidth": 2,
-                "fillOpacity": 10,
-                "showPoints": "never",
-                "thresholdsStyle": {
-                  "mode": "off"
-                }
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi"
-            }
-          }
-        },
-        {
-          "id": 204,
-          "type": "timeseries",
-          "title": "JVM Heap Usage",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "gridPos": {
-            "h": 7,
-            "w": 12,
-            "x": 12,
-            "y": 9
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "refId": "A",
-              "expr": "sum by (service_name) (jvm_memory_used_bytes{jvm_memory_type=\"heap\",k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"})",
-              "legendFormat": "{{service_name}} used"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "refId": "B",
-              "expr": "sum by (service_name) (jvm_memory_limit_bytes{jvm_memory_type=\"heap\",k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"})",
-              "legendFormat": "{{service_name}} limit"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "bytes",
-              "custom": {
-                "drawStyle": "line",
-                "lineInterpolation": "linear",
-                "lineWidth": 2,
-                "fillOpacity": 10,
-                "showPoints": "never",
-                "thresholdsStyle": {
-                  "mode": "off"
-                }
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi"
-            }
-          }
-        },
-        {
-          "id": 205,
-          "type": "timeseries",
-          "title": "MySQL Ops & Locks",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "gridPos": {
-            "h": 7,
-            "w": 24,
-            "x": 0,
-            "y": 16
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "refId": "A",
-              "expr": "sum by (operation) (rate(mysql_operations_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
-              "legendFormat": "{{operation}}"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "refId": "B",
-              "expr": "sum(rate(mysql_locks_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
-              "legendFormat": "locks/s"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "ops",
-              "custom": {
-                "drawStyle": "line",
-                "lineInterpolation": "linear",
-                "lineWidth": 2,
-                "fillOpacity": 10,
-                "showPoints": "never",
-                "thresholdsStyle": {
-                  "mode": "off"
-                }
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi"
-            }
-          }
-        }
-      ]
-    },
-    {
-      "id": 250,
-      "type": "row",
-      "title": "Pod Health, Spoke OOM & Storage",
-      "collapsed": true,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 2
-      },
-      "panels": [
-        {
-          "id": 251,
-          "type": "timeseries",
-          "title": "Pod Restarts (Hub)",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -590,18 +240,42 @@
           "gridPos": {
             "h": 7,
             "w": 8,
-            "x": 0,
-            "y": 3
+            "x": 16,
+            "y": 1
           },
           "targets": [
             {
+              "refId": "A",
               "datasource": {
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "refId": "A",
-              "expr": "sum by (k8s_cluster_name, container) (increase(kube_pod_container_status_restarts_total{k8s_cluster_name=~\"$cluster\"}[15m]))",
-              "legendFormat": "{{k8s_cluster_name}}/{{container}}"
+              "expr": "sum by (k8s_cluster_name) (k8s_node_condition_ready{k8s_cluster_name=~\"$cluster\"})",
+              "legendFormat": "{{k8s_cluster_name}} ready",
+              "instant": false,
+              "format": "time_series"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (k8s_cluster_name) (k8s_node_condition_memory_pressure{k8s_cluster_name=~\"$cluster\"})",
+              "legendFormat": "{{k8s_cluster_name}} mem_pressure",
+              "instant": false,
+              "format": "time_series"
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (k8s_cluster_name) (k8s_node_condition_disk_pressure{k8s_cluster_name=~\"$cluster\"})",
+              "legendFormat": "{{k8s_cluster_name}} disk_pressure",
+              "instant": false,
+              "format": "time_series"
             }
           ],
           "fieldConfig": {
@@ -611,21 +285,11 @@
                 "drawStyle": "line",
                 "lineInterpolation": "linear",
                 "lineWidth": 2,
-                "fillOpacity": 10,
+                "fillOpacity": 8,
                 "showPoints": "never",
-                "thresholdsStyle": {
-                  "mode": "off"
-                }
+                "spanNulls": false
               },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              }
+              "min": 0
             },
             "overrides": []
           },
@@ -635,45 +299,146 @@
               "placement": "bottom"
             },
             "tooltip": {
-              "mode": "multi"
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 200,
+      "title": "Kubernetes Workload, JVM & MySQL",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "panels": [
+        {
+          "id": 201,
+          "title": "Pod Restarts (Hub KSM + Spoke k8s_cluster)",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 0,
+            "y": 9
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (k8s_cluster_name, container) (increase(kube_pod_container_status_restarts_total{k8s_cluster_name=~\"$cluster\"}[15m]))",
+              "legendFormat": "{{k8s_cluster_name}} hub {{container}}",
+              "instant": false,
+              "format": "time_series"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (k8s_cluster_name) (increase(k8s_container_restarts{k8s_cluster_name=~\"$cluster\"}[15m]))",
+              "legendFormat": "{{k8s_cluster_name}} spoke restarts",
+              "instant": false,
+              "format": "time_series"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never",
+                "spanNulls": false
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
             }
           }
         },
         {
-          "id": 252,
-          "type": "logs",
-          "title": "Spoke OOM Events (F1)",
+          "id": 202,
+          "title": "Spoke Pod Phases",
+          "type": "timeseries",
           "datasource": {
-            "type": "loki",
-            "uid": "loki"
+            "type": "prometheus",
+            "uid": "prometheus"
           },
           "gridPos": {
             "h": 7,
             "w": 8,
             "x": 8,
-            "y": 3
+            "y": 9
           },
           "targets": [
             {
-              "datasource": {
-                "type": "loki",
-                "uid": "loki"
-              },
               "refId": "A",
-              "expr": "{k8s_cluster_name=~\"$cluster\", service_name=\"otel-collector-spoke\"} | json | object_reason=~\"(?i)OOMKill(ing|ed)\"",
-              "queryType": "range"
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (k8s_cluster_name, k8s_pod_phase) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"})",
+              "legendFormat": "{{k8s_cluster_name}} phase",
+              "instant": false,
+              "format": "time_series"
             }
           ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never",
+                "spanNulls": false
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
           "options": {
-            "showTime": true,
-            "wrapLogMessage": true,
-            "enableLogDetails": true
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
           }
         },
         {
-          "id": 253,
+          "id": 203,
+          "title": "JVM Heap Usage vs Limit",
           "type": "timeseries",
-          "title": "Thanos Sidecar Upload Failures",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -682,17 +447,158 @@
             "h": 7,
             "w": 8,
             "x": 16,
-            "y": 3
+            "y": 9
           },
           "targets": [
             {
+              "refId": "A",
               "datasource": {
                 "type": "prometheus",
                 "uid": "prometheus"
               },
+              "expr": "sum by (k8s_cluster_name, service_name) (jvm_memory_used_bytes{jvm_memory_type=\"heap\",k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"})",
+              "legendFormat": "{{k8s_cluster_name}}/{{service_name}} used",
+              "instant": false,
+              "format": "time_series"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (k8s_cluster_name, service_name) (jvm_memory_limit_bytes{jvm_memory_type=\"heap\",k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"})",
+              "legendFormat": "{{k8s_cluster_name}}/{{service_name}} limit",
+              "instant": false,
+              "format": "time_series"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never",
+                "spanNulls": false
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 204,
+          "title": "JVM GC Duration & Threads",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 0,
+            "y": 16
+          },
+          "targets": [
+            {
               "refId": "A",
-              "expr": "sum by (k8s_cluster_name) (rate(thanos_shipper_upload_failures_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
-              "legendFormat": "{{k8s_cluster_name}} upload failures"
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (service_name) (rate(jvm_gc_duration_seconds_sum{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m]))",
+              "legendFormat": "{{service_name}} gc s/s",
+              "instant": false,
+              "format": "time_series"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (service_name) (jvm_thread_count{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"})",
+              "legendFormat": "{{service_name}} threads",
+              "instant": false,
+              "format": "time_series"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never",
+                "spanNulls": false
+              },
+              "min": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 205,
+          "title": "MySQL Ops & Waited Locks",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 12,
+            "y": 16
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (operation) (rate(mysql_operations_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
+              "legendFormat": "{{operation}}",
+              "instant": false,
+              "format": "time_series"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(mysql_locks_total{k8s_cluster_name=~\"$cluster\",kind=\"waited\"}[5m]))",
+              "legendFormat": "waited locks/s",
+              "instant": false,
+              "format": "time_series"
             }
           ],
           "fieldConfig": {
@@ -702,21 +608,11 @@
                 "drawStyle": "line",
                 "lineInterpolation": "linear",
                 "lineWidth": 2,
-                "fillOpacity": 10,
+                "fillOpacity": 8,
                 "showPoints": "never",
-                "thresholdsStyle": {
-                  "mode": "off"
-                }
+                "spanNulls": false
               },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  }
-                ]
-              }
+              "min": 0
             },
             "overrides": []
           },
@@ -726,8 +622,54 @@
               "placement": "bottom"
             },
             "tooltip": {
-              "mode": "multi"
+              "mode": "multi",
+              "sort": "desc"
             }
+          }
+        }
+      ]
+    },
+    {
+      "id": 250,
+      "title": "Spoke OOM Events (Logs)",
+      "type": "row",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 23
+      },
+      "panels": [
+        {
+          "id": 251,
+          "title": "Spoke OOM Events (F1)",
+          "type": "logs",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 24,
+            "x": 0,
+            "y": 24
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "{k8s_cluster_name=~\"$cluster\", service_name=\"otel-collector-spoke\"} | json | object_reason=~\"(?i)OOMKill(ing|ed)\"",
+              "queryType": "range"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "enableLogDetails": true
           }
         }
       ]

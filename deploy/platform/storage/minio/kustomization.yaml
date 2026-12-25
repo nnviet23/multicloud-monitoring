@@ -7,3 +7,4 @@ resources:
   - 05-service-api.yaml
   - 06-service-ui.yaml
   - 07-job-init-buckets.yaml
+  - servicemonitor.yaml
