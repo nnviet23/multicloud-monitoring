@@ -1,0 +1,66 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: disallow-latest-tag
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets"]
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["jobs", "cronjobs"]
+  matchConditions:
+    - name: target-namespaces
+      expression: "request.namespace in ['teastore', 'teastore-data', 'monitoring', 'storage']"
+  variables:
+    - name: podSpec
+      expression: "object.kind == 'Pod' ? object.spec : (object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.spec : object.spec.template.spec)"
+  validations:
+    - expression: >-
+        variables.podSpec.containers.all(c,
+          ((c.image.lastIndexOf(':') > c.image.lastIndexOf('/') && !c.image.endsWith(':latest')) || c.image.contains('@sha256:'))
+        ) &&
+        (!has(variables.podSpec.initContainers) || variables.podSpec.initContainers.all(c,
+          ((c.image.lastIndexOf(':') > c.image.lastIndexOf('/') && !c.image.endsWith(':latest')) || c.image.contains('@sha256:'))
+        ))
+      message: "Using tag 'latest' or omitting tag/digest is forbidden by ADR-0002. Pin an explicit version tag or @sha256 digest."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: disallow-latest-tag-enforce-binding
+spec:
+  policyName: disallow-latest-tag
+  validationActions:
+    - Deny
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: ["teastore", "teastore-data", "storage"]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: disallow-latest-tag-audit-binding
+spec:
+  policyName: disallow-latest-tag
+  validationActions:
+    - Audit
+    - Warn
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: ["monitoring"]

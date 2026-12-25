@@ -1,10 +1,66 @@
 {
   "skills": {
+    "audit-logging": {
+      "commit": "0365f57a079b1332f95cf26e31dd2d5332a8399f",
+      "computedHash": "96cdf6d85f2144a152466bf49105b5e9dedf23c89ddb2abac6c443c46445fa09",
+      "installMode": "copy",
+      "skillPath": "compliance/auditing/audit-logging/SKILL.md",
+      "source": "BagelHole/DevOps-Security-Agent-Skills",
+      "sourceType": "github"
+    },
+    "change-management": {
+      "commit": "0365f57a079b1332f95cf26e31dd2d5332a8399f",
+      "computedHash": "29961d5a4e90a8d848575bd1344909c50f9ffaf48abf2e0b9ff02173091f97b1",
+      "installMode": "copy",
+      "skillPath": "compliance/governance/change-management/SKILL.md",
+      "source": "BagelHole/DevOps-Security-Agent-Skills",
+      "sourceType": "github"
+    },
+    "cis-benchmarks": {
+      "commit": "0365f57a079b1332f95cf26e31dd2d5332a8399f",
+      "computedHash": "a53392a5d8e10dba21294710c2f622b375749a126bb17b118c52c888c06361b3",
+      "installMode": "copy",
+      "skillPath": "security/hardening/cis-benchmarks/SKILL.md",
+      "source": "BagelHole/DevOps-Security-Agent-Skills",
+      "sourceType": "github"
+    },
     "diagram-design": {
       "commit": "166fb0c20940ec986a757ddb8483988c90660fdc",
       "computedHash": "b7fe97d87d67fbdf268abc47d3fa46fdf9228c4df8a13f2346f0116e11426240",
       "skillPath": "skills/diagram-design/SKILL.md",
       "source": "cathrynlavery/diagram-design",
+      "sourceType": "github"
+    },
+    "helm-charts": {
+      "commit": "0365f57a079b1332f95cf26e31dd2d5332a8399f",
+      "computedHash": "46f5ffcce5e47e67e14a8dcf3bf2b6d82ba8a7381b1c2e33cf464ae72dd9ccbc",
+      "installMode": "copy",
+      "skillPath": "devops/orchestration/helm-charts/SKILL.md",
+      "source": "BagelHole/DevOps-Security-Agent-Skills",
+      "sourceType": "github"
+    },
+    "kubernetes-hardening": {
+      "commit": "0365f57a079b1332f95cf26e31dd2d5332a8399f",
+      "computedHash": "878357ad49834f4396bffd95c04464092b18cc65fa25c4f1128aeecb7fe453f6",
+      "installMode": "copy",
+      "skillPath": "security/hardening/kubernetes-hardening/SKILL.md",
+      "source": "BagelHole/DevOps-Security-Agent-Skills",
+      "sourceType": "github"
+    },
+    "kubernetes-ops": {
+      "commit": "0365f57a079b1332f95cf26e31dd2d5332a8399f",
+      "computedHash": "dfd151a295a285ce3f3470ea50bb6f5d17fb260b03b11358745eede48cd2c728",
+      "installMode": "copy",
+      "skillPath": "devops/orchestration/kubernetes-ops/SKILL.md",
+      "source": "BagelHole/DevOps-Security-Agent-Skills",
+      "sourceType": "github"
+    },
+    "kustomize": {
+      "commit": "0365f57a079b1332f95cf26e31dd2d5332a8399f",
+      "computedHash": "126b10cbd1a4a73eb07e711cc9e8aabd02731fa49d349839205fce5fd7b0b411",
+      "installMode": "copy",
+      "skillPath": "devops/orchestration/kustomize/SKILL.md",
+      "source": "BagelHole/DevOps-Security-Agent-Skills",
       "sourceType": "github"
     }
   },

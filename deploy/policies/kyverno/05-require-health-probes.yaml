@@ -22,7 +22,7 @@ spec:
         resources: ["deployments", "statefulsets", "daemonsets"]
   matchConditions:
     - name: "target-namespaces"
-      expression: "object.metadata.namespace == 'teastore'"
+      expression: "object.metadata.namespace in ['teastore', 'teastore-data']"
   variables:
     - name: podSpec
       expression: "object.kind == 'Pod' ? object.spec : object.spec.template.spec"
@@ -32,4 +32,4 @@ spec:
           has(c.readinessProbe) &&
           has(c.livenessProbe)
         )
-      message: "Mọi Pod trong namespace teastore bắt buộc phải có readinessProbe và livenessProbe."
+      message: "Mọi Pod trong namespace teastore, teastore-data bắt buộc phải có readinessProbe và livenessProbe."

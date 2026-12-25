@@ -59,8 +59,10 @@ spec:
           env:
             - name: SERVICE_PORT
               value: "8080"
+            - name: HOST_NAME
+              value: "teastore-registry.teastore.svc.cluster.local"
             - name: USE_POD_IP
-              value: "true"
+              value: "false"
             - name: JAVA_TOOL_OPTIONS
               value: "-javaagent:/otel-auto-instrumentation/javaagent.jar -Dkieker.monitoring.skipDefaultAOPConfiguration=true -XX:MaxRAMPercentage=65.0 -XX:+UseSerialGC"
             - name: OTEL_SEMCONV_STABILITY_OPT_IN

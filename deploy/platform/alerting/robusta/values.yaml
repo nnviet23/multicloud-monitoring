@@ -22,6 +22,7 @@ scaleAlertsProcessing: false
 globalConfig:
   prometheus_url: http://thanos-query.monitoring.svc.cluster.local:9090
   loki_url: http://loki.monitoring.svc.cluster.local:3100
+  # External user-facing URL (requires port-forward on local k3d; replace with HTTPS Ingress in cloud)
   grafana_url: http://localhost:3000
   check_prometheus_flags: false
   custom_severity_map:
@@ -62,7 +63,7 @@ customPlaybooks:
             *Loki Logs (50 lines, PII-redacted):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"} | line_format "{{.}}"` (`limit=50`)
             *[Approve Action — Human-in-the-Loop]:* Trigger `.github/workflows/remediate.yml` (`workflow_dispatch`, allowlisted Telegram User IDs `${TELEGRAM_ALLOWED_USER_IDS}`). *(Local k3d note: Telegram callback webhook requires public HTTPS; approve via GitHub Actions UI/CLI.)*
 
-  # Playbook 2: Core Paging Alerts (MySQLDown, OTelCollectorDown, HubGatewayDroppedSpansHigh, CertificateExpiringSoon, PodOOMKilled)
+  # Playbook 2: Core Paging Alerts (MySQLDown, OTelCollectorDown, HubGatewayDroppedSpansHigh, CertificateExpiringSoon)
   - name: "CorePagingAlertEnrichment"
     triggers:
       - on_prometheus_alert:
@@ -79,8 +80,6 @@ customPlaybooks:
           alert_name: CertificateExpiringSoon
       - on_prometheus_alert:
           alert_name: CrossClusterReachabilityDown
-      - on_prometheus_alert:
-          alert_name: PodOOMKilled
     actions:
       - graph_enricher:
           graph_duration_minutes: 30
@@ -91,6 +90,24 @@ customPlaybooks:
           template: |
             *Cluster:* `${k8s_cluster_name}` | *Service:* `${service_name}`
             *Loki Logs (50 lines, PII-redacted):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"}` (`limit=50`)
+            *[Approve Action]:* Dispatch `.github/workflows/remediate.yml` (`workflow_dispatch`) on Self-Hosted Runner (least-privilege `teastore` deployment patch RBAC; allowlisted Telegram User IDs only).
+
+  # Playbook 2b: Spoke PodOOMKilled Enrichment (F1 k8sobjects event stream + workload pre-kill logs)
+  - name: "OomEventAlertEnrichment"
+    triggers:
+      - on_prometheus_alert:
+          alert_name: PodOOMKilled
+    actions:
+      - graph_enricher:
+          graph_duration_minutes: 30
+      - button_enricher:
+          button_text: "Open 01 - Multi-Cloud Command Center"
+          button_url: "http://localhost:3000/d/multicloud-command-center/01-multi-cloud-command-center?var-cluster=${k8s_cluster_name}&var-service=${service_name}"
+      - template_enricher:
+          template: |
+            *Cluster:* `${k8s_cluster_name}` | *Namespace:* `${k8s_namespace_name}`
+            *K8s OOM Events (Spoke F1):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="otel-collector-spoke"} | json | object_reason=~"(?i)OOMKill(ing|ed)"` (`limit=50`)
+            *Workload Pre-Kill Logs:* `{k8s_cluster_name="${k8s_cluster_name}", k8s_namespace_name="${k8s_namespace_name}"}` (`limit=50`)
             *[Approve Action]:* Dispatch `.github/workflows/remediate.yml` (`workflow_dispatch`) on Self-Hosted Runner (least-privilege `teastore` deployment patch RBAC; allowlisted Telegram User IDs only).
 
   # SOAR Playbook 1 Enrichment (Hub-only: Loki + Thanos/Prometheus; ZERO Spoke K8s API calls)
@@ -118,6 +135,8 @@ customPlaybooks:
     triggers:
       - on_prometheus_alert:
           alert_name: TeaStoreSuspiciousClientIPBurst
+      - on_prometheus_alert:
+          alert_name: TeaStoreDistributedAuthBurst
     actions:
       - graph_enricher:
           graph_duration_minutes: 15
@@ -128,6 +147,7 @@ customPlaybooks:
           template: |
             *Cluster:* `${k8s_cluster_name}` | *Service:* `${service_name}` | *Suspicious IP:* `${client_ip}`
             *Loki Evidence (200 lines):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="teastore-webui"} | json | client_ip="${client_ip}"` (`limit=200`)
+            *Note (distributed burst):* For `TeaStoreDistributedAuthBurst`, `${client_ip}` may be empty; inspect top `client_ip` values in Loki before running Playbook 2.
             *[Approve Block IP]:* Dispatch `.github/workflows/remediate-block-ip.yml` (`workflow_dispatch`, Anti-Lockout enforced, allowlisted Telegram User IDs only).
 
 # 4. Robusta Runner (Alertmanager Webhook Receiver + Strictly Read-Only RBAC)

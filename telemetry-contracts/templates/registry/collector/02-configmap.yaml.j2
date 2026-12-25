@@ -28,6 +28,7 @@ data:
       filelog:
         include:
           - /var/log/pods/teastore_*/*/*.log
+          - /var/log/pods/teastore-data_*/*/*.log
         start_at: beginning
         include_file_path: true
         operators:
@@ -70,6 +71,14 @@ data:
           - Ready
           - MemoryPressure
           - DiskPressure
+
+      k8sobjects:
+        auth_type: serviceAccount
+        objects:
+          - name: events
+            mode: watch
+            group: ""
+            field_selector: "involvedObject.kind=Pod"
 
     connectors:
       spanmetrics:
@@ -156,6 +165,12 @@ data:
           log_record:
             - 'severity_number > 0 and severity_number < SEVERITY_NUMBER_INFO'
 
+      filter/k8s_oom_events:
+        error_mode: ignore
+        logs:
+          log_record:
+            - 'not IsMatch(body["object"]["reason"], "(?i)^OOMKill(ing|ed)$")'
+
 
       groupbyattrs:
         keys:
@@ -204,8 +219,8 @@ data:
               - set(attributes["cloud.region"], "${env:CLOUD_REGION}") where attributes["cloud.region"] == nil and "${env:CLOUD_REGION}" != ""
               - set(attributes["deployment.environment.name"], "production") where attributes["deployment.environment.name"] == nil
               - set(attributes["service.name"], "teastore-db") where attributes["service.name"] == nil and attributes["mysql.instance.endpoint"] != nil
-              - set(attributes["service.namespace"], "teastore") where attributes["service.namespace"] == nil and attributes["mysql.instance.endpoint"] != nil
-              - set(attributes["k8s.namespace.name"], "teastore") where attributes["k8s.namespace.name"] == nil and attributes["mysql.instance.endpoint"] != nil
+              - set(attributes["service.namespace"], "teastore-data") where attributes["service.namespace"] == nil and attributes["mysql.instance.endpoint"] != nil
+              - set(attributes["k8s.namespace.name"], "teastore-data") where attributes["k8s.namespace.name"] == nil and attributes["mysql.instance.endpoint"] != nil
               - set(attributes["k8s.pod.name"], "teastore-db-0") where attributes["k8s.pod.name"] == nil and attributes["mysql.instance.endpoint"] != nil
               - set(attributes["service.namespace"], attributes["k8s.namespace.name"]) where attributes["service.namespace"] == nil and attributes["k8s.namespace.name"] != nil
               - set(attributes["service.namespace"], "monitoring") where attributes["service.namespace"] == nil
@@ -251,6 +266,10 @@ data:
         logs:
           receivers: [otlp, filelog]
           processors: [memory_limiter, resourcedetection, filter/logs, filter/drop_noise, groupbyattrs, transform/logs, k8sattributes, transform/cluster_id, redaction, batch]
+          exporters: [otlp/hub]
+        logs/k8s_events:
+          receivers: [k8sobjects]
+          processors: [memory_limiter, resourcedetection, filter/k8s_oom_events, transform/cluster_id, redaction, batch]
           exporters: [otlp/hub]
         metrics:
           receivers: [otlp, spanmetrics, hostmetrics, kubeletstats, k8s_cluster, prometheus/internal]

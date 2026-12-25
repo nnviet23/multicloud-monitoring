@@ -27,7 +27,7 @@ spec:
         resources: ["jobs", "cronjobs"]
   matchConditions:
     - name: "target-namespaces"
-      expression: "!has(object.metadata.namespace) || object.metadata.namespace in ['teastore', 'monitoring', 'storage']"
+      expression: "!has(object.metadata.namespace) || object.metadata.namespace in ['teastore', 'teastore-data', 'monitoring', 'storage']"
   variables:
     - name: podSpec
       expression: "object.kind == 'Pod' ? object.spec : (object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.spec : object.spec.template.spec)"
@@ -78,4 +78,4 @@ spec:
             ))
           )
         )
-      message: "Container và initContainer trong namespace teastore, monitoring, storage không được chạy dưới quyền root (runAsNonRoot phải là true hoặc runAsUser > 0)."
+      message: "Container và initContainer trong namespace teastore, teastore-data, monitoring, storage không được chạy dưới quyền root (runAsNonRoot phải là true hoặc runAsUser > 0)."

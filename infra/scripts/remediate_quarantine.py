@@ -61,20 +61,31 @@ def redact_pod_manifest(pod_doc: dict[str, Any]) -> dict[str, Any]:
     return doc
 
 
+def _utc_now_iso() -> str:
+    """Return current UTC timestamp in ISO-8601 format with Z suffix."""
+    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
+
+
 def build_forensics_bundle(
     *,
     describe_text: str,
     events_text: str,
     logs_text: str,
     pod_manifest: dict[str, Any],
+    incident_id: str = "",
 ) -> tuple[bytes, str]:
     """Build in-memory .tar.gz forensics archive and its SHA-256 hex digest."""
     redacted = redact_pod_manifest(pod_manifest)
+    metadata = {
+        "incident_id": incident_id,
+        "captured_at": _utc_now_iso(),
+    }
     files = {
         "describe.txt": describe_text.encode("utf-8"),
         "events.txt": events_text.encode("utf-8"),
         "logs-200.txt": logs_text.encode("utf-8"),
         "pod-manifest-redacted.json": json.dumps(redacted, indent=2).encode("utf-8"),
+        "metadata.json": json.dumps(metadata, indent=2).encode("utf-8"),
     }
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tf:
@@ -227,7 +238,14 @@ def execute_quarantine(
         del_res = run_cmd(["kubectl", "--context", ctx, "-n", TARGET_NAMESPACE, "delete", "pod", pod_name])
         if del_res.returncode != 0:
             raise RuntimeError(f"Failed to delete quarantined pod {pod_name}: {del_res.stderr.strip()}")
-        record = {"action": "cleanup", "cluster": cluster, "pod_name": pod_name, "incident_id": incident_id, "approver": approver_id}
+        record = {
+            "action": "cleanup",
+            "cluster": cluster,
+            "pod_name": pod_name,
+            "incident_id": incident_id,
+            "approver": approver_id,
+            "timestamp": _utc_now_iso(),
+        }
         _push_loki_audit(loki_url, record)
         return record
 
@@ -259,6 +277,7 @@ def execute_quarantine(
         events_text=ev_res.stdout,
         logs_text=logs_res.stdout,
         pod_manifest=pod_doc,
+        incident_id=incident_id,
     )
     artifact_ref = _upload_forensics_minio(minio_endpoint, incident_id, archive_bytes, sha256_hex)
 
@@ -279,6 +298,7 @@ def execute_quarantine(
         "orig_app": orig_app,
         "forensics_uri": artifact_ref,
         "sha256": sha256_hex,
+        "timestamp": _utc_now_iso(),
     }
     _push_loki_audit(loki_url, record)
     return record

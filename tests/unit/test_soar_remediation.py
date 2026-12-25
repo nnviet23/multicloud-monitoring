@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import io
 import json
 import subprocess
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -61,9 +63,17 @@ def test_quarantine_input_validation_redaction_and_cap() -> None:
     assert env_map["SERVICE_PORT"] == "8080"
 
     bundle, sha = remediate_quarantine.build_forensics_bundle(
-        describe_text="desc", events_text="ev", logs_text="log", pod_manifest=redacted
+        describe_text="desc",
+        events_text="ev",
+        logs_text="log",
+        pod_manifest=redacted,
+        incident_id="inc-001",
     )
     assert len(bundle) > 0 and len(sha) == 64
+    with tarfile.open(fileobj=io.BytesIO(bundle), mode="r:gz") as tf:
+        meta = json.loads(tf.extractfile("metadata.json").read().decode("utf-8"))
+        assert meta["incident_id"] == "inc-001"
+        assert meta["captured_at"].endswith("Z")
 
     # Cap at 1 quarantined Pod
     with pytest.raises(RuntimeError, match="Quarantine cap reached"):
@@ -108,6 +118,7 @@ def test_quarantine_patches_labels_and_respawns() -> None:
     )
     assert res["action"] == "quarantine"
     assert res["orig_app"] == "teastore-webui"
+    assert res["timestamp"].endswith("Z")
     patch_cmd = next(c for c in calls if "patch" in c)
     patch_json = json.loads(patch_cmd[patch_cmd.index("-p") + 1])
     assert patch_json["metadata"]["labels"]["app"] is None
@@ -201,6 +212,69 @@ def test_block_ip_anti_lockout_and_idempotent_patch() -> None:
         cluster="aws-k3d", source_ip="203.0.113.10/32", action="unblock", approver_id="222", run_cmd=fake_run
     )
     assert res2["except_count"] == 0
+    assert res2["provider"] == "k8s-netpol"
+    assert res2["timestamp"].endswith("Z")
+
+
+def test_block_ip_l7_providers_and_shared_anti_lockout() -> None:
+    def fail_if_called(_cmd: list[str]) -> subprocess.CompletedProcess[str]:
+        raise AssertionError("kubectl must not be called for dry-run L7 providers")
+
+    res_aws_waf = remediate_block_ip.execute_block_ip(
+        cluster="aws-k3d",
+        source_ip="203.0.113.55/32",
+        action="block",
+        approver_id="222",
+        provider="cloud-waf",
+        run_cmd=fail_if_called,
+    )
+    assert res_aws_waf["provider"] == "cloud-waf"
+    assert res_aws_waf["mode"] == "dry-run-plan"
+    assert res_aws_waf["plan"]["target"] == "aws-wafv2-ipset"
+    assert res_aws_waf["timestamp"].endswith("Z")
+
+    res_az_waf = remediate_block_ip.execute_block_ip(
+        cluster="azure-k3d",
+        source_ip="198.51.100.7/32",
+        action="block",
+        approver_id="222",
+        provider="cloud-waf",
+        run_cmd=fail_if_called,
+    )
+    assert res_az_waf["plan"]["target"] == "azure-appgw-waf-policy"
+
+    res_ing = remediate_block_ip.execute_block_ip(
+        cluster="aws-k3d",
+        source_ip="198.51.100.8/32",
+        action="unblock",
+        approver_id="222",
+        provider="ingress-denylist",
+        run_cmd=fail_if_called,
+    )
+    assert res_ing["provider"] == "ingress-denylist"
+    assert res_ing["plan"]["target"] == "nginx.ingress.kubernetes.io/denylist-source-range"
+    assert res_ing["timestamp"].endswith("Z")
+
+    for prov in remediate_block_ip.SUPPORTED_PROVIDERS:
+        with pytest.raises(ValueError, match="Anti-Lockout"):
+            remediate_block_ip.execute_block_ip(
+                cluster="aws-k3d",
+                source_ip="10.42.0.5/32",
+                action="block",
+                approver_id="222",
+                provider=prov,
+                run_cmd=fail_if_called,
+            )
+
+    with pytest.raises(ValueError, match="Unsupported provider"):
+        remediate_block_ip.execute_block_ip(
+            cluster="aws-k3d",
+            source_ip="203.0.113.1/32",
+            action="block",
+            approver_id="222",
+            provider="unknown-provider",
+            run_cmd=fail_if_called,
+        )
 
 
 def test_pr3_manifests_accesslog_nodeport_loki_and_robusta() -> None:
@@ -221,13 +295,24 @@ def test_pr3_manifests_accesslog_nodeport_loki_and_robusta() -> None:
     assert "TeaStoreOffHoursSensitiveAccess" in rules_raw
     assert "TeaStoreAuthErrorSpike" in rules_raw
     assert "TeaStoreSuspiciousClientIPBurst" in rules_raw
+    assert "TeaStoreDistributedAuthBurst" in rules_raw
+    rules_doc = yaml.safe_load(rules_raw)
+    all_rules = {r["alert"]: r for g in rules_doc["groups"] for r in g["rules"]}
+    assert all_rules["TeaStoreOffHoursSensitiveAccess"]["labels"]["timezone"] == "UTC"
+    assert all_rules["TeaStoreOffHoursSensitiveAccess"]["annotations"]["window_utc"] == "00:00-05:00"
+    dist_rule = all_rules["TeaStoreDistributedAuthBurst"]
+    assert "client_ip" not in dist_rule["expr"]
+    assert dist_rule["labels"]["detection_mode"] == "distributed"
 
     robusta = yaml.safe_load((REPO_ROOT / "deploy/platform/alerting/robusta/values.yaml").read_text(encoding="utf-8"))
     assert robusta["kubewatch"]["enabled"] is False
     assert robusta["clusterName"] == "hub-k3d"
-    pb_names = [p["name"] for p in robusta["customPlaybooks"]]
-    assert "SoarQuarantineEnrichment" in pb_names
-    assert "SoarBlockIpEnrichment" in pb_names
+    pb_map = {p["name"]: p for p in robusta["customPlaybooks"]}
+    assert "SoarQuarantineEnrichment" in pb_map
+    assert "SoarBlockIpEnrichment" in pb_map
+    block_triggers = [t["on_prometheus_alert"]["alert_name"] for t in pb_map["SoarBlockIpEnrichment"]["triggers"]]
+    assert "TeaStoreSuspiciousClientIPBurst" in block_triggers
+    assert "TeaStoreDistributedAuthBurst" in block_triggers
 
 
 def test_minio_upload_uses_aws_sigv4_not_basic_auth() -> None:

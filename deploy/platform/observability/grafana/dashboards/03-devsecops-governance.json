@@ -200,6 +200,91 @@
         "wrapLogMessage": true,
         "enableLogDetails": true
       }
+    },
+    {
+      "id": 350,
+      "type": "row",
+      "title": "SOAR Operations & Client IP Visibility",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
+      "panels": [
+        {
+          "id": 351,
+          "type": "logs",
+          "title": "Suspicious & Recent Client IPs (teastore-webui)",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 16
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "refId": "A",
+              "expr": "{k8s_namespace_name=\"teastore\", service_name=\"teastore-webui\"} | json | client_ip != \"\" | status=~\"401|403\"",
+              "queryType": "range"
+            },
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "refId": "B",
+              "expr": "{k8s_namespace_name=\"teastore\", service_name=\"teastore-webui\"} | json | client_ip != \"\"",
+              "queryType": "range"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "enableLogDetails": true
+          }
+        },
+        {
+          "id": 352,
+          "type": "logs",
+          "title": "SOAR Remediation & Blocked IP Audit",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 16
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "refId": "A",
+              "expr": "{job=\"soar-audit\"} | json",
+              "queryType": "range"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "enableLogDetails": true
+          }
+        }
+      ]
     }
   ]
 }

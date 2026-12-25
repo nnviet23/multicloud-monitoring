@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: teastore-db
-  namespace: teastore
+  namespace: teastore-data
   labels:
     app: teastore-db
     tier: data

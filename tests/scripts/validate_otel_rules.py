@@ -164,10 +164,9 @@ def validate_hub_architecture(cfg: dict) -> list[str]:
     if "tail_sampling" not in storage_pipe.get("processors", []):
         violations.append("[Hub Violation] 'traces/storage' pipeline must apply 'tail_sampling'.")
 
-    # S3 raw & normalized must enable gzip compression
-    for exp_name in ("awss3/raw", "awss3/normalized"):
-        if exporters.get(exp_name, {}).get("s3uploader", {}).get("compression") != "gzip":
-            violations.append(f"[Hub Violation] Exporter '{exp_name}' must enable s3uploader.compression=gzip.")
+    # S3 normalized archive must enable gzip compression (awss3/raw removed to avoid dual-write)
+    if exporters.get("awss3/normalized", {}).get("s3uploader", {}).get("compression") != "gzip":
+        violations.append("[Hub Violation] Exporter 'awss3/normalized' must enable s3uploader.compression=gzip.")
 
     # Metrics pushed to Prometheus OTLP endpoint (/api/v1/otlp)
     prom_otlp = exporters.get("otlphttp/prometheus", {})

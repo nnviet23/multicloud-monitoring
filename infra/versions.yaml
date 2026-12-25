@@ -90,7 +90,7 @@ helm_charts:
     namespace: "monitoring"
     values: "deploy/platform/alerting/robusta/values.yaml"
 
-# 19 Kustomize targets validated offline by Makefile & CI
+# 23 Kustomize targets validated offline by Makefile & CI
 kustomize_targets:
   cluster-aws: "deploy/clusters/aws"
   cluster-azure: "deploy/clusters/azure"
@@ -108,9 +108,13 @@ kustomize_targets:
   pyrra-slos: "deploy/platform/slo/pyrra/slos"
   policies-hub: "deploy/policies/hub"
   policies-spokes: "deploy/policies/spokes"
+  policies-admission-cel: "deploy/policies/admission-cel"
+  policies-network-azure-data: "deploy/policies/network/azure-data"
   teastore-namespace: "deploy/workloads/teastore/namespace"
+  teastore-data-namespace: "deploy/workloads/teastore/data-namespace"
   teastore-aws: "deploy/workloads/teastore/aws-spoke"
   teastore-azure: "deploy/workloads/teastore/azure-spoke"
+  teastore-azure-data: "deploy/workloads/teastore/azure-spoke-data"
 
 # Pinned images with verified upstream SHA-256 digests where required by PolicyException / supply-chain rules
 images:

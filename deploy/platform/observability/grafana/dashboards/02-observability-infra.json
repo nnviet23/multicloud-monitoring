@@ -379,7 +379,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total[5m]))",
+              "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
               "legendFormat": "{{k8s_cluster_name}} failed spans"
             },
             {
@@ -388,7 +388,7 @@
                 "uid": "prometheus"
               },
               "refId": "B",
-              "expr": "sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total[5m]))",
+              "expr": "sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
               "legendFormat": "{{k8s_cluster_name}} refused spans"
             }
           ],
@@ -449,7 +449,16 @@
               },
               "refId": "A",
               "expr": "sum by (service_name) (jvm_memory_used_bytes{jvm_memory_type=\"heap\",k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"})",
-              "legendFormat": "{{service_name}} heap"
+              "legendFormat": "{{service_name}} used"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "B",
+              "expr": "sum by (service_name) (jvm_memory_limit_bytes{jvm_memory_type=\"heap\",k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"})",
+              "legendFormat": "{{service_name}} limit"
             }
           ],
           "fieldConfig": {
@@ -508,7 +517,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "sum by (command) (rate(mysql_commands_total[5m]))",
+              "expr": "sum by (command) (rate(mysql_commands_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
               "legendFormat": "{{command}}"
             },
             {
@@ -517,8 +526,173 @@
                 "uid": "prometheus"
               },
               "refId": "B",
-              "expr": "sum(rate(mysql_locks_total[5m]))",
+              "expr": "sum(rate(mysql_locks_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
               "legendFormat": "locks/s"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ops",
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 10,
+                "showPoints": "never",
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 250,
+      "type": "row",
+      "title": "Pod Health, Spoke OOM & Storage",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 2
+      },
+      "panels": [
+        {
+          "id": 251,
+          "type": "timeseries",
+          "title": "Pod Restarts (Hub)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 0,
+            "y": 3
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "A",
+              "expr": "sum by (k8s_cluster_name, container) (increase(kube_pod_container_status_restarts_total{k8s_cluster_name=~\"$cluster\"}[15m]))",
+              "legendFormat": "{{k8s_cluster_name}}/{{container}}"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 2,
+                "fillOpacity": 10,
+                "showPoints": "never",
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 252,
+          "type": "logs",
+          "title": "Spoke OOM Events (F1)",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 8,
+            "y": 3
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "refId": "A",
+              "expr": "{k8s_cluster_name=~\"$cluster\", service_name=\"otel-collector-spoke\"} | json | object_reason=~\"(?i)OOMKill(ing|ed)\"",
+              "queryType": "range"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "enableLogDetails": true
+          }
+        },
+        {
+          "id": 253,
+          "type": "timeseries",
+          "title": "Thanos Sidecar Upload Failures",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 16,
+            "y": 3
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "refId": "A",
+              "expr": "sum by (k8s_cluster_name) (rate(thanos_shipper_upload_failures_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
+              "legendFormat": "{{k8s_cluster_name}} upload failures"
             }
           ],
           "fieldConfig": {

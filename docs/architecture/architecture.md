@@ -1,77 +1,76 @@
-# Multi-Cloud Observability & DevSecOps Platform Architecture
+# Multi-Cloud Observability & DevSecOps Platform Architecture (`v4.0`)
 
-> **Status:** Canonical Architecture & Observability Contract (Single Source of Truth)
+> **Status:** Canonical Architecture Index & Observability Metric Contract (Single Source of Truth)
+> **Branch:** `refactor/platform-core-k3d`
 > **Hardware Ceiling:** WSL2 **4 vCPU / 20 GB RAM** (`hub-k3d`, `aws-k3d`, `azure-k3d`)
-> **Versions SSoT:** [`infra/versions.yaml`](../../infra/versions.yaml) (9 runtime Helm charts, 17 Kustomize targets)
-> **ADR Review Ledger:** `superpowers/audit/adr_review.md` | **Decision Records:** [`docs/architecture/decisions/`](decisions/README.md)
+> **Versions SSoT:** [`infra/versions.yaml`](../../infra/versions.yaml) (9 runtime Helm charts, 23 Kustomize targets)
+> **Audit Ledger:** `superpowers/audit/01..13-*.md` | **Decision Records:** [`docs/architecture/decisions/`](decisions/README.md)
 
 ---
 
-## 1. System Topology & Local Registry Mirrors
+## Navigation Index (Domain Deep-Dives)
+
+Tài liệu kiến trúc được tổ chức theo mô hình **Index + 6 Domain Deep-Dives + 1 Appendix**. Mỗi tệp miền tuân thủ mẫu 5 phần cố định (`Problem Statement & Design Invariants`, `Architecture & Data/Control Flow`, `Implementation & Configuration Evidence`, `Design Trade-offs & Alternatives`, `Verification & CI Guardrails`).
+
+| Domain | Document | Scope & Synced Audits |
+| :--- | :--- | :--- |
+| **01 — Delivery, CI/CD & Governance** | [`01-delivery-cicd-governance.md`](01-delivery-cicd-governance.md) | Local Delivery Control Plane, Pull-Through Mirrors, CI/CD 7+3, Supply Chain Security, 3-tier secrets governance & `test_env_contract.py` (`audit/13`) |
+| **02 — Security & Trust Boundaries** | [`02-security-trust-boundaries.md`](02-security-trust-boundaries.md) | PKI & mTLS 1.3, 2-layer Admission Defense (Kyverno CLI + native CEL `ValidatingAdmissionPolicy`), hard RBAC isolation of `teastore-db` in `teastore-data` + NetworkPolicy (`audit/02`, `audit/04`) |
+| **03 — Telemetry Pipeline & DNS** | [`03-telemetry-pipeline-dns.md`](03-telemetry-pipeline-dns.md) | OTel Split-Pipeline, Spoke OOM via `k8sobjects` (`0 MiB` RAM), S3 single-write (`awss3/normalized`), Weaver v2, TeaStore Service DNS `USE_POD_IP: "false"` & `sync-hosts` (`audit/01`, `audit/03`, `audit/11`) |
+| **04 — Observability, Storage & Dashboards** | [`04-observability-storage-dashboards.md`](04-observability-storage-dashboards.md) | MinIO `10Gi` PVC + `raw` Versioning + 7d ILM `otlp-normalized/`, Prometheus/Thanos, Loki, Tempo, 3 Grafana Dashboards (`avg` CPU%, JVM limit, Row 250 & Row 350) (`audit/10`, `audit/12`) |
+| **05 — SLO, Alerting & SOAR-Lite** | [`05-slo-alerting-soar.md`](05-slo-alerting-soar.md) | Pyrra SLOs, Alertmanager + Loki Bridge `90d`, Read-Only Robusta (`OomEventAlertEnrichment`), hardened LogQL (`TeaStoreDistributedAuthBurst`, `timezone: UTC`), L4/L7 Playbook 2 providers & UTC ISO-8601 (`audit/06`, `audit/08`, `audit/09`) |
+| **06 — Evaluation & Benchmarks** | [`06-evaluation-benchmarks.md`](06-evaluation-benchmarks.md) | WAN latency emulation (`wan_netem.py`, `tc netem` 50–150ms RTT), 300–500 users / 5–15m benchmark (`run_ablation_benchmark.py`), Ablation study design (`audit/05`, `audit/07`) |
+| **Appendix B & C — Traceability & Glossary** | [`appendix-glossary.md`](appendix-glossary.md) | Source code traceability across Waves 1–6 and technical glossary / acronyms |
+
+---
+
+## 1. System Topology, Resource Ceiling & Scope
 
 Three isolated `k3d` clusters run on the Docker bridge network `mc-monitoring-net` (`172.28.0.0/16`):
 
 | Cluster | Role | Simulated Region | Workloads |
 | :--- | :--- | :--- | :--- |
-| `hub-k3d` | Central Control Plane | `hub` | OTel Hub Gateway (1 replica), Prometheus + Thanos (`Sidecar`, `Query`, `Store Gateway`, `Compactor`), Loki (`TSDB v13`), Tempo (`2.9.0`), MinIO S3 (4 buckets), Grafana, Pyrra, Alertmanager, `alertmanager-loki-bridge`, Robusta `0.53.0` (Read-Only), `cert-manager` |
-| `aws-k3d` | Spoke 1 (App Tier) | `us-east-1` | TeaStore Frontend/App (`webui`, `auth`, `image`, `recommender`, `registry`) + OTel Edge Collector |
-| `azure-k3d` | Spoke 2 (Data Tier) | `southeastasia` | TeaStore Persistence + MySQL (`--innodb-buffer-pool-size=256M`) + OTel Edge Collector (`mysql` receiver) |
+| `hub-k3d` | Central Control Plane | `hub` | OTel Hub Gateway (1 replica), Prometheus + Thanos (`Sidecar`, `Query`, `Store Gateway`, `Compactor`), Loki (`TSDB v13` + Local Ruler), Tempo (`2.9.0`), MinIO S3 (4 buckets, `10Gi` PVC), Grafana (3 dashboards), Pyrra, Alertmanager, `alertmanager-loki-bridge`, Robusta `0.53.0` (Read-Only), `cert-manager`, native CEL `ValidatingAdmissionPolicy` |
+| `aws-k3d` | Spoke 1 (App Tier) | `us-east-1` | TeaStore Frontend/App (`webui`, `auth`, `image`, `recommender`, `registry`, `USE_POD_IP: "false"`) + OTel Edge Collector (`k8sobjects` OOM watch) + native CEL `ValidatingAdmissionPolicy` |
+| `azure-k3d` | Spoke 2 (Data Tier) | `southeastasia` | TeaStore Persistence (`teastore`) + MySQL (`teastore-data`, `--innodb-buffer-pool-size=256M`) + OTel Edge Collector (`mysql` receiver, `k8sobjects` OOM watch) + native CEL `ValidatingAdmissionPolicy` |
 
 **Local Pull-Through Registry Mirrors:** `infra/k3d/registries.yaml` routes `docker.io`, `quay.io`, and `ghcr.io` through local proxy containers (`mc-registry-{dockerhub,quay,ghcr}` on `mc-monitoring-net`). `make down` preserves proxy cache volumes to speed up subsequent `make up` runs.
 
----
+![D1 Master End-to-End Multi-Cluster Hub-Spoke Architecture](../diagrams/editorial/D1_Hub_Spoke_Topology.png)
+*Hình 1: Kiến trúc tổng thể Hub-Spoke End-to-End (`D1_Hub_Spoke_Topology.png`).*
 
-## 2. Control Plane & Delivery
+Luồng đọc tổng thể trên Hình 1:
+- **Load & Spoke App Tier:** `Locust` gửi lưu lượng `HTTP :30088` vào `WebUI` trên `aws-k3d`; cả 4 service (`WebUI`, `Auth`, `Image`, `Recommender`) và `Persistence` (xuyên cụm từ `azure-k3d`) đều đăng ký qua `Registry` bằng Service FQDN (`USE_POD_IP: "false"`).
+- **Instrumentation & Edge Collector:** Các service TeaStore gắn `OTel Java Agent` và `MySQL` (tách riêng trong `teastore-data`) qua `MySQL Receiver`; dữ liệu đi qua 3 khối `Receiver (OTLP | filelog/MySQL | k8sobjects)` -> `Processor (resourcedetection | redaction | spanmetrics)` -> `Exporter (OTLP mTLS)` trên cả hai Spoke.
+- **Inter-Cluster Transport & Hub Gateway:** Hai Spoke đẩy `OTLP:4317 mTLS 1.3` (chứng chỉ cấp từ `cert-manager PKI`) về `OTel Hub Gateway` để chuẩn hóa, dựng `servicegraph` và `tail_sampling` trước khi xuất sang `Prometheus + Thanos`, `Loki + Local Ruler`, `Tempo`, và lưu trữ `MinIO (4 buckets)` ở cột phải.
+- **Visualization, Alerting & SOAR-Lite:** `Grafana (3 Dashboards)` truy vấn 3 backend; `Pyrra + Static Rules` nạp vào `Prometheus + Thanos` (`PromQL eval`), sau đó cả `Prometheus` lẫn `Loki + Local Ruler` bắn `FIRE ALERT` tới `Alertmanager (:9093)` -> `Robusta (Read-Only)` -> `Telegram` -> `GHA SOAR (HITL)`.
 
-- **`Makefile` (4 public lifecycle commands):** `make up`, `make validate`, `make status`, `make down`.
-- **Python Platform CLI (`infra/cli.py` + `infra/deploy.py`):**
-  - Creates the 3 `k3d` clusters with `--secrets-encryption@server:*` and `--kubeconfig-update-default=false` using bounded parallelism (`ThreadPoolExecutor(max_workers=2)`), then merges kubeconfig sequentially.
-  - Supports incremental updates via `python -m infra.cli deploy --delta` without rebuilding clusters or restarting unchanged workloads.
-  - Checks live Spoke x509 certificate expiry inside `make status`.
-- **Secrets Management (SOPS + `age`):** Encrypted `.env.enc` is decrypted in **RAM** and piped via `stdin` to `kubectl apply --server-side -f -` (no plaintext on disk, no client-side `last-applied-configuration` leakage).
+### Implementation Scope Status (Post Waves 1–6)
 
----
+- **Resolved in Waves 1–6 (`0 MiB` extra resident RAM):**
+  - Spoke `PodOOMKilled` blindspot (`k8sobjects` + `logs/k8s_events` + Loki Local Ruler `k8s-oom-rules.yaml`).
+  - Hub S3 dual-write (`awss3/raw` removed; single-write to `awss3/normalized` preserved with `raw/forensics/`).
+  - Runtime Admission Control (native CEL `ValidatingAdmissionPolicy` + split `Deny` / `Audit, Warn` bindings).
+  - Hard RBAC isolation of `teastore-db` in dedicated namespace `teastore-data`.
+  - Playbook 2 L4/L7 provider abstraction (`k8s-netpol`, `cloud-waf`, `ingress-denylist`), shared Anti-Lockout, UTC ISO-8601 audit timestamps & `metadata.json`.
+  - Distributed brute-force LogQL (`TeaStoreDistributedAuthBurst`), explicit `timezone: UTC`, Robusta `OomEventAlertEnrichment`.
+  - MinIO `raw-otlp-ilm` (7-day prefix `otlp-normalized/`, preserving `raw/forensics/`).
+  - TeaStore intra-cluster Service DNS (`USE_POD_IP: "false"` + FQDN).
+  - Grafana Dashboards standardized (3 dashboards, `avg` CPU%, `$cluster` filters, JVM limit, Row 250 & Row 350 `collapsed: true`).
+  - `.env.example` 3-tier governance & `tests/unit/test_env_contract.py`.
+  - Offline-validated harnesses: `infra/scripts/wan_netem.py` & `infra/scripts/run_ablation_benchmark.py`.
 
-## 3. OTel Split-Pipeline & Storage
+### Known Limitations & Roadmap
 
-### 3.1 Metrics-before-Sampling Split-Pipeline
-
-- **Spoke Edge (`aws-k3d`, `azure-k3d`):** `memory_limiter` → `filter/drop_noise` (drops `/isready`, `/finished`, `/status`) → `redaction` (strips secrets/PII) → **`spanmetrics` on 100% valid spans** → OTLP/gRPC mTLS 1.3 (`gzip`, `:4317`) to Hub Gateway.
-- **Hub OTel Gateway (`hub-k3d`, 1 replica):** OTTL SemConv `v1.45.0` normalization → **`servicegraph` (100% span pairs)** → **`tail_sampling`** (`ERROR`, `>=500ms`, `20%` baseline, `decision_wait: 5s`, `num_traces: 2000`) → Tempo + MinIO `raw` (`awss3` exporter, `compression: gzip`) + Prometheus (`/api/v1/otlp`).
-- **TeaStore JVM Tuning:** `-XX:MaxRAMPercentage=65.0` (`image`/`recommender` limits `640Mi–768Mi`), `imagePullPolicy: IfNotPresent`, `startupProbe` (`periodSeconds: 3`, `timeoutSeconds: 2`).
-
-### 3.2 Storage-Compute Separation (MinIO 4 Buckets)
-
-| Bucket | Engine | Versioning | Retention / ILM Policy |
-| :--- | :--- | :--- | :--- |
-| `thanos` | Prometheus + Thanos (`min/max-block-duration=2h`, `out_of_order_time_window: 10m`) | Suspended | `7d` raw, `30d` 5m downsample, `90d` 1h downsample |
-| `loki` | Grafana Loki (`TSDB v13`) | Suspended | `retention_stream`: App logs `7d` (`168h`); `job="cicd-security"` & `job="alertmanager-history"` `90d` (`2160h`) |
-| `tempo` | Grafana Tempo `2.9.0` (`vParquet4`) | Suspended | `3d` (`72h`) ILM expiration |
-| `raw` | OTel Hub `awss3` (`gzip`) | **Enabled** | `30d` noncurrent version & delete marker expiration |
-
----
-
-## 4. Observability, Alerting & ChatOps
-
-- **3 Role-Based Grafana Dashboards** (generated by `infra/scripts/generate_command_center_dashboard.py`, `schemaVersion: 39`, `lineInterpolation: "linear"`, zero dead variables): `01-command-center.json` (`01 - Executive & SLO Command Center`, `uid: multicloud-command-center`, `1h` + `28d` SLO), `02-observability-infra.json` (`02 - Observability & Infra Deep-Dive`, lazy-loaded collapsed rows), and `03-devsecops-governance.json` (`03 - DevSecOps & SOAR Governance`, `7d` SARIF deduped by `tool_name, fingerprint`, Spoke mTLS cert expiry, 90d Alert History).
-- **Pyrra SLO-as-Code:** `teastore-webui-availability` (`99.5%`, 28d) and `teastore-webui-latency` (`95% < 500ms`, 28d).
-- **10 Paging Alerts** (Telegram): `SpokeClusterHeartbeatAbsent`, `MySQLDown` (`absent(mysql_commands_total{k8s_cluster_name="azure-k3d"})`), `TeaStoreHighErrorRate`, `TeaStoreHighLatency`, `HubGatewayDroppedSpansHigh`, `PrometheusTargetDown`, `ThanosSidecarUploadFailed`, `ThanosCompactHalted`, `CertManagerCertExpirySoon`, `PodOOMKilled`.
-- **Alert History Bridge:** `alertmanager-loki-bridge` (`python:3.12-alpine`, non-root, `readOnlyRootFilesystem: true`, `64Mi`) forwards `firing` and `resolved` webhooks to Loki (`job="alertmanager-history"`, 90d).
-- **ChatOps:** Robusta `0.53.0` runs **Read-Only** (`kubewatch: false`). Remediation requires Telegram allowlist approval triggering `remediate.yml` (`workflow_dispatch`) on the Self-Hosted Runner.
+- **Live `k3d` & Cloud Verification Pending:** Run `make -C telemetry-contracts generate-all` (Weaver drift check), `make validate` (`kubeconform`, `kyverno-cli`, `bandit`), and live `k3d` verification of `k8sobjects` `body["object"]["reason"]` formatting once Docker Desktop is enabled.
+- **Quantitative Ablation Study ($n \ge 5$):** Execute `run_ablation_benchmark.py` (`steady-300` / `soak-500`) crossed with `wan_netem.py` (`0/50/150ms`) and populate results into `06-evaluation-benchmarks.md`.
+- **MySQL Contract Alignment:** Align `telemetry-contracts/model/metrics-mysql.yaml` (`mysql.operations` vs `mysql_commands_total`) in a future Weaver update.
+- **Single-Replica Hub Observability:** Grafana, Hub OTel Gateway, Loki, Tempo, and MinIO run with `replicas: 1` within the `4 vCPU / 20 GB RAM` host ceiling.
+- **Monitoring Namespace CEL Enforcement:** Switch `monitoring` `ValidatingAdmissionPolicyBinding` from `[Audit, Warn]` to `[Deny]` after verifying all 8 Hub Helm charts offline.
 
 ---
 
-## 5. CI/CD 7+3 Pipeline & Accepted Security Exceptions
-
-- **CI (`.github/workflows/ci.yml` — 7 stages):** (1) Commit/PR + Gitleaks pre-commit, (2) Lint/Format (`ruff`, `yamllint`, `weaver`/OPA, `promtool`, `amtool`, `kubeconform`), (3) Build/Render (9 Helm charts + 17 Kustomize targets), (4) Unit Tests (`pytest tests/unit/`), (5) Quick Integration (`otelcol` validate), (6) Security Scan (`gitleaks` with `.gitleaksignore` 74 historical fingerprints, `bandit`, `zizmor`, `kyverno-cli`, `trivy`, Scorecard), (7) Package immutable `<commit-sha>` bundle + Cosign keyless signing (`sigstore/cosign-installer`).
-- **CD (`.github/workflows/cd.yml` — 3 stages, Self-Hosted Runner):** (8) Download `ci_run_id` artifact + `cosign verify-blob` + `publish_security_reports.py` → Loki 90d & OTel `:4318` + `infra/cli.py deploy --delta` + `tests/e2e/` + `infra/scripts/verify_deploy_metrics.py`, (9) Approve Production (GitHub Environment `production`), (10) Deploy Production (`cosign verify-blob` + dry-run `kubectl diff`).
-- **Accepted Exceptions (Local `k3d` Prototype):**
-  - **TeaStore & MySQL `PolicyException`:** Bound tightly to `namespace: teastore`, `matchLabels`, and pinned `@sha256` images (legacy upstream images run as root; `allowPrivilegeEscalation: false` and `seccompProfile: RuntimeDefault` enforced).
-  - **Single-Replica Hub Observability:** Grafana, Hub OTel Gateway, Loki, Tempo, and MinIO run with `replicas: 1` within the 20 GB RAM host ceiling.
-
----
-
-## 6. Observability Metric Contract
+## Appendix A: Observability Metric Contract (Section 6)
 
 `tests/scripts/test_schema_dashboard_mapping.py` enforces that every metric used in `deploy/platform/observability/grafana/dashboards/*.json` and `deploy/platform/observability/prometheus/rules/*.yaml` appears in backticks below.
 
@@ -190,5 +189,5 @@ Three isolated `k3d` clusters run on the Docker bridge network `mc-monitoring-ne
 
 | Signal | Emitter | Backend & Naming | Consumer |
 | :--- | :--- | :--- | :--- |
-| Container & Governance logs | Edge `filelog` → Hub `otlphttp/loki`; `alertmanager-loki-bridge`; `publish_security_reports.py` | Loki `TSDB v13` (`service_name`, `k8s_cluster_name`, `cloud_provider`, `trace_id`; `job="alertmanager-history"` & `job="cicd-security"` 90d) | `01-command-center.json` Row 1 & Row 3 |
-| Distributed traces | OTel Java Agent → Spoke Edge → Hub `tail_sampling` → Tempo `2.9.0` | Tempo `vParquet4` (`service.name`, `k8s.cluster.name`, `http.*`, `db.*`) | `01-command-center.json` Row 1 (`tracesToLogsV2`, `serviceMap`) |
+| Container & Governance logs | Edge `filelog` → Hub `otlphttp/loki`; `alertmanager-loki-bridge`; `publish_security_reports.py` | Loki `TSDB v13` (`service_name`, `k8s_cluster_name`, `cloud_provider`, `trace_id`; `job="alertmanager-history"`, `job="cicd-security"`, `job="soar-audit"`, `job="cloud-audit"` 90d) | `02-observability-infra.json` (Row 100, Row 250) & `03-devsecops-governance.json` (SARIF, Alert History, Row 350) |
+| Distributed traces | OTel Java Agent → Spoke Edge → Hub `tail_sampling` → Tempo `2.9.0` | Tempo `vParquet4` (`service.name`, `k8s.cluster.name`, `http.*`, `db.*`) | `02-observability-infra.json` (Row 100 — `Service Topology` & `Slow & Error Traces`) |

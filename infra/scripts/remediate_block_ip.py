@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import ipaddress
 import json
 import os
@@ -10,9 +11,12 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+from datetime import UTC, datetime
 from typing import Any
 
 ALLOWED_CLUSTERS = {"aws-k3d", "azure-k3d"}
+SUPPORTED_PROVIDERS = ("k8s-netpol", "cloud-waf", "ingress-denylist")
+DEFAULT_PROVIDER = "k8s-netpol"
 TARGET_NAMESPACE = "teastore"
 BLOCKLIST_NP_NAME = "dynamic-ip-blocklist"
 PROTECTED_CIDRS = [
@@ -78,12 +82,42 @@ def _push_loki_audit(loki_url: str, record: dict[str, Any]) -> None:
         return
 
 
+def _utc_now_iso() -> str:
+    """Return current UTC timestamp in ISO-8601 format with Z suffix."""
+    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
+
+
+def build_provider_plan(*, provider: str, cluster: str, cidr: str, action: str) -> dict[str, Any]:
+    """Build normalized dry-run/plan payload for L7 providers (0 MiB extra RAM)."""
+    if provider == "cloud-waf":
+        waf_target = "aws-wafv2-ipset" if cluster.startswith("aws") else "azure-appgw-waf-policy"
+        return {
+            "provider": provider,
+            "mode": "dry-run-plan",
+            "target": waf_target,
+            "action": action,
+            "cidr": cidr,
+            "note": "Stub plan only; bind cloud SDK credentials in production EKS/AKS.",
+        }
+    if provider == "ingress-denylist":
+        return {
+            "provider": provider,
+            "mode": "dry-run-plan",
+            "target": "nginx.ingress.kubernetes.io/denylist-source-range",
+            "action": action,
+            "cidr": cidr,
+            "note": "Stub plan only; patch Ingress annotation in L7 Ingress deployments.",
+        }
+    raise ValueError(f"Unsupported provider '{provider}'")
+
+
 def execute_block_ip(
     *,
     cluster: str,
     source_ip: str,
     action: str,
     approver_id: str,
+    provider: str = DEFAULT_PROVIDER,
     allow_local_e2e: bool = False,
     run_cmd=_run_cmd,
     loki_url: str = "",
@@ -92,7 +126,25 @@ def execute_block_ip(
         raise ValueError(f"Cluster '{cluster}' not in allowlist {sorted(ALLOWED_CLUSTERS)}")
     if action not in {"block", "unblock"}:
         raise ValueError(f"Unsupported action '{action}'")
+    if provider not in SUPPORTED_PROVIDERS:
+        raise ValueError(f"Unsupported provider '{provider}' (expected one of {SUPPORTED_PROVIDERS})")
+    # Enforce Anti-Lockout BEFORE dispatching to any provider
     cidr = validate_and_normalize_ip(source_ip, allow_local_e2e=allow_local_e2e)
+
+    if provider != "k8s-netpol":
+        plan = build_provider_plan(provider=provider, cluster=cluster, cidr=cidr, action=action)
+        record: dict[str, Any] = {
+            "action": action,
+            "cluster": cluster,
+            "cidr": cidr,
+            "approver": approver_id,
+            "provider": provider,
+            "mode": "dry-run-plan",
+            "plan": plan,
+            "timestamp": _utc_now_iso(),
+        }
+        _push_loki_audit(loki_url, record)
+        return record
 
     ctx = f"k3d-{cluster}"
     get_res = run_cmd([
@@ -128,20 +180,31 @@ def execute_block_ip(
         "cluster": cluster,
         "cidr": cidr,
         "approver": approver_id,
+        "provider": provider,
         "except_count": len(current_except),
+        "timestamp": _utc_now_iso(),
     }
     _push_loki_audit(loki_url, record)
     return record
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="SOAR Playbook 2: Dynamic IP Blocklist")
+    parser.add_argument(
+        "--provider",
+        choices=SUPPORTED_PROVIDERS,
+        default=os.environ.get("BLOCK_IP_PROVIDER", DEFAULT_PROVIDER).strip() or DEFAULT_PROVIDER,
+        help="Blocking provider backend (default: k8s-netpol)",
+    )
     try:
+        args = parser.parse_args(argv)
         verify_approver(os.environ.get("ALLOWED_IDS", ""), os.environ.get("REQUESTED_ID", ""))
         result = execute_block_ip(
             cluster=os.environ.get("TARGET_CLUSTER", "").strip(),
             source_ip=os.environ.get("SOURCE_IP", "").strip(),
             action=os.environ.get("ACTION", "").strip(),
             approver_id=os.environ.get("REQUESTED_ID", "").strip(),
+            provider=args.provider,
             allow_local_e2e=os.environ.get("ALLOW_LOCAL_E2E_CIDR") == "1",
             loki_url=os.environ.get("LOKI_URL", "").strip(),
         )

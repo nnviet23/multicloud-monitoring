@@ -1,0 +1,50 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-teastore-db-traffic
+  namespace: teastore-data
+  annotations:
+    policies.kyverno.io/title: "Allow TeaStore MySQL Ingress and CoreDNS Egress"
+    policies.kyverno.io/category: "Network Security (SEC-03)"
+    policies.kyverno.io/description: >-
+      Restrict MySQL (TCP 3306) ingress in teastore-data strictly to non-quarantined
+      teastore-persistence Pods in teastore and otel-collector-spoke in monitoring.
+spec:
+  podSelector:
+    matchLabels:
+      app: teastore-db
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: teastore
+          podSelector:
+            matchLabels:
+              app: teastore-persistence
+            matchExpressions:
+              - key: quarantine
+                operator: NotIn
+                values:
+                  - "true"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app: otel-collector-spoke
+      ports:
+        - protocol: TCP
+          port: 3306
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

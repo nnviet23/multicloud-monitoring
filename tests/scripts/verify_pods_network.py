@@ -48,7 +48,7 @@ TARGETS: list[WorkloadTarget] = [
     WorkloadTarget("k3d-aws-k3d", "teastore", "teastore-webui", "teastore-webui", 8080, "/tools.descartes.teastore.webui/"),
     WorkloadTarget("k3d-aws-k3d", "monitoring", "otel-collector-spoke", "otel-collector-spoke", 4317, None),
     # Azure Spoke (k3d-azure-k3d)
-    WorkloadTarget("k3d-azure-k3d", "teastore", "teastore-db", "teastore-db", 3306, None),
+    WorkloadTarget("k3d-azure-k3d", "teastore-data", "teastore-db", "teastore-db", 3306, None),
     WorkloadTarget("k3d-azure-k3d", "teastore", "teastore-persistence", "teastore-persistence", 8080, "/tools.descartes.teastore.persistence/rest/ready/isready"),
     WorkloadTarget("k3d-azure-k3d", "monitoring", "otel-collector-spoke", "otel-collector-spoke", 4317, None),
 ]

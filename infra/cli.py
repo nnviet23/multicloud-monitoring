@@ -379,7 +379,7 @@ def _build_cluster_secrets(secrets_dict: dict[str, str]) -> dict[str, list[dict[
         ],
         "azure": [
             _make_k8s_secret("teastore-mysql-secret", "monitoring", {"root-password": mysql_pw}),
-            _make_k8s_secret("teastore-mysql-secret", "teastore", {"root-password": mysql_pw}),
+            _make_k8s_secret("teastore-mysql-secret", "teastore-data", {"root-password": mysql_pw}),
         ],
     }
 

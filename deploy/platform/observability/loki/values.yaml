@@ -181,8 +181,11 @@ extraObjects:
                 labels:
                   severity: critical
                   playbook: quarantine
+                  timezone: UTC
                 annotations:
                   summary: "Sensitive TeaStore endpoint accessed during restricted hours (00:00-05:00 UTC)"
+                  window_utc: "00:00-05:00"
+                  timezone_note: "Loki Ruler evaluates hour() strictly in UTC; adjust window_utc per region if migrating to multi-region business hours."
               - alert: TeaStoreAuthErrorSpike
                 expr: |
                   sum by (k8s_cluster_name, service_name, k8s_pod_name) (
@@ -207,3 +210,33 @@ extraObjects:
                   playbook: block-ip
                 annotations:
                   summary: "Suspicious client_ip burst (401/403 > 30/min) on teastore-webui"
+              - alert: TeaStoreDistributedAuthBurst
+                expr: |
+                  sum by (k8s_cluster_name, service_name) (
+                    count_over_time({k8s_namespace_name="teastore", service_name="teastore-webui"} | json | status=~"401|403" [1m])
+                  ) > 100
+                for: 30s
+                labels:
+                  severity: critical
+                  playbook: block-ip
+                  detection_mode: distributed
+                annotations:
+                  summary: "Distributed 401/403 burst (> 100/min across all IPs) on teastore-webui"
+                  description: "Aggregate 401/403 rate exceeded 100/min on {{ $labels.k8s_cluster_name }}/{{ $labels.service_name }}. Inspect top client_ip values in Loki before blocking."
+      k8s-oom-rules.yaml: |
+        groups:
+          - name: spoke-k8s-oom-alerts
+            rules:
+              - alert: PodOOMKilled
+                expr: |
+                  sum by (k8s_cluster_name, k8s_namespace_name, service_name) (
+                    count_over_time({service_name="otel-collector-spoke"} | json | object_reason=~"(?i)OOMKill(ing|ed)" [5m])
+                  ) > 0
+                for: 0s
+                labels:
+                  severity: critical
+                  tier: paging
+                  source: loki-ruler
+                annotations:
+                  summary: "Spoke Pod OOMKilled ({{ $labels.k8s_cluster_name }})"
+                  description: "Kubernetes Event OOMKilling/OOMKilled detected on {{ $labels.k8s_cluster_name }} via edge OTel k8sobjects receiver (zero kube-state-metrics overhead)."

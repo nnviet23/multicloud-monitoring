@@ -161,7 +161,7 @@ def test_teastore_jvm_mysql_and_policy_exceptions() -> None:
         assert "-Xmx192m" not in envs["JAVA_TOOL_OPTIONS"]
         assert c["resources"]["limits"]["memory"] == mem_limit
 
-    mysql = yaml.safe_load((REPO_ROOT / "deploy/workloads/teastore/azure-spoke/01-mysql-statefulset.yaml").read_text(encoding="utf-8"))
+    mysql = yaml.safe_load((REPO_ROOT / "deploy/workloads/teastore/azure-spoke-data/01-mysql-statefulset.yaml").read_text(encoding="utf-8"))
     pod_spec = mysql["spec"]["template"]["spec"]
     assert pod_spec["securityContext"]["seccompProfile"]["type"] == "RuntimeDefault"
     mc = pod_spec["containers"][0]
@@ -178,11 +178,28 @@ def test_teastore_jvm_mysql_and_policy_exceptions() -> None:
     assert "object.metadata.labels['app']" in ex_tomcat["spec"]["matchConditions"][0]["expression"]
 
 
+def test_robusta_oom_enrichment_and_url_separation() -> None:
+    robusta = yaml.safe_load((REPO_ROOT / "deploy/platform/alerting/robusta/values.yaml").read_text(encoding="utf-8"))
+    assert robusta["globalConfig"]["prometheus_url"] == "http://thanos-query.monitoring.svc.cluster.local:9090"
+    assert robusta["globalConfig"]["loki_url"] == "http://loki.monitoring.svc.cluster.local:3100"
+    assert robusta["globalConfig"]["grafana_url"] == "http://localhost:3000"
+    pb_map = {p["name"]: p for p in robusta["customPlaybooks"]}
+    core_triggers = [t["on_prometheus_alert"]["alert_name"] for t in pb_map["CorePagingAlertEnrichment"]["triggers"]]
+    assert "PodOOMKilled" not in core_triggers
+    assert "OomEventAlertEnrichment" in pb_map
+    oom_pb = pb_map["OomEventAlertEnrichment"]
+    oom_triggers = [t["on_prometheus_alert"]["alert_name"] for t in oom_pb["triggers"]]
+    assert oom_triggers == ["PodOOMKilled"]
+    oom_template = next(a["template_enricher"]["template"] for a in oom_pb["actions"] if "template_enricher" in a)
+    assert "object_reason" in oom_template
+    assert 'service_name="otel-collector-spoke"' in oom_template
+
+
 def test_minio_init_job_enables_raw_versioning_and_tempo_ilm_only() -> None:
     job = yaml.safe_load((REPO_ROOT / "deploy/platform/storage/minio/07-job-init-buckets.yaml").read_text(encoding="utf-8"))
     pod_spec = job["spec"]["template"]["spec"]
     init_names = [c["name"] for c in pod_spec["initContainers"]]
-    assert init_names == ["create-buckets", "raw-versioning", "raw-ilm"]
+    assert init_names == ["create-buckets", "raw-versioning", "raw-ilm", "raw-otlp-ilm"]
     assert pod_spec["containers"][0]["name"] == "tempo-ilm"
 
     all_c = [*pod_spec["initContainers"], *pod_spec["containers"]]
@@ -193,6 +210,10 @@ def test_minio_init_job_enables_raw_versioning_and_tempo_ilm_only() -> None:
     raw_ver_args = " ".join(pod_spec["initContainers"][1]["args"])
     assert "version enable local/raw" in raw_ver_args
     assert "thanos" not in raw_ver_args and "loki" not in raw_ver_args and "tempo" not in raw_ver_args
+    raw_otlp_args = " ".join(pod_spec["initContainers"][3]["args"])
+    assert "--prefix otlp-normalized/" in raw_otlp_args
+    assert "--expire-days 7" in raw_otlp_args
+    assert "forensics" not in raw_otlp_args
     assert "local/tempo" in " ".join(pod_spec["containers"][0]["args"])
 
 
@@ -205,6 +226,11 @@ def test_k8s_manifest_srp_and_naming() -> None:
         "deploy/platform/telemetry/otel-collector/edge/01-rbac.yaml",
         "deploy/platform/telemetry/otel-collector/gateway/02-rbac.yaml",
         "deploy/platform/telemetry/otel-collector/gateway/05-service.yaml",
+        "deploy/policies/admission-cel/01-disallow-latest-tag.yaml",
+        "deploy/policies/admission-cel/02-require-resource-limits.yaml",
+        "deploy/policies/admission-cel/03-disallow-root-user.yaml",
+        "deploy/policies/admission-cel/04-disallow-privilege-escalation.yaml",
+        "deploy/policies/admission-cel/05-require-health-probes.yaml",
     }
     name_re = re.compile(r"^\d{2}-[a-z0-9-]+\.yaml$")
     for p in sorted((REPO_ROOT / "deploy").rglob("*.yaml")):

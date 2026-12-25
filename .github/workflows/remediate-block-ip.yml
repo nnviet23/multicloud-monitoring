@@ -21,6 +21,15 @@ on:
         options:
           - block
           - unblock
+      provider:
+        description: "Blocking provider backend"
+        required: false
+        type: choice
+        default: k8s-netpol
+        options:
+          - k8s-netpol
+          - cloud-waf
+          - ingress-denylist
       telegram_user_id:
         description: "Approver Telegram numeric User ID"
         required: true
@@ -54,5 +63,6 @@ jobs:
           TARGET_CLUSTER: ${{ inputs.cluster }}
           SOURCE_IP: ${{ inputs.source_ip }}
           ACTION: ${{ inputs.action }}
+          BLOCK_IP_PROVIDER: ${{ inputs.provider }}
           LOKI_URL: ${{ vars.LOKI_URL }}
         run: python3 infra/scripts/remediate_block_ip.py

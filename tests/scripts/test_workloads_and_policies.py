@@ -66,6 +66,8 @@ def test_network_policies_zero_trust_and_srp() -> None:
     common_dir = REPO_ROOT / "deploy" / "policies" / "network" / "common"
     hub_dir = REPO_ROOT / "deploy" / "policies" / "network" / "hub"
 
+    data_dir = REPO_ROOT / "deploy" / "policies" / "network" / "azure-data"
+
     deny_teastore = yaml.safe_load((common_dir / "10-default-deny-teastore-networkpolicy.yaml").read_text(encoding="utf-8"))
     assert deny_teastore["metadata"]["namespace"] == "teastore"
     assert set(deny_teastore["spec"]["policyTypes"]) == {"Ingress", "Egress"}
@@ -76,12 +78,26 @@ def test_network_policies_zero_trust_and_srp() -> None:
     for port in (8080, 3306, 4317, 30080, 31111):
         assert ("TCP", port) in egress_ports
 
-    mysql_rule = next(r for r in allow_core["spec"]["ingress"] if any(p.get("port") == 3306 for p in r.get("ports", [])))
+    mysql_egress_rule = next(r for r in allow_core["spec"]["egress"] if any(p.get("port") == 3306 for p in r.get("ports", [])))
     assert {
+        "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "teastore-data"}},
+        "podSelector": {"matchLabels": {"app": "teastore-db"}},
+    } in mysql_egress_rule["to"]
+    assert not any(any(p.get("port") == 3306 for p in r.get("ports", [])) for r in allow_core["spec"]["ingress"])
+
+    deny_data = yaml.safe_load((data_dir / "10-default-deny-teastore-data-networkpolicy.yaml").read_text(encoding="utf-8"))
+    assert deny_data["metadata"]["namespace"] == "teastore-data"
+    assert set(deny_data["spec"]["policyTypes"]) == {"Ingress", "Egress"}
+
+    allow_db = yaml.safe_load((data_dir / "11-allow-teastore-db-traffic-networkpolicy.yaml").read_text(encoding="utf-8"))
+    assert allow_db["metadata"]["namespace"] == "teastore-data"
+    mysql_rule = next(r for r in allow_db["spec"]["ingress"] if any(p.get("port") == 3306 for p in r.get("ports", [])))
+    assert {
+        "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "teastore"}},
         "podSelector": {
             "matchLabels": {"app": "teastore-persistence"},
             "matchExpressions": [{"key": "quarantine", "operator": "NotIn", "values": ["true"]}],
-        }
+        },
     } in mysql_rule["from"]
     assert {
         "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "monitoring"}},
@@ -120,7 +136,8 @@ def test_teastore_workloads_and_mysql_security() -> None:
         assert main_c["resources"]["limits"]["cpu"]
         assert "httpGet" in main_c["readinessProbe"]
 
-    mysql = yaml.safe_load((REPO_ROOT / "deploy/workloads/teastore/azure-spoke/01-mysql-statefulset.yaml").read_text(encoding="utf-8"))
+    mysql = yaml.safe_load((REPO_ROOT / "deploy/workloads/teastore/azure-spoke-data/01-mysql-statefulset.yaml").read_text(encoding="utf-8"))
+    assert mysql["metadata"]["namespace"] == "teastore-data"
     spec = mysql["spec"]["template"]["spec"]
     pod_sc = spec.get("securityContext", {})
     c = next(x for x in spec["containers"] if x["name"] == "teastore-db")
@@ -149,3 +166,21 @@ def test_secret_hygiene_and_env_template() -> None:
         check=False,
     )
     assert res.returncode == 0, res.stdout + res.stderr
+
+
+def test_aws_spoke_teastore_uses_service_dns() -> None:
+    """Verify all 5 aws-spoke TeaStore deployments disable USE_POD_IP and register Service FQDN."""
+    aws_dir = REPO_ROOT / "deploy" / "workloads" / "teastore" / "aws-spoke"
+    expected = {
+        "01-registry-deployment.yaml": "teastore-registry.teastore.svc.cluster.local",
+        "02-auth-deployment.yaml": "teastore-auth.teastore.svc.cluster.local",
+        "03-image-deployment.yaml": "teastore-image.teastore.svc.cluster.local",
+        "04-recommender-deployment.yaml": "teastore-recommender.teastore.svc.cluster.local",
+        "05-webui-deployment.yaml": "teastore-webui.teastore.svc.cluster.local",
+    }
+    for fname, fqdn in expected.items():
+        doc = yaml.safe_load((aws_dir / fname).read_text(encoding="utf-8"))
+        envs = {e["name"]: str(e.get("value", "")) for e in doc["spec"]["template"]["spec"]["containers"][0]["env"]}
+        assert envs.get("USE_POD_IP") == "false", f"{fname}: expected USE_POD_IP='false'"
+        assert envs.get("HOST_NAME") == fqdn, f"{fname}: expected HOST_NAME={fqdn!r}, got {envs.get('HOST_NAME')!r}"
+        assert envs["HOST_NAME"].endswith(".teastore.svc.cluster.local")

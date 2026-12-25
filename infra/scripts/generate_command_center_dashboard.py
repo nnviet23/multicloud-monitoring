@@ -338,7 +338,7 @@ def build_command_center() -> dict:
             "targets": [
                 _prom_target(
                     "A",
-                    '100 * sum by (k8s_cluster_name) (k8s_node_cpu_utilization{k8s_cluster_name=~"$cluster"})',
+                    '100 * avg by (k8s_cluster_name) (k8s_node_cpu_utilization{k8s_cluster_name=~"$cluster"})',
                     legend="{{k8s_cluster_name}} CPU%",
                     instant=True,
                 ),
@@ -500,8 +500,8 @@ def build_observability_infra() -> dict:
                 "OTel Dropped & Refused",
                 {"h": 7, "w": 12, "x": 0, "y": 9},
                 [
-                    _prom_target("A", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total[5m]))', legend="{{k8s_cluster_name}} failed spans"),
-                    _prom_target("B", 'sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total[5m]))', legend="{{k8s_cluster_name}} refused spans"),
+                    _prom_target("A", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} failed spans"),
+                    _prom_target("B", 'sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} refused spans"),
                 ],
                 unit="ops",
             ),
@@ -513,8 +513,13 @@ def build_observability_infra() -> dict:
                     _prom_target(
                         "A",
                         'sum by (service_name) (jvm_memory_used_bytes{jvm_memory_type="heap",k8s_cluster_name=~"$cluster",service_name=~"$service"})',
-                        legend="{{service_name}} heap",
-                    )
+                        legend="{{service_name}} used",
+                    ),
+                    _prom_target(
+                        "B",
+                        'sum by (service_name) (jvm_memory_limit_bytes{jvm_memory_type="heap",k8s_cluster_name=~"$cluster",service_name=~"$service"})',
+                        legend="{{service_name}} limit",
+                    ),
                 ],
                 unit="bytes",
             ),
@@ -523,8 +528,56 @@ def build_observability_infra() -> dict:
                 "MySQL Ops & Locks",
                 {"h": 7, "w": 24, "x": 0, "y": 16},
                 [
-                    _prom_target("A", 'sum by (command) (rate(mysql_commands_total[5m]))', legend="{{command}}"),
-                    _prom_target("B", 'sum(rate(mysql_locks_total[5m]))', legend="locks/s"),
+                    _prom_target("A", 'sum by (command) (rate(mysql_commands_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{command}}"),
+                    _prom_target("B", 'sum(rate(mysql_locks_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="locks/s"),
+                ],
+                unit="ops",
+            ),
+        ],
+    )
+
+    row3 = _row(
+        250,
+        "Pod Health, Spoke OOM & Storage",
+        2,
+        [
+            _ts(
+                251,
+                "Pod Restarts (Hub)",
+                {"h": 7, "w": 8, "x": 0, "y": 3},
+                [
+                    _prom_target(
+                        "A",
+                        'sum by (k8s_cluster_name, container) (increase(kube_pod_container_status_restarts_total{k8s_cluster_name=~"$cluster"}[15m]))',
+                        legend="{{k8s_cluster_name}}/{{container}}",
+                    )
+                ],
+                unit="short",
+            ),
+            {
+                "id": 252,
+                "type": "logs",
+                "title": "Spoke OOM Events (F1)",
+                "datasource": DS_LOKI,
+                "gridPos": {"h": 7, "w": 8, "x": 8, "y": 3},
+                "targets": [
+                    _loki_target(
+                        "A",
+                        '{k8s_cluster_name=~"$cluster", service_name="otel-collector-spoke"} | json | object_reason=~"(?i)OOMKill(ing|ed)"',
+                    )
+                ],
+                "options": {"showTime": True, "wrapLogMessage": True, "enableLogDetails": True},
+            },
+            _ts(
+                253,
+                "Thanos Sidecar Upload Failures",
+                {"h": 7, "w": 8, "x": 16, "y": 3},
+                [
+                    _prom_target(
+                        "A",
+                        'sum by (k8s_cluster_name) (rate(thanos_shipper_upload_failures_total{k8s_cluster_name=~"$cluster"}[5m]))',
+                        legend="{{k8s_cluster_name}} upload failures",
+                    )
                 ],
                 unit="ops",
             ),
@@ -541,7 +594,7 @@ def build_observability_infra() -> dict:
         "refresh": "1m",
         "time": {"from": "now-1h", "to": "now"},
         "templating": {"list": _cluster_service_vars()},
-        "panels": [row1, row2],
+        "panels": [row1, row2, row3],
     }
 
 
@@ -603,6 +656,40 @@ def build_devsecops_governance() -> dict:
             "targets": [_loki_target("A", '{job="alertmanager-history"} | json')],
             "options": {"showTime": True, "wrapLogMessage": True, "enableLogDetails": True},
         },
+        _row(
+            350,
+            "SOAR Operations & Client IP Visibility",
+            15,
+            [
+                {
+                    "id": 351,
+                    "type": "logs",
+                    "title": "Suspicious & Recent Client IPs (teastore-webui)",
+                    "datasource": DS_LOKI,
+                    "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+                    "targets": [
+                        _loki_target(
+                            "A",
+                            '{k8s_namespace_name="teastore", service_name="teastore-webui"} | json | client_ip != "" | status=~"401|403"',
+                        ),
+                        _loki_target(
+                            "B",
+                            '{k8s_namespace_name="teastore", service_name="teastore-webui"} | json | client_ip != ""',
+                        ),
+                    ],
+                    "options": {"showTime": True, "wrapLogMessage": True, "enableLogDetails": True},
+                },
+                {
+                    "id": 352,
+                    "type": "logs",
+                    "title": "SOAR Remediation & Blocked IP Audit",
+                    "datasource": DS_LOKI,
+                    "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+                    "targets": [_loki_target("A", '{job="soar-audit"} | json')],
+                    "options": {"showTime": True, "wrapLogMessage": True, "enableLogDetails": True},
+                },
+            ],
+        ),
     ]
 
     return {
@@ -718,15 +805,26 @@ def validate_dashboards(dashboards: dict[str, dict]) -> list[str]:
 
     d2 = dashboards["02-observability-infra.json"]
     collapsed_rows = [p for p in d2.get("panels", []) if p.get("type") == "row" and p.get("collapsed") is True]
-    if len(collapsed_rows) != 2:
-        errors.append(f"[02-observability-infra.json] Expected 2 collapsed rows, found {len(collapsed_rows)}")
+    if len(collapsed_rows) != 3:
+        errors.append(f"[02-observability-infra.json] Expected 3 collapsed rows, found {len(collapsed_rows)}")
     d2_blob = json.dumps(d2)
-    for tok in ("{ duration > 500ms || status = error }", "Node CPU Utilization %", "Node Network I/O B/s"):
+    for tok in (
+        "{ duration > 500ms || status = error }",
+        "Node CPU Utilization %",
+        "Node Network I/O B/s",
+        "jvm_memory_limit_bytes",
+        "kube_pod_container_status_restarts_total",
+        "thanos_shipper_upload_failures_total",
+    ):
         if tok not in d2_blob:
             errors.append(f"[02-observability-infra.json] Missing required token: {tok}")
 
-    d3_blob = json.dumps(dashboards["03-devsecops-governance.json"])
-    for tok in ("sum by (tool_name, fingerprint)", "alertmanager-history", "certmanager_certificate_expiration_timestamp_seconds"):
+    d3 = dashboards["03-devsecops-governance.json"]
+    d3_collapsed = [p for p in d3.get("panels", []) if p.get("type") == "row" and p.get("collapsed") is True]
+    if len(d3_collapsed) != 1 or d3_collapsed[0].get("id") != 350:
+        errors.append("[03-devsecops-governance.json] Expected collapsed row 350 for SOAR Operations & Client IP Visibility")
+    d3_blob = json.dumps(d3)
+    for tok in ("sum by (tool_name, fingerprint)", "alertmanager-history", "certmanager_certificate_expiration_timestamp_seconds", "soar-audit"):
         if tok not in d3_blob:
             errors.append(f"[03-devsecops-governance.json] Missing required token: {tok}")
 

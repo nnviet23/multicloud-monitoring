@@ -32,7 +32,7 @@ HUB_REQUIRED_SECRETS: list[tuple[str, str]] = [
 ]
 
 AZURE_REQUIRED_SECRETS: list[tuple[str, str]] = [
-    ("teastore", "teastore-mysql-secret"),
+    ("teastore-data", "teastore-mysql-secret"),
     ("monitoring", "teastore-mysql-secret"),
 ]
 
@@ -269,6 +269,7 @@ def deploy_platform(
         )
         kubectl_apply_kustomize(run_cmd, aws_ctx, repo_root / "deploy/workloads/teastore/namespace")
         kubectl_apply_kustomize(run_cmd, azure_ctx, repo_root / "deploy/workloads/teastore/namespace")
+        kubectl_apply_kustomize(run_cmd, azure_ctx, repo_root / "deploy/workloads/teastore/data-namespace")
 
         _exec_or_fail(
             run_cmd,
@@ -376,6 +377,7 @@ def deploy_platform(
             "Restart otel-collector-hub",
         )
     wait_workloads_ready(run_cmd, hub_ctx)
+    kubectl_apply_kustomize(run_cmd, hub_ctx, repo_root / "deploy/policies/admission-cel")
 
     # [Step 4/4] Spoke Clusters (AWS & Azure)
     console.print(f"\n[Step 4/4] Spoke Clusters ({aws_ctx} & {azure_ctx})...")
@@ -404,13 +406,16 @@ def deploy_platform(
             f"Wait for otel-collector-spoke rollout on {spoke_ctx}",
         )
         kubectl_apply_kustomize(run_cmd, spoke_ctx, repo_root / "deploy/policies/network/common")
+        kubectl_apply_kustomize(run_cmd, spoke_ctx, repo_root / "deploy/policies/admission-cel")
 
-    kubectl_apply_kustomize(run_cmd, azure_ctx, repo_root / "deploy/workloads/teastore/azure-spoke")
+    kubectl_apply_kustomize(run_cmd, azure_ctx, repo_root / "deploy/policies/network/azure-data")
+    kubectl_apply_kustomize(run_cmd, azure_ctx, repo_root / "deploy/workloads/teastore/azure-spoke-data")
     _exec_or_fail(
         run_cmd,
-        ["kubectl", "--context", azure_ctx, "-n", "teastore", "rollout", "status", "statefulset/teastore-db", "--timeout=300s"],
+        ["kubectl", "--context", azure_ctx, "-n", "teastore-data", "rollout", "status", "statefulset/teastore-db", "--timeout=300s"],
         "Wait for TeaStore MySQL StatefulSet ready",
     )
+    kubectl_apply_kustomize(run_cmd, azure_ctx, repo_root / "deploy/workloads/teastore/azure-spoke")
 
     kubectl_apply_kustomize(run_cmd, aws_ctx, repo_root / "deploy/workloads/teastore/aws-spoke")
     _run_parallel(

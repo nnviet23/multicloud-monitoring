@@ -7,7 +7,7 @@ data:
   mysql.yaml: |
     receivers:
       mysql:
-        endpoint: teastore-db.teastore.svc.cluster.local:3306
+        endpoint: teastore-db.teastore-data.svc.cluster.local:3306
         username: root
         password: "${env:MYSQL_ROOT_PASSWORD}"
         collection_interval: 15s

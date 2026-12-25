@@ -149,15 +149,36 @@ def test_deploy_platform_enforces_strict_initialization_order(tmp_path: Path) ->
 
     joined = [" ".join(c) for c in calls]
     idx_cm = next(i for i, s in enumerate(joined) if "helm upgrade --install cert-manager" in s)
+    idx_data_ns = next(i for i, s in enumerate(joined) if "data-namespace" in s and "apply" in s)
     idx_webhook = next(i for i, s in enumerate(joined) if "deployment/cert-manager-webhook" in s)
     idx_pki = next(i for i, s in enumerate(joined) if "security" in s and "pki" in s)
     idx_minio_job = next(i for i, s in enumerate(joined) if "job/minio-init-buckets" in s and "wait" in s)
     idx_thanos = next(i for i, s in enumerate(joined) if "helm upgrade --install thanos" in s)
     idx_bridge = next(i for i, s in enumerate(joined) if "loki-bridge" in s and "apply" in s)
-    idx_mysql = next(i for i, s in enumerate(joined) if "statefulset/teastore-db" in s)
+    idx_hub_cel = next(i for i, s in enumerate(joined) if "k3d-hub-k3d" in s and "admission-cel" in s)
+    idx_aws_cel = next(i for i, s in enumerate(joined) if "k3d-aws-k3d" in s and "admission-cel" in s)
+    idx_azure_cel = next(i for i, s in enumerate(joined) if "k3d-azure-k3d" in s and "admission-cel" in s)
+    idx_mysql_netpol = next(i for i, s in enumerate(joined) if "azure-data" in s and "network" in s)
+    idx_mysql_apply = next(i for i, s in enumerate(joined) if "azure-spoke-data" in s and "apply" in s)
+    idx_mysql = next(i for i, s in enumerate(joined) if "-n teastore-data" in s and "statefulset/teastore-db" in s)
     idx_registry = next(i for i, s in enumerate(joined) if "deployment/teastore-registry" in s)
 
-    assert idx_cm < idx_webhook < idx_pki < idx_minio_job < idx_thanos < idx_bridge < idx_mysql < idx_registry
+    assert (
+        idx_cm
+        < idx_data_ns
+        < idx_webhook
+        < idx_pki
+        < idx_minio_job
+        < idx_thanos
+        < idx_bridge
+        < idx_hub_cel
+        < idx_aws_cel
+        < idx_azure_cel
+        < idx_mysql_netpol
+        < idx_mysql_apply
+        < idx_mysql
+        < idx_registry
+    )
     apply_cmds = [c for c in calls if "kubectl" in c and "apply" in c]
     assert apply_cmds and all("--server-side" in c for c in apply_cmds)
     assert not any("sealed-secrets" in s for s in joined)

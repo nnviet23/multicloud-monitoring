@@ -68,7 +68,7 @@ spec:
             - name: USE_POD_IP
               value: "false"
             - name: DB_HOST
-              value: "teastore-db.teastore.svc.cluster.local"
+              value: "teastore-db.teastore-data.svc.cluster.local"
             - name: DB_PORT
               value: "3306"
             - name: JAVA_TOOL_OPTIONS

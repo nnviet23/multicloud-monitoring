@@ -33,25 +33,6 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
-    # 2. Allow MySQL database traffic (3306) only from non-quarantined teastore-persistence and Spoke OTel Collector
-    - from:
-        - podSelector:
-            matchLabels:
-              app: teastore-persistence
-            matchExpressions:
-              - key: quarantine
-                operator: NotIn
-                values:
-                  - "true"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-          podSelector:
-            matchLabels:
-              app: otel-collector-spoke
-      ports:
-        - protocol: TCP
-          port: 3306
   egress:
     # 1. CoreDNS / kube-dns resolution (UDP & TCP port 53)
     - to:
@@ -74,9 +55,12 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
-    # 3. Database egress to MySQL (port 3306, restricted at DB ingress)
+    # 3. Database egress to MySQL in teastore-data (port 3306, restricted at DB ingress)
     - to:
-        - podSelector:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: teastore-data
+          podSelector:
             matchLabels:
               app: teastore-db
       ports:

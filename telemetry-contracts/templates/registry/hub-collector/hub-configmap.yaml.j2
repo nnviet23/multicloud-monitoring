@@ -202,15 +202,6 @@ data:
         endpoint: tempo.monitoring.svc.cluster.local:4317
         tls:
           insecure: true
-      awss3/raw:
-        s3uploader:
-          region: "us-east-1"
-          s3_bucket: "raw"
-          s3_prefix: "otlp-raw"
-          endpoint: "http://minio.storage.svc.cluster.local:9000"
-          s3_force_path_style: true
-          compression: gzip
-        marshaler: otlp_json
       awss3/normalized:
         s3uploader:
           region: "us-east-1"
@@ -255,15 +246,3 @@ data:
           receivers: [otlp]
           processors: [memory_limiter, transform/normalize_cloud, redaction, batch]
           exporters: [otlphttp/loki, awss3/normalized]
-        traces/raw:
-          receivers: [otlp]
-          processors: [memory_limiter, redaction, batch]
-          exporters: [awss3/raw]
-        metrics/raw:
-          receivers: [otlp]
-          processors: [memory_limiter, batch]
-          exporters: [awss3/raw]
-        logs/raw:
-          receivers: [otlp]
-          processors: [memory_limiter, redaction, batch]
-          exporters: [awss3/raw]

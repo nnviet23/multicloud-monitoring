@@ -2,13 +2,13 @@ apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
   name: teastore-mysql-nonroot-exception
-  namespace: teastore
+  namespace: teastore-data
   annotations:
     policies.kyverno.io/description: >-
       Accepted Risk (ADR §3.3): Official descartesresearch/teastore-db:1.4.1 MySQL image uses a
       root base image USER before dropping to UID 999. Privilege escalation is STRICTLY enforced
       (allowPrivilegeEscalation: false, capabilities.drop: [ALL], seccompProfile: RuntimeDefault);
-      this exception is narrowed to disallow-root-user, namespace teastore, matchLabels, and pinned @sha256.
+      this exception is narrowed to disallow-root-user, namespace teastore-data, matchLabels, and pinned @sha256.
 spec:
   policyRefs:
     - name: disallow-root-user
@@ -16,7 +16,7 @@ spec:
   matchConditions:
     - name: "teastore-db-pinned-scope"
       expression: >-
-        object.metadata.namespace == 'teastore' &&
+        object.metadata.namespace == 'teastore-data' &&
         has(object.metadata.labels) &&
         object.metadata.labels['app'] == 'teastore-db' &&
         object.metadata.labels['tier'] == 'data' &&

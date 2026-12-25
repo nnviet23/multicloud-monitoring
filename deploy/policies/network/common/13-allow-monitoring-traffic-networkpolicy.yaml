@@ -174,11 +174,11 @@ spec:
           port: 9000
         - protocol: TCP
           port: 9001
-    # Azure TeaStore MySQL metrics scrape (teastore namespace)
+    # Azure TeaStore MySQL metrics scrape (teastore-data namespace)
     - to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: teastore
+              kubernetes.io/metadata.name: teastore-data
       ports:
         - protocol: TCP
           port: 3306
