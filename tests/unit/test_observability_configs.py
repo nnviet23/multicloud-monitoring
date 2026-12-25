@@ -145,19 +145,19 @@ def test_alertmanager_and_robusta_readonly_hardening() -> None:
 
 def test_teastore_jvm_mysql_and_policy_exceptions() -> None:
     expected_mem = {
-        "aws-spoke/01-registry-deployment.yaml": "512Mi",
-        "aws-spoke/02-auth-deployment.yaml": "512Mi",
-        "aws-spoke/03-image-deployment.yaml": "640Mi",
-        "aws-spoke/04-recommender-deployment.yaml": "768Mi",
-        "aws-spoke/05-webui-deployment.yaml": "512Mi",
-        "azure-spoke/02-persistence-deployment.yaml": "512Mi",
+        "aws-spoke/01-registry-deployment.yaml": ("512Mi", "-XX:MaxRAMPercentage=65.0"),
+        "aws-spoke/02-auth-deployment.yaml": ("640Mi", "-XX:MaxRAMPercentage=50.0"),
+        "aws-spoke/03-image-deployment.yaml": ("640Mi", "-XX:MaxRAMPercentage=65.0"),
+        "aws-spoke/04-recommender-deployment.yaml": ("768Mi", "-XX:MaxRAMPercentage=65.0"),
+        "aws-spoke/05-webui-deployment.yaml": ("768Mi", "-XX:MaxRAMPercentage=50.0"),
+        "azure-spoke/02-persistence-deployment.yaml": ("640Mi", "-XX:MaxRAMPercentage=50.0"),
     }
-    for rel, mem_limit in expected_mem.items():
+    for rel, (mem_limit, ram_pct) in expected_mem.items():
         doc = yaml.safe_load((REPO_ROOT / "deploy/workloads/teastore" / rel).read_text(encoding="utf-8"))
         c = doc["spec"]["template"]["spec"]["containers"][0]
         envs = {e["name"]: e.get("value", "") for e in c["env"]}
         assert "CATALINA_OPTS" not in envs
-        assert "-XX:MaxRAMPercentage=65.0" in envs["JAVA_TOOL_OPTIONS"]
+        assert ram_pct in envs["JAVA_TOOL_OPTIONS"]
         assert "-Xmx192m" not in envs["JAVA_TOOL_OPTIONS"]
         assert c["resources"]["limits"]["memory"] == mem_limit
 
@@ -183,16 +183,53 @@ def test_robusta_oom_enrichment_and_url_separation() -> None:
     assert robusta["globalConfig"]["prometheus_url"] == "http://thanos-query.monitoring.svc.cluster.local:9090"
     assert robusta["globalConfig"]["loki_url"] == "http://loki.monitoring.svc.cluster.local:3100"
     assert robusta["globalConfig"]["grafana_url"] == "http://localhost:3000"
+    assert robusta["playbookRepos"]["multicloud_playbooks"]["pip_install"] is False
+
     pb_map = {p["name"]: p for p in robusta["customPlaybooks"]}
     core_triggers = [t["on_prometheus_alert"]["alert_name"] for t in pb_map["CorePagingAlertEnrichment"]["triggers"]]
     assert "PodOOMKilled" not in core_triggers
+    for required_alert in (
+        "SpokeClusterHeartbeatAbsent",
+        "TeaStoreHighErrorRate",
+        "TeaStoreHighLatency",
+        "ThanosCompactHalted",
+    ):
+        assert required_alert in core_triggers
+
     assert "OomEventAlertEnrichment" in pb_map
     oom_pb = pb_map["OomEventAlertEnrichment"]
     oom_triggers = [t["on_prometheus_alert"]["alert_name"] for t in oom_pb["triggers"]]
     assert oom_triggers == ["PodOOMKilled"]
-    oom_template = next(a["template_enricher"]["template"] for a in oom_pb["actions"] if "template_enricher" in a)
-    assert "object_reason" in oom_template
-    assert 'service_name="otel-collector-spoke"' in oom_template
+
+    for promql_pb in ("PyrraErrorBudgetBurnEnrichment", "CorePagingAlertEnrichment"):
+        actions = pb_map[promql_pb]["actions"]
+        assert any("graph_enricher" in a for a in actions)
+
+    for logql_pb in ("OomEventAlertEnrichment", "SoarQuarantineEnrichment", "SoarBlockIpEnrichment"):
+        actions = pb_map[logql_pb]["actions"]
+        assert not any("graph_enricher" in a for a in actions)
+
+    for pb in robusta["customPlaybooks"]:
+        actions = pb["actions"]
+        assert any("loki_logs_enricher" in a for a in actions)
+        assert sum(1 for a in actions if "button_enricher" in a) <= 1
+        tpl = next(a["template_enricher"]["template"] for a in actions if "template_enricher" in a)
+        assert "TELEGRAM_ALLOWED_USER_IDS" not in tpl
+
+    oom_loki = next(a["loki_logs_enricher"] for a in oom_pb["actions"] if "loki_logs_enricher" in a)
+    assert oom_loki["mode"] == "oom"
+
+    cm_text = (REPO_ROOT / "deploy/platform/alerting/robusta/02-configmap-custom-playbooks.yaml").read_text(
+        encoding="utf-8"
+    )
+    for token in (
+        "def loki_logs_enricher",
+        "object_reason",
+        'service_name="otel-collector-spoke"',
+        "oom-diagnostics.txt",
+        "recent-error-logs.txt",
+    ):
+        assert token in cm_text
 
 
 def test_minio_init_job_enables_raw_versioning_and_tempo_ilm_only() -> None:

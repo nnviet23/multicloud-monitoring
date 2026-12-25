@@ -339,6 +339,9 @@ def deploy_platform(
         ],
         max_workers=MAX_PARALLEL_WORKERS,
     )
+    # Ensure Robusta ConfigMaps (scheduled-jobs, custom-playbooks) exist before Wave 2 Helm upgrade
+    kubectl_apply_kustomize(run_cmd, hub_ctx, repo_root / "deploy/platform/alerting/robusta")
+
     # Wave 2: Loki, Tempo, Grafana, Pyrra, Alertmanager, Robusta (max_workers=2, no per-chart --wait)
     _run_parallel(
         [
@@ -363,6 +366,7 @@ def deploy_platform(
         kubectl_apply_kustomize(run_cmd, hub_ctx, repo_root / rel_path)
 
     for netpol_rel in (
+        "deploy/platform/observability/prometheus/03-servicemonitor-pki.yaml",
         "deploy/policies/network/common/12-default-deny-monitoring-networkpolicy.yaml",
         "deploy/policies/network/common/13-allow-monitoring-traffic-networkpolicy.yaml",
         "deploy/policies/network/common/14-allow-robusta-egress-networkpolicy.yaml",
@@ -406,6 +410,14 @@ def deploy_platform(
             f"Wait for otel-collector-spoke rollout on {spoke_ctx}",
         )
         kubectl_apply_kustomize(run_cmd, spoke_ctx, repo_root / "deploy/policies/network/common")
+        for spoke_policy in (
+            "deploy/policies/spokes/16-dynamic-ip-blocklist-networkpolicy.yaml",
+            "deploy/policies/spokes/17-allow-teastore-wan-ingress-networkpolicy.yaml",
+            "deploy/policies/spokes/20-soar-remediator-sa.yaml",
+            "deploy/policies/spokes/21-soar-remediator-role.yaml",
+            "deploy/policies/spokes/22-soar-remediator-rolebinding.yaml",
+        ):
+            kubectl_apply_file(run_cmd, spoke_ctx, repo_root / spoke_policy)
         kubectl_apply_kustomize(run_cmd, spoke_ctx, repo_root / "deploy/policies/admission-cel")
 
     kubectl_apply_kustomize(run_cmd, azure_ctx, repo_root / "deploy/policies/network/azure-data")

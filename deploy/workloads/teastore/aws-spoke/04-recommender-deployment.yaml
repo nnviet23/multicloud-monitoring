@@ -85,10 +85,10 @@ spec:
               value: "otlp"
           resources:
             requests:
-              cpu: 50m
+              cpu: 200m
               memory: 384Mi
             limits:
-              cpu: 500m
+              cpu: 1500m
               memory: 768Mi
           volumeMounts:
             - name: otel-auto-instrumentation

@@ -44,9 +44,15 @@ alertRelabel:
     target: "node"
     operation: "add"
 
+# 2.5 Local Custom Playbook Package (mounted via ConfigMap robusta-custom-playbooks)
+playbookRepos:
+  multicloud_playbooks:
+    url: "file:///etc/robusta/custom_playbooks"
+    pip_install: false
+
 # 3. Single Entrypoint Custom Playbooks (ONLY on_prometheus_alert; kubewatch disabled)
 customPlaybooks:
-  # Playbook 1: Pyrra ErrorBudgetBurn -> 30m Thanos PNG + 50-line Loki LogQL + Master Command Center + Approve link
+  # Playbook 1: Pyrra ErrorBudgetBurn -> 30m Thanos PNG + Loki .txt + Command Center link
   - name: "PyrraErrorBudgetBurnEnrichment"
     triggers:
       - on_prometheus_alert:
@@ -54,20 +60,29 @@ customPlaybooks:
     actions:
       - graph_enricher:
           graph_duration_minutes: 30
+      - loki_logs_enricher:
+          limit: 50
       - button_enricher:
           button_text: "Open 01 - Multi-Cloud Command Center"
           button_url: "http://localhost:3000/d/multicloud-command-center/01-multi-cloud-command-center?var-cluster=${k8s_cluster_name}&var-service=${service_name}"
       - template_enricher:
           template: |
-            *Cluster:* `${k8s_cluster_name}` | *Service:* `${service_name}`
-            *Loki Logs (50 lines, PII-redacted):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"} | line_format "{{.}}"` (`limit=50`)
-            *[Approve Action — Human-in-the-Loop]:* Trigger `.github/workflows/remediate.yml` (`workflow_dispatch`, allowlisted Telegram User IDs `${TELEGRAM_ALLOWED_USER_IDS}`). *(Local k3d note: Telegram callback webhook requires public HTTPS; approve via GitHub Actions UI/CLI.)*
+            *Target:* `${k8s_cluster_name}` / `${k8s_namespace_name}` / `${service_name}`
+            *Query:* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"}`
+            *Runbook:* `RB-03` | *Dashboard:* `D01 / D02`
+            *Action (HITL):* Run `.github/workflows/remediate.yml` (`workflow_dispatch`)
 
-  # Playbook 2: Core Paging Alerts (MySQLDown, OTelCollectorDown, HubGatewayDroppedSpansHigh, CertificateExpiringSoon)
+  # Playbook 2: Core Paging Alerts (PromQL-backed -> graph_enricher + loki_logs_enricher)
   - name: "CorePagingAlertEnrichment"
     triggers:
       - on_prometheus_alert:
+          alert_name: SpokeClusterHeartbeatAbsent
+      - on_prometheus_alert:
           alert_name: MySQLDown
+      - on_prometheus_alert:
+          alert_name: TeaStoreHighErrorRate
+      - on_prometheus_alert:
+          alert_name: TeaStoreHighLatency
       - on_prometheus_alert:
           alert_name: OTelCollectorDown
       - on_prometheus_alert:
@@ -77,40 +92,46 @@ customPlaybooks:
       - on_prometheus_alert:
           alert_name: ThanosSidecarUploadFailed
       - on_prometheus_alert:
+          alert_name: ThanosCompactHalted
+      - on_prometheus_alert:
           alert_name: CertificateExpiringSoon
       - on_prometheus_alert:
           alert_name: CrossClusterReachabilityDown
     actions:
       - graph_enricher:
           graph_duration_minutes: 30
+      - loki_logs_enricher:
+          limit: 50
       - button_enricher:
           button_text: "Open 01 - Multi-Cloud Command Center"
           button_url: "http://localhost:3000/d/multicloud-command-center/01-multi-cloud-command-center?var-cluster=${k8s_cluster_name}&var-service=${service_name}"
       - template_enricher:
           template: |
-            *Cluster:* `${k8s_cluster_name}` | *Service:* `${service_name}`
-            *Loki Logs (50 lines, PII-redacted):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"}` (`limit=50`)
-            *[Approve Action]:* Dispatch `.github/workflows/remediate.yml` (`workflow_dispatch`) on Self-Hosted Runner (least-privilege `teastore` deployment patch RBAC; allowlisted Telegram User IDs only).
+            *Target:* `${k8s_cluster_name}` / `${k8s_namespace_name}` / `${service_name}`
+            *Query:* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}"}`
+            *Runbook:* `RB-01..RB-07` | *Dashboard:* `D01 / D02`
+            *Action (HITL):* Run `.github/workflows/remediate.yml` (`workflow_dispatch`)
 
-  # Playbook 2b: Spoke PodOOMKilled Enrichment (F1 k8sobjects event stream + workload pre-kill logs)
+  # Playbook 2b: Spoke PodOOMKilled Enrichment (LogQL-backed -> no graph_enricher, oom-diagnostics.txt)
   - name: "OomEventAlertEnrichment"
     triggers:
       - on_prometheus_alert:
           alert_name: PodOOMKilled
     actions:
-      - graph_enricher:
-          graph_duration_minutes: 30
+      - loki_logs_enricher:
+          limit: 50
+          mode: "oom"
       - button_enricher:
           button_text: "Open 01 - Multi-Cloud Command Center"
           button_url: "http://localhost:3000/d/multicloud-command-center/01-multi-cloud-command-center?var-cluster=${k8s_cluster_name}&var-service=${service_name}"
       - template_enricher:
           template: |
-            *Cluster:* `${k8s_cluster_name}` | *Namespace:* `${k8s_namespace_name}`
-            *K8s OOM Events (Spoke F1):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="otel-collector-spoke"} | json | object_reason=~"(?i)OOMKill(ing|ed)"` (`limit=50`)
-            *Workload Pre-Kill Logs:* `{k8s_cluster_name="${k8s_cluster_name}", k8s_namespace_name="${k8s_namespace_name}"}` (`limit=50`)
-            *[Approve Action]:* Dispatch `.github/workflows/remediate.yml` (`workflow_dispatch`) on Self-Hosted Runner (least-privilege `teastore` deployment patch RBAC; allowlisted Telegram User IDs only).
+            *Target:* `${k8s_cluster_name}` / `${k8s_namespace_name}` / `${service_name}`
+            *Query:* `{k8s_cluster_name="${k8s_cluster_name}", service_name="otel-collector-spoke"} | json | object_reason=~"(?i)OOMKill(ing|ed)"`
+            *Runbook:* `RB-08` | *Dashboard:* `D01 / D02`
+            *Action (HITL):* Run `.github/workflows/remediate.yml` (`workflow_dispatch`)
 
-  # SOAR Playbook 1 Enrichment (Hub-only: Loki + Thanos/Prometheus; ZERO Spoke K8s API calls)
+  # SOAR Playbook 1 Enrichment (LogQL-backed -> no graph_enricher, recent-error-logs.txt)
   - name: "SoarQuarantineEnrichment"
     triggers:
       - on_prometheus_alert:
@@ -118,19 +139,19 @@ customPlaybooks:
       - on_prometheus_alert:
           alert_name: TeaStoreAuthErrorSpike
     actions:
-      - graph_enricher:
-          graph_duration_minutes: 30
+      - loki_logs_enricher:
+          limit: 50
       - button_enricher:
           button_text: "Open 03 - DevSecOps & SOAR Governance"
           button_url: "http://localhost:3000/d/multicloud-devsecops-governance/03-devsecops-and-soar-governance"
       - template_enricher:
           template: |
-            *Cluster:* `${k8s_cluster_name}` | *Service:* `${service_name}` | *Pod:* `${k8s_pod_name}`
-            *Thanos Pod Metadata:* `kube_pod_info{k8s_cluster_name="${k8s_cluster_name}", pod="${k8s_pod_name}"}` / `kube_pod_container_info{pod="${k8s_pod_name}"}`
-            *Loki Forensics Preview (200 lines):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}", k8s_pod_name="${k8s_pod_name}"}` (`limit=200`)
-            *[Approve Quarantine & Respawn]:* Dispatch `.github/workflows/remediate-quarantine.yml` (`workflow_dispatch`, max 1 quarantined Pod, allowlisted Telegram User IDs only). *(Local k3d: no public HTTPS callback_query; trigger via GitHub Actions UI/CLI.)*
+            *Target:* `${k8s_cluster_name}` / `${k8s_namespace_name}` / `${service_name}` (`${k8s_pod_name}`)
+            *Query:* `{k8s_cluster_name="${k8s_cluster_name}", service_name="${service_name}", k8s_pod_name="${k8s_pod_name}"}`
+            *Runbook:* `RB-08` | *Dashboard:* `D03`
+            *Action (HITL):* Run `.github/workflows/remediate-quarantine.yml` (`workflow_dispatch`)
 
-  # SOAR Playbook 2 Enrichment (Hub-only: Loki client_ip logs + Thanos/Prometheus)
+  # SOAR Playbook 2 Enrichment (LogQL-backed -> no graph_enricher, recent-error-logs.txt)
   - name: "SoarBlockIpEnrichment"
     triggers:
       - on_prometheus_alert:
@@ -138,17 +159,17 @@ customPlaybooks:
       - on_prometheus_alert:
           alert_name: TeaStoreDistributedAuthBurst
     actions:
-      - graph_enricher:
-          graph_duration_minutes: 15
+      - loki_logs_enricher:
+          limit: 50
       - button_enricher:
           button_text: "Open 03 - DevSecOps & SOAR Governance"
           button_url: "http://localhost:3000/d/multicloud-devsecops-governance/03-devsecops-and-soar-governance"
       - template_enricher:
           template: |
-            *Cluster:* `${k8s_cluster_name}` | *Service:* `${service_name}` | *Suspicious IP:* `${client_ip}`
-            *Loki Evidence (200 lines):* `{k8s_cluster_name="${k8s_cluster_name}", service_name="teastore-webui"} | json | client_ip="${client_ip}"` (`limit=200`)
-            *Note (distributed burst):* For `TeaStoreDistributedAuthBurst`, `${client_ip}` may be empty; inspect top `client_ip` values in Loki before running Playbook 2.
-            *[Approve Block IP]:* Dispatch `.github/workflows/remediate-block-ip.yml` (`workflow_dispatch`, Anti-Lockout enforced, allowlisted Telegram User IDs only).
+            *Target:* `${k8s_cluster_name}` / `${k8s_namespace_name}` / `${service_name}` (`${client_ip}`)
+            *Query:* `{k8s_cluster_name="${k8s_cluster_name}", service_name="teastore-webui"} | json | client_ip="${client_ip}"`
+            *Runbook:* `RB-08` | *Dashboard:* `D03`
+            *Action (HITL):* Run `.github/workflows/remediate-block-ip.yml` (`workflow_dispatch`)
 
 # 4. Robusta Runner (Alertmanager Webhook Receiver + Strictly Read-Only RBAC)
 runner:
@@ -248,6 +269,16 @@ runner:
           optional: true
     - name: NO_PROXY
       value: "localhost,127.0.0.1,.svc,.svc.cluster.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+    - name: PYTHONPATH
+      value: "/app/src:/etc/robusta/custom_playbooks"
+  extraVolumes:
+    - name: custom-playbooks
+      configMap:
+        name: robusta-custom-playbooks
+  extraVolumeMounts:
+    - name: custom-playbooks
+      mountPath: /etc/robusta/custom_playbooks/multicloud_playbooks
+      readOnly: true
 
 # 5. Disable kubewatch completely (no duplicate K8s event triggers, no extra Deployment/RBAC)
 kubewatch:

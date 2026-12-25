@@ -167,7 +167,7 @@ def build_command_center() -> dict:
             [
                 _prom_target(
                     "A",
-                    '100 * (1 - (sum(slo:requests_error:ratio_rate28d{slo="teastore-webui-availability"}) / (1 - 0.995)))',
+                    '100 * (1 - ((1 - pyrra_availability{slo="teastore-webui-availability"}) / (1 - pyrra_objective{slo="teastore-webui-availability"})))',
                     instant=True,
                 )
             ],
@@ -306,23 +306,23 @@ def build_command_center() -> dict:
             [
                 _prom_target(
                     "A",
-                    'slo:requests_error:ratio_rate5m{slo="teastore-webui-availability"} / (1 - 0.995)',
-                    legend="availability 5m burn",
+                    'traces_spanmetrics_calls:burnrate5m{slo="teastore-webui-availability"} / (1 - 0.995)',
+                    legend="webui avail 5m burn",
                 ),
                 _prom_target(
                     "B",
-                    'slo:requests_error:ratio_rate1h{slo="teastore-webui-availability"} / (1 - 0.995)',
-                    legend="availability 1h burn",
+                    'traces_spanmetrics_calls:burnrate1h{slo="teastore-webui-availability"} / (1 - 0.995)',
+                    legend="webui avail 1h burn",
                 ),
                 _prom_target(
                     "C",
-                    'slo:requests_error:ratio_rate5m{slo="teastore-webui-latency"} / (1 - 0.95)',
-                    legend="latency 5m burn",
+                    '(pyrra_errors:rate5m{slo="teastore-webui-latency"} / clamp_min(pyrra_requests:rate5m{slo="teastore-webui-latency"}, 1e-6)) / (1 - 0.95)',
+                    legend="webui latency 5m burn",
                 ),
                 _prom_target(
                     "D",
-                    'slo:requests_error:ratio_rate1h{slo="teastore-webui-latency"} / (1 - 0.95)',
-                    legend="latency 1h burn",
+                    'traces_spanmetrics_calls:burnrate5m{slo="teastore-persistence-azure-availability"} / (1 - 0.995)',
+                    legend="persistence avail 5m burn",
                 ),
             ],
             unit="short",
@@ -338,7 +338,7 @@ def build_command_center() -> dict:
             "targets": [
                 _prom_target(
                     "A",
-                    '100 * avg by (k8s_cluster_name) (k8s_node_cpu_utilization{k8s_cluster_name=~"$cluster"})',
+                    'avg by (k8s_cluster_name) (k8s_node_cpu_usage{k8s_cluster_name=~"$cluster"}) * 25',
                     legend="{{k8s_cluster_name}} CPU%",
                     instant=True,
                 ),
@@ -370,11 +370,14 @@ def build_command_center() -> dict:
             "datasource": DS_PROM,
             "gridPos": {"h": 7, "w": 24, "x": 0, "y": 22},
             "targets": [
-                _prom_target(
-                    "A",
-                    'ALERTS{alertstate="firing",k8s_cluster_name=~"$cluster|^$"}',
-                    instant=True,
-                )
+                {
+                    **_prom_target(
+                        "A",
+                        'ALERTS{alertstate="firing",k8s_cluster_name=~"$cluster|^$"}',
+                        instant=True,
+                    ),
+                    "format": "table",
+                }
             ],
             "transformations": [
                 {
@@ -416,14 +419,14 @@ def build_observability_infra() -> dict:
                 "type": "nodeGraph",
                 "title": "Service Topology",
                 "datasource": DS_TEMPO,
-                "gridPos": {"h": 8, "w": 12, "x": 0, "y": 1},
+                "gridPos": {"h": 13, "w": 24, "x": 0, "y": 1},
                 "targets": [{"datasource": DS_TEMPO, "refId": "A", "queryType": "serviceMap"}],
                 "fieldConfig": {"defaults": {}, "overrides": []},
             },
             _ts(
                 102,
                 "Log Error Rate",
-                {"h": 8, "w": 12, "x": 12, "y": 1},
+                {"h": 6, "w": 24, "x": 0, "y": 14},
                 [
                     _loki_target(
                         "A",
@@ -438,7 +441,7 @@ def build_observability_infra() -> dict:
                 "type": "logs",
                 "title": "Log Stream",
                 "datasource": DS_LOKI,
-                "gridPos": {"h": 8, "w": 12, "x": 0, "y": 9},
+                "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20},
                 "targets": [
                     _loki_target("A", '{k8s_cluster_name=~"$cluster",service_name=~"$service"}')
                 ],
@@ -449,7 +452,7 @@ def build_observability_infra() -> dict:
                 "type": "table",
                 "title": "Slow & Error Traces",
                 "datasource": DS_TEMPO,
-                "gridPos": {"h": 8, "w": 12, "x": 12, "y": 9},
+                "gridPos": {"h": 8, "w": 12, "x": 12, "y": 20},
                 "targets": [
                     {
                         "datasource": DS_TEMPO,
@@ -476,7 +479,7 @@ def build_observability_infra() -> dict:
                 [
                     _prom_target(
                         "A",
-                        'avg by (k8s_cluster_name) (k8s_node_cpu_utilization{k8s_cluster_name=~"$cluster"}) * 100',
+                        'avg by (k8s_cluster_name) (k8s_node_cpu_usage{k8s_cluster_name=~"$cluster"}) * 25',
                         legend="{{k8s_cluster_name}} CPU%",
                     )
                 ],
@@ -500,8 +503,8 @@ def build_observability_infra() -> dict:
                 "OTel Dropped & Refused",
                 {"h": 7, "w": 12, "x": 0, "y": 9},
                 [
-                    _prom_target("A", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} failed spans"),
-                    _prom_target("B", 'sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} refused spans"),
+                    _prom_target("A", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total{k8s_cluster_name=~"$cluster"}[5m])) or vector(0)', legend="{{k8s_cluster_name}} failed spans"),
+                    _prom_target("B", 'sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total{k8s_cluster_name=~"$cluster"}[5m])) or vector(0)', legend="{{k8s_cluster_name}} refused spans"),
                 ],
                 unit="ops",
             ),
@@ -528,7 +531,7 @@ def build_observability_infra() -> dict:
                 "MySQL Ops & Locks",
                 {"h": 7, "w": 24, "x": 0, "y": 16},
                 [
-                    _prom_target("A", 'sum by (command) (rate(mysql_commands_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{command}}"),
+                    _prom_target("A", 'sum by (operation) (rate(mysql_operations_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{operation}}"),
                     _prom_target("B", 'sum(rate(mysql_locks_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="locks/s"),
                 ],
                 unit="ops",

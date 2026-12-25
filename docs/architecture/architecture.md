@@ -129,7 +129,7 @@ Luồng đọc tổng thể trên Hình 1:
 | `kubelet_volume_stats_capacity_bytes` | kubelet ServiceMonitor | Volume total bytes |
 | `mysql_buffer_pool_data_pages` | Azure Edge `mysql` receiver | InnoDB buffer pool data pages |
 | `mysql_buffer_pool_pages` | Azure Edge `mysql` receiver | InnoDB buffer pool pages |
-| `mysql_commands_total` | Azure Edge `mysql` receiver | `MySQLDown` (`absent(...)`) & query rate |
+| `mysql_uptime_seconds_total` / `mysql_operations_total` | Azure Edge `mysql` receiver | `MySQLDown` (`absent(...)`) & query rate |
 | `mysql_handlers_total` | Azure Edge `mysql` receiver | MySQL handler ops |
 | `mysql_locks_total` | Azure Edge `mysql` receiver | MySQL lock waits |
 | `mysql_operations_total` | Azure Edge `mysql` receiver | MySQL total ops |
@@ -183,6 +183,7 @@ Luồng đọc tổng thể trên Hình 1:
 | `traces_service_graph_request_total` | Hub `servicegraph` connector | Service edge call count |
 | `traces_service_graph_unpaired_spans_total` | Hub `servicegraph` connector | Unpaired spans |
 | `traces_spanmetrics_calls_total` | Edge `spanmetrics` connector | RED request & error rate (100% spans) |
+| `traces_spanmetrics_calls:burnrate5m` / `traces_spanmetrics_calls:burnrate1h` | Pyrra SLO recording rules | 5m & 1h availability burn rates |
 | `traces_spanmetrics_duration_milliseconds_bucket` | Edge `spanmetrics` connector | RED latency histogram (100% spans) |
 
 ### 6.3 Logs & Traces

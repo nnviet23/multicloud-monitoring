@@ -10,6 +10,7 @@ venv/
 *.env
 .env.*
 !.env.example
+!.env.enc
 
 # AI Engine Artifacts (datasets, tensors, weights)
 ai-engine/data/raw/*.csv

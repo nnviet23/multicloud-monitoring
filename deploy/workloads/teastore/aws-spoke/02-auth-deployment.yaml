@@ -68,7 +68,7 @@ spec:
             - name: USE_POD_IP
               value: "false"
             - name: JAVA_TOOL_OPTIONS
-              value: "-javaagent:/otel-auto-instrumentation/javaagent.jar -Dkieker.monitoring.skipDefaultAOPConfiguration=true -XX:MaxRAMPercentage=65.0 -XX:+UseSerialGC"
+              value: "-javaagent:/otel-auto-instrumentation/javaagent.jar -Dkieker.monitoring.skipDefaultAOPConfiguration=true -XX:MaxRAMPercentage=50.0 -XX:+UseSerialGC"
             - name: OTEL_SEMCONV_STABILITY_OPT_IN
               value: "http"
             - name: OTEL_SERVICE_NAME
@@ -89,7 +89,7 @@ spec:
               memory: 384Mi
             limits:
               cpu: 500m
-              memory: 512Mi
+              memory: 640Mi
           volumeMounts:
             - name: otel-auto-instrumentation
               mountPath: /otel-auto-instrumentation

@@ -80,8 +80,8 @@
             "uid": "tempo"
           },
           "gridPos": {
-            "h": 8,
-            "w": 12,
+            "h": 13,
+            "w": 24,
             "x": 0,
             "y": 1
           },
@@ -109,10 +109,10 @@
             "uid": "loki"
           },
           "gridPos": {
-            "h": 8,
-            "w": 12,
-            "x": 12,
-            "y": 1
+            "h": 6,
+            "w": 24,
+            "x": 0,
+            "y": 14
           },
           "targets": [
             {
@@ -172,7 +172,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 9
+            "y": 20
           },
           "targets": [
             {
@@ -203,7 +203,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 9
+            "y": 20
           },
           "targets": [
             {
@@ -259,7 +259,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "avg by (k8s_cluster_name) (k8s_node_cpu_utilization{k8s_cluster_name=~\"$cluster\"}) * 100",
+              "expr": "avg by (k8s_cluster_name) (k8s_node_cpu_usage{k8s_cluster_name=~\"$cluster\"}) * 25",
               "legendFormat": "{{k8s_cluster_name}} CPU%"
             }
           ],
@@ -379,7 +379,7 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
+              "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total{k8s_cluster_name=~\"$cluster\"}[5m])) or vector(0)",
               "legendFormat": "{{k8s_cluster_name}} failed spans"
             },
             {
@@ -388,7 +388,7 @@
                 "uid": "prometheus"
               },
               "refId": "B",
-              "expr": "sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
+              "expr": "sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total{k8s_cluster_name=~\"$cluster\"}[5m])) or vector(0)",
               "legendFormat": "{{k8s_cluster_name}} refused spans"
             }
           ],
@@ -517,8 +517,8 @@
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "sum by (command) (rate(mysql_commands_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
-              "legendFormat": "{{command}}"
+              "expr": "sum by (operation) (rate(mysql_operations_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
+              "legendFormat": "{{operation}}"
             },
             {
               "datasource": {

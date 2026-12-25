@@ -137,7 +137,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "100 * (1 - (sum(slo:requests_error:ratio_rate28d{slo=\"teastore-webui-availability\"}) / (1 - 0.995)))",
+          "expr": "100 * (1 - ((1 - pyrra_availability{slo=\"teastore-webui-availability\"}) / (1 - pyrra_objective{slo=\"teastore-webui-availability\"})))",
           "instant": true
         }
       ],
@@ -640,8 +640,8 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "slo:requests_error:ratio_rate5m{slo=\"teastore-webui-availability\"} / (1 - 0.995)",
-          "legendFormat": "availability 5m burn"
+          "expr": "traces_spanmetrics_calls:burnrate5m{slo=\"teastore-webui-availability\"} / (1 - 0.995)",
+          "legendFormat": "webui avail 5m burn"
         },
         {
           "datasource": {
@@ -649,8 +649,8 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "slo:requests_error:ratio_rate1h{slo=\"teastore-webui-availability\"} / (1 - 0.995)",
-          "legendFormat": "availability 1h burn"
+          "expr": "traces_spanmetrics_calls:burnrate1h{slo=\"teastore-webui-availability\"} / (1 - 0.995)",
+          "legendFormat": "webui avail 1h burn"
         },
         {
           "datasource": {
@@ -658,8 +658,8 @@
             "uid": "prometheus"
           },
           "refId": "C",
-          "expr": "slo:requests_error:ratio_rate5m{slo=\"teastore-webui-latency\"} / (1 - 0.95)",
-          "legendFormat": "latency 5m burn"
+          "expr": "(pyrra_errors:rate5m{slo=\"teastore-webui-latency\"} / clamp_min(pyrra_requests:rate5m{slo=\"teastore-webui-latency\"}, 1e-6)) / (1 - 0.95)",
+          "legendFormat": "webui latency 5m burn"
         },
         {
           "datasource": {
@@ -667,8 +667,8 @@
             "uid": "prometheus"
           },
           "refId": "D",
-          "expr": "slo:requests_error:ratio_rate1h{slo=\"teastore-webui-latency\"} / (1 - 0.95)",
-          "legendFormat": "latency 1h burn"
+          "expr": "traces_spanmetrics_calls:burnrate5m{slo=\"teastore-persistence-azure-availability\"} / (1 - 0.995)",
+          "legendFormat": "persistence avail 5m burn"
         }
       ],
       "fieldConfig": {
@@ -732,7 +732,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "100 * avg by (k8s_cluster_name) (k8s_node_cpu_utilization{k8s_cluster_name=~\"$cluster\"})",
+          "expr": "avg by (k8s_cluster_name) (k8s_node_cpu_usage{k8s_cluster_name=~\"$cluster\"}) * 25",
           "legendFormat": "{{k8s_cluster_name}} CPU%",
           "instant": true
         },
@@ -804,7 +804,8 @@
           },
           "refId": "A",
           "expr": "ALERTS{alertstate=\"firing\",k8s_cluster_name=~\"$cluster|^$\"}",
-          "instant": true
+          "instant": true,
+          "format": "table"
         }
       ],
       "transformations": [
