@@ -222,7 +222,7 @@ extraObjects:
                   detection_mode: distributed
                 annotations:
                   summary: "Distributed 401/403 burst (> 100/min across all IPs) on teastore-webui"
-                  description: "Aggregate 401/403 rate exceeded 100/min on {{ $labels.k8s_cluster_name }}/{{ $labels.service_name }}. Inspect top client_ip values in Loki before blocking."
+                  description: "Aggregate 401/403 rate exceeded 100/min on {{`{{ $labels.k8s_cluster_name }}`}}/{{`{{ $labels.service_name }}`}}. Inspect top client_ip values in Loki before blocking."
       k8s-oom-rules.yaml: |
         groups:
           - name: spoke-k8s-oom-alerts
@@ -238,5 +238,5 @@ extraObjects:
                   tier: paging
                   source: loki-ruler
                 annotations:
-                  summary: "Spoke Pod OOMKilled ({{ $labels.k8s_cluster_name }})"
-                  description: "Kubernetes Event OOMKilling/OOMKilled detected on {{ $labels.k8s_cluster_name }} via edge OTel k8sobjects receiver (zero kube-state-metrics overhead)."
+                  summary: "Spoke Pod OOMKilled ({{`{{ $labels.k8s_cluster_name }}`}})"
+                  description: "Kubernetes Event OOMKilling/OOMKilled detected on {{`{{ $labels.k8s_cluster_name }}`}} via edge OTel k8sobjects receiver (zero kube-state-metrics overhead)."
