@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>D6. CI/CD 7+3 Pipeline &amp; Supply-Chain Hardening</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #ffffff;
+    color: #2d3142;
+    font-family: 'Geist', system-ui, -apple-system, sans-serif;
+    padding: 28px 32px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .header {
+    width: 100%;
+    max-width: 1120px;
+    margin-bottom: 14px;
+  }
+  .eyebrow {
+    font-family: 'Geist Mono', ui-monospace, Menlo, monospace;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #4f5d75;
+    margin-bottom: 4px;
+  }
+  h1 {
+    font-family: 'Instrument Serif', 'Noto Serif', serif;
+    font-size: 28px;
+    font-weight: 400;
+    color: #2d3142;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+  .diagram-scroll {
+    width: 100%;
+    max-width: 1120px;
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    min-width: 1120px;
+    height: auto;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="eyebrow">PROCESS · LEAST-PRIVILEGE PERMISSIONS: {} · COSIGN KEYLESS OIDC</div>
+    <h1>CI/CD 7+3 Pipeline &amp; Supply-Chain Hardening</h1>
+  </div>
+  <div class="diagram-scroll">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560"
+         role="img" aria-labelledby="d6-cicd-7-plus-3-title d6-cicd-7-plus-3-desc">
+      <title id="d6-cicd-7-plus-3-title">D6. CI/CD 7+3 Pipeline &amp; Supply-Chain Hardening</title>
+      <desc id="d6-cicd-7-plus-3-desc">Seven-stage fail-fast CI pipeline feeding a three-stage push-based CD workflow with Cosign keyless OIDC verification, staging live deploy, and production dry-run diff.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+        </marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+        </marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/>
+        </marker>
+      </defs>
+      <rect width="100%" height="100%" fill="#ffffff"/>
+      <!-- Zones -->
+      <rect x="32" y="32" width="1056" height="136" rx="8" fill="#f8fafc" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4"/><rect x="44" y="24" width="212" height="16" rx="2" fill="#ffffff"/><text x="52" y="35" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">CI PIPELINE · STAGES 1 TO 7 (CI.YML)</text>
+  <rect x="32" y="224" width="1056" height="140" rx="8" fill="#f8fafc" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4"/><rect x="44" y="216" width="216" height="16" rx="2" fill="#ffffff"/><text x="52" y="227" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">CD PIPELINE · STAGES 8 TO 10 (CD.YML)</text>
+  <rect x="32" y="412" width="1056" height="72" rx="8" fill="#ffffff" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4"/><rect x="44" y="404" width="228" height="16" rx="2" fill="#ffffff"/><text x="52" y="415" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">LOCAL DELIVERY CONTROL PLANE (MAKEFILE)</text>
+      <!-- Arrows (drawn before boxes) -->
+      <path d="M172,104 L188,104" fill="none" stroke="#4f5d75" stroke-width="1.1" marker-end="url(#arrow)"/>
+  <path d="M324,104 L340,104" fill="none" stroke="#4f5d75" stroke-width="1.1" marker-end="url(#arrow)"/>
+  <path d="M472,104 L488,104" fill="none" stroke="#4f5d75" stroke-width="1.1" marker-end="url(#arrow)"/>
+  <path d="M628,104 L644,104" fill="none" stroke="#4f5d75" stroke-width="1.1" marker-end="url(#arrow)"/>
+  <path d="M788,104 L804,104" fill="none" stroke="#4f5d75" stroke-width="1.1" marker-end="url(#arrow)"/>
+  <path d="M944,104 L960,104" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+  <path d="M1016,148 L1016.0,188.0 Q1016,196 1008.0,196.0 L276.0,196.0 Q268,196 268.0,204.0 L268,260" fill="none" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow-accent)"/>
+  <path d="M424,304 L464,304" fill="none" stroke="#2e5aa8" stroke-width="1.1" marker-end="url(#arrow-link)"/>
+  <path d="M712,304 L768,304" fill="none" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+  <path d="M164,432 L164,348" fill="none" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+  <path d="M416,432 L416.0,400.0 Q416,392 408.0,392.0 L24.0,392.0 Q16,392 16.0,384.0 L16.0,112.0 Q16,104 24.0,104.0 L48,104" fill="none" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <!-- Arrow Labels (opaque masks above arrows, clear of nodes) -->
+      <rect x="580" y="176" width="72" height="12" rx="2" fill="#ffffff"/><text x="616" y="185" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">COSIGN OIDC</text>
+  <rect x="726" y="282" width="28" height="12" rx="2" fill="#ffffff"/><text x="740" y="291" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">DRY</text>
+  <rect x="130" y="380" width="68" height="12" rx="2" fill="#ffffff"/><text x="164" y="389" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">DEPLOY CLI</text>
+  <rect x="256" y="372" width="68" height="12" rx="2" fill="#ffffff"/><text x="290" y="381" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">MIRRORS S1</text>
+      <!-- Nodes -->
+      <rect x="48" y="60" width="124" height="88" rx="6" fill="#ffffff"/>
+  <rect x="48" y="60" width="124" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="56" y="66" width="32" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+  <text x="72.0" y="75" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">FAIL</text>
+  <text x="110.0" y="102.2" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">S1 · Local</text>
+  <text x="110.0" y="120.7" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">make validate</text>
+  <text x="110.0" y="136.6" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">pre-commit Gitleaks</text>
+  <rect x="188" y="60" width="136" height="88" rx="6" fill="#ffffff"/>
+  <rect x="188" y="60" width="136" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="196" y="66" width="32" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+  <text x="212.0" y="75" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">FAIL</text>
+  <g transform="translate(302.0,66.0) scale(0.5833)" fill="#E6522C" aria-hidden="true"><path d="M12 0C5.373 0 0 5.372 0 12c0 6.627 5.373 12 12 12s12-5.373 12-12c0-6.628-5.373-12-12-12zm0 22.46c-1.885 0-3.414-1.26-3.414-2.814h6.828c0 1.553-1.528 2.813-3.414 2.813zm5.64-3.745H6.36v-2.046h11.28v2.046zm-.04-3.098H6.391c-.037-.043-.075-.086-.111-.13-1.155-1.401-1.427-2.133-1.69-2.879-.005-.025 1.4.287 2.395.511 0 0 .513.119 1.262.255-.72-.843-1.147-1.915-1.147-3.01 0-2.406 1.845-4.508 1.18-6.207.648.053 1.34 1.367 1.387 3.422.689-.951.977-2.69.977-3.755 0-1.103.727-2.385 1.454-2.429-.648 1.069.168 1.984.894 4.256.272.854.237 2.29.447 3.201.07-1.892.395-4.652 1.595-5.605-.529 1.2.079 2.702.494 3.424.671 1.164 1.078 2.047 1.078 3.716a4.642 4.642 0 01-1.11 2.996c.792-.149 1.34-.283 1.34-.283l2.573-.502s-.374 1.538-1.81 3.019z"/></g>
+  <text x="256.0" y="102.2" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">S2 · Lint</text>
+  <text x="256.0" y="120.7" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">Ruff, yamllint</text>
+  <text x="256.0" y="136.6" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">Weaver, promtool</text>
+  <rect x="340" y="60" width="132" height="88" rx="6" fill="#ffffff"/>
+  <rect x="340" y="60" width="132" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="348" y="66" width="32" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+  <text x="364.0" y="75" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">FAIL</text>
+  <g transform="translate(450.0,66.0) scale(0.5833)" fill="#0F1689" aria-hidden="true"><path d="M12.337 0c-.475 0-.861 1.016-.861 2.269 0 .527.069 1.011.183 1.396a8.514 8.514 0 0 0-3.961 1.22 5.229 5.229 0 0 0-.595-1.093c-.606-.866-1.34-1.436-1.79-1.43a.381.381 0 0 0-.217.066c-.39.273-.123 1.326.596 2.353.267.381.559.705.84.948a8.683 8.683 0 0 0-1.528 1.716h1.734a7.179 7.179 0 0 1 5.381-2.421 7.18 7.18 0 0 1 5.382 2.42h1.733a8.687 8.687 0 0 0-1.32-1.53c.35-.249.735-.643 1.078-1.133.719-1.027.986-2.08.596-2.353a.382.382 0 0 0-.217-.065c-.45-.007-1.184.563-1.79 1.43a4.897 4.897 0 0 0-.676 1.325 8.52 8.52 0 0 0-3.899-1.42c.12-.39.193-.887.193-1.429 0-1.253-.386-2.269-.862-2.269zM1.624 9.443v5.162h1.358v-1.968h1.64v1.968h1.357V9.443H4.62v1.838H2.98V9.443zm5.912 0v5.162h3.21v-1.108H8.893v-.95h1.64v-1.142h-1.64v-.84h1.853V9.443zm4.698 0v5.162h3.218v-1.362h-1.86v-3.8zm4.706 0v5.162h1.364v-2.643l1.357 1.225 1.35-1.232v2.65h1.365V9.443h-.614l-2.1 1.914-2.109-1.914zm-11.82 7.28a8.688 8.688 0 0 0 1.412 1.548 5.206 5.206 0 0 0-.841.948c-.719 1.027-.985 2.08-.596 2.353.39.273 1.289-.338 2.007-1.364a5.23 5.23 0 0 0 .595-1.092 8.514 8.514 0 0 0 3.961 1.219 5.01 5.01 0 0 0-.183 1.396c0 1.253.386 2.269.861 2.269.476 0 .862-1.016.862-2.269 0-.542-.072-1.04-.193-1.43a8.52 8.52 0 0 0 3.9-1.42c.121.4.352.865.675 1.327.719 1.026 1.617 1.637 2.007 1.364.39-.273.123-1.326-.596-2.353-.343-.49-.727-.885-1.077-1.135a8.69 8.69 0 0 0 1.202-1.36h-1.771a7.174 7.174 0 0 1-5.227 2.252 7.174 7.174 0 0 1-5.226-2.252z"/></g>
+  <text x="406.0" y="102.2" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">S3 · Render</text>
+  <text x="406.0" y="120.7" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">23 Kust, 9 Helm</text>
+  <text x="406.0" y="136.6" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">Kubeconform</text>
+  <rect x="488" y="60" width="140" height="88" rx="6" fill="#ffffff"/>
+  <rect x="488" y="60" width="140" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="496" y="66" width="32" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+  <text x="512.0" y="75" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">FAIL</text>
+  <g transform="translate(606.0,66.0) scale(0.5833)" fill="#3776AB" aria-hidden="true"><path d="M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z"/></g>
+  <text x="558.0" y="102.2" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">S4 · Tests</text>
+  <text x="558.0" y="120.7" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">dashboard check</text>
+  <text x="558.0" y="136.6" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">pytest | env contract</text>
+  <rect x="644" y="60" width="144" height="88" rx="6" fill="#ffffff"/>
+  <rect x="644" y="60" width="144" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="652" y="66" width="32" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+  <text x="668.0" y="75" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">FAIL</text>
+  <g transform="translate(766.0,66.0) scale(0.5833)" fill="#F5A800" aria-hidden="true"><path d="M12.6974 13.1173c-1.0224 1.0224-1.0224 2.68 0 3.7024 1.0224 1.0224 2.68 1.0224 3.7024 0 1.0224-1.0223 1.0224-2.68 0-3.7024-1.0223-1.0223-2.68-1.0223-3.7024 0zm2.7677 2.7701c-.5063.5063-1.3267.5063-1.833 0s-.5063-1.3266 0-1.833c.5063-.5062 1.3267-.5062 1.833 0 .5063.504.5063 1.3267 0 1.833zM16.356.2355l-1.6041 1.6042c-.314.314-.314.83 0 1.144L21.015 9.247c.314.314.83.314 1.144 0l1.6042-1.6041c.314-.314.314-.83 0-1.144L17.4976.2354c-.314-.314-.8276-.314-1.1416 0zM5.1173 20.734c.2848-.2848.2848-.7497 0-1.0345l-.8155-.8155c-.2848-.2848-.7497-.2848-1.0345 0l-1.6845 1.6845-.0024.0024-.4625-.4625c-.2556-.2556-.6718-.2556-.925 0-.2556.2556-.2556.6718 0 .925l2.775 2.775c.2556.2556.6718.2556.925 0 .2532-.2556.2556-.6718 0-.925l-.4625-.4625.0024-.0024zm8.4856-15.893-3.5637 3.5637c-.3164.3164-.3164.8374 0 1.1538l2.2006 2.2005c1.5554-1.1197 3.7365-.981 5.1361.4187l1.7819-1.7818c.3164-.3165.3164-.8374 0-1.1538l-4.401-4.401c-.3165-.319-.8374-.319-1.1539 0zm-2.2881 7.8455-1.2999-1.2999c-.3043-.3043-.8033-.3043-1.1076 0l-4.5836 4.586c-.3042.3043-.3042.8033 0 1.1076l2.5973 2.5973c.3043.3043.8033.3043 1.1076 0l2.9478-2.9527c-.6231-1.2877-.5112-2.8431.3384-4.0383z"/></g>
+  <text x="716.0" y="102.2" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">S5 · OTel Val</text>
+  <text x="716.0" y="120.7" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">validate_otel_rules</text>
+  <text x="716.0" y="136.6" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">otelcol validate</text>
+  <rect x="804" y="60" width="140" height="88" rx="6" fill="#ffffff"/>
+  <rect x="804" y="60" width="140" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="812" y="66" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+  <text x="826.0" y="75" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">SEC</text>
+  <g transform="translate(922.0,66.0) scale(0.5833)" fill="#1904DA" aria-hidden="true"><path d="M4.375 7.311 1.962 5.918a.1.1 0 0 1 0-.174L11.828.047a.343.343 0 0 1 .344 0l9.864 5.696a.1.1 0 0 1 0 .175L19.624 7.31a.962.962 0 0 1-.052-.074c-.914-1.478-2.124-2.592-3.596-3.31-4.088-1.994-9.164-.505-11.6 3.385ZM12.262 23.899v-3.14c5.693-2.087 9.01-7.766 7.588-12.985l2.436-1.42a.1.1 0 0 1 .151.088v11.645a.1.1 0 0 1-.05.087l-9.973 5.812a.1.1 0 0 1-.152-.087Zm-.559-3.141v3.14a.1.1 0 0 1-.151.086l-9.933-5.81a.114.114 0 0 1-.056-.099V6.436a.1.1 0 0 1 .15-.087l2.44 1.41c-1.455 5.307 1.846 10.993 7.55 13ZM7.013 8.834 4.807 7.561c2.306-3.665 7.094-5.066 10.95-3.186 1.385.676 2.526 1.727 3.39 3.124l.04.062-2.195 1.268a5.57 5.57 0 0 0-2.429-2.307c-2.603-1.27-5.901-.253-7.552 2.311Zm9.337 5.2c.813-1.371 1.088-2.99.798-4.685l2.255-1.314c1.245 4.86-1.864 10.169-7.14 12.192v-3.072c1.86-.67 3.272-1.747 4.087-3.12ZM4.6 8.018l2.27 1.31c-.225 1.571.112 3.204.951 4.606.919 1.536 2.225 2.629 3.881 3.25v3.045C6.327 18.25 3.297 13.042 4.601 8.017Zm5.303 2.486-2.459-1.42c1.52-2.34 4.53-3.268 6.9-2.112a5.075 5.075 0 0 1 2.216 2.108l-2.471 1.427a2.311 2.311 0 0 0-2.03-1.195c-.825 0-1.645.43-2.156 1.192Zm4.338.522 2.443-1.408c.22 1.51-.043 2.945-.765 4.162-.735 1.238-1.998 2.224-3.658 2.856v-2.631c1.25-.691 1.968-1.771 1.98-2.979ZM8.25 13.676A6.576 6.576 0 0 1 7.34 9.6l2.446 1.412c-.016 1.271.73 2.437 1.917 2.997v2.624a6.977 6.977 0 0 1-3.453-2.956Zm3.853-.148-.137.073-.157-.075c-1.023-.504-1.524-1.606-1.557-2.417a1.99 1.99 0 0 1 .004-.23 2.153 2.153 0 0 1 1.163-.957c.508-.178 1.034-.153 1.444.071.6.327.84.797.86.86.008.156.004.253.004.256-.038.981-.63 1.863-1.624 2.419Z"/></g>
+  <text x="874.0" y="102.2" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">S6 · Security</text>
+  <text x="874.0" y="120.7" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">Gitleaks, Bandit</text>
+  <text x="874.0" y="136.6" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">Kyverno, Trivy*</text>
+  <rect x="960" y="60" width="112" height="88" rx="6" fill="#ffffff"/>
+  <rect x="960" y="60" width="112" height="88" rx="6" fill="rgba(191,69,32,0.06)" stroke="#bf4520" stroke-width="1.3"/>
+  <rect x="968" y="66" width="32" height="12" rx="2" fill="none" stroke="#bf4520" stroke-opacity="0.45" stroke-width="0.8"/>
+  <text x="984.0" y="75" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">OIDC</text>
+  <g transform="translate(1050.0,66.0) scale(0.5833)" fill="#2088FF" aria-hidden="true"><path d="M10.984 13.836a.5.5 0 0 1-.353-.146l-.745-.743a.5.5 0 1 1 .706-.708l.392.391 1.181-1.18a.5.5 0 0 1 .708.707l-1.535 1.533a.504.504 0 0 1-.354.146zm9.353-.147l1.534-1.532a.5.5 0 0 0-.707-.707l-1.181 1.18-.392-.391a.5.5 0 1 0-.706.708l.746.743a.497.497 0 0 0 .706-.001zM4.527 7.452l2.557-1.585A1 1 0 0 0 7.09 4.17L4.533 2.56A1 1 0 0 0 3 3.406v3.196a1.001 1.001 0 0 0 1.527.85zm2.03-2.436L4 6.602V3.406l2.557 1.61zM24 12.5c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3h-2.08a3.503 3.503 0 0 1-3.46 3 3.502 3.502 0 0 1-3.46-3h-.558c-.972 0-1.85-.399-2.482-1.042V17c0 1.654 1.346 3 3 3h.04c.244-1.693 1.7-3 3.46-3 1.93 0 3.5 1.57 3.5 3.5S13.43 24 11.5 24a3.502 3.502 0 0 1-3.46-3H8c-2.206 0-4-1.794-4-4V9.899A5.008 5.008 0 0 1 0 5c0-2.757 2.243-5 5-5s5 2.243 5 5a5.005 5.005 0 0 1-4.952 4.998A2.482 2.482 0 0 0 7.482 12h.558c.244-1.693 1.7-3 3.46-3a3.502 3.502 0 0 1 3.46 3h2.08a3.503 3.503 0 0 1 3.46-3c1.93 0 3.5 1.57 3.5 3.5zm-15 8c0 1.378 1.122 2.5 2.5 2.5s2.5-1.122 2.5-2.5-1.122-2.5-2.5-2.5S9 19.122 9 20.5zM5 9c2.206 0 4-1.794 4-4S7.206 1 5 1 1 2.794 1 5s1.794 4 4 4zm9 3.5c0-1.378-1.122-2.5-2.5-2.5S9 11.122 9 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm9 0c0-1.378-1.122-2.5-2.5-2.5S18 11.122 18 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm-13 8a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm2 0a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm12 0c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3.002c-.007.001-.013.005-.021.005l-.506.017h-.017a.5.5 0 0 1-.016-.999l.506-.017c.018-.002.035.006.052.007A3.503 3.503 0 0 1 20.5 17c1.93 0 3.5 1.57 3.5 3.5zm-1 0c0-1.378-1.122-2.5-2.5-2.5S18 19.122 18 20.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5z"/></g>
+  <text x="1016.0" y="102.2" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">S7 · Bundle</text>
+  <text x="1016.0" y="120.7" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">id-token: write</text>
+  <text x="1016.0" y="136.6" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">Cosign sign</text>
+  <rect x="48" y="260" width="376" height="88" rx="6" fill="#ffffff"/>
+  <rect x="48" y="260" width="376" height="88" rx="6" fill="rgba(191,69,32,0.06)" stroke="#bf4520" stroke-width="1.3"/>
+  <rect x="56" y="266" width="32" height="12" rx="2" fill="none" stroke="#bf4520" stroke-opacity="0.45" stroke-width="0.8"/>
+  <text x="72.0" y="275" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">LIVE</text>
+  <g transform="translate(402.0,266.0) scale(0.5833)" fill="#326CE5" aria-hidden="true"><path d="M10.204 14.35l.007.01-.999 2.413a5.171 5.171 0 0 1-2.075-2.597l2.578-.437.004.005a.44.44 0 0 1 .484.606zm-.833-2.129a.44.44 0 0 0 .173-.756l.002-.011L7.585 9.7a5.143 5.143 0 0 0-.73 3.255l2.514-.725.002-.009zm1.145-1.98a.44.44 0 0 0 .699-.337l.01-.005.15-2.62a5.144 5.144 0 0 0-3.01 1.442l2.147 1.523.004-.002zm.76 2.75l.723.349.722-.347.18-.78-.5-.623h-.804l-.5.623.179.779zm1.5-3.095a.44.44 0 0 0 .7.336l.008.003 2.134-1.513a5.188 5.188 0 0 0-2.992-1.442l.148 2.615.002.001zm10.876 5.97l-5.773 7.181a1.6 1.6 0 0 1-1.248.594l-9.261.003a1.6 1.6 0 0 1-1.247-.596l-5.776-7.18a1.583 1.583 0 0 1-.307-1.34L2.1 5.573c.108-.47.425-.864.863-1.073L11.305.513a1.606 1.606 0 0 1 1.385 0l8.345 3.985c.438.209.755.604.863 1.073l2.062 8.955c.108.47-.005.963-.308 1.34zm-3.289-2.057c-.042-.01-.103-.026-.145-.034-.174-.033-.315-.025-.479-.038-.35-.037-.638-.067-.895-.148-.105-.04-.18-.165-.216-.216l-.201-.059a6.45 6.45 0 0 0-.105-2.332 6.465 6.465 0 0 0-.936-2.163c.052-.047.15-.133.177-.159.008-.09.001-.183.094-.282.197-.185.444-.338.743-.522.142-.084.273-.137.415-.242.032-.024.076-.062.11-.089.24-.191.295-.52.123-.736-.172-.216-.506-.236-.745-.045-.034.027-.08.062-.111.088-.134.116-.217.23-.33.35-.246.25-.45.458-.673.609-.097.056-.239.037-.303.033l-.19.135a6.545 6.545 0 0 0-4.146-2.003l-.012-.223c-.065-.062-.143-.115-.163-.25-.022-.268.015-.557.057-.905.023-.163.061-.298.068-.475.001-.04-.001-.099-.001-.142 0-.306-.224-.555-.5-.555-.275 0-.499.249-.499.555l.001.014c0 .041-.002.092 0 .128.006.177.044.312.067.475.042.348.078.637.056.906a.545.545 0 0 1-.162.258l-.012.211a6.424 6.424 0 0 0-4.166 2.003 8.373 8.373 0 0 1-.18-.128c-.09.012-.18.04-.297-.029-.223-.15-.427-.358-.673-.608-.113-.12-.195-.234-.329-.349-.03-.026-.077-.062-.111-.088a.594.594 0 0 0-.348-.132.481.481 0 0 0-.398.176c-.172.216-.117.546.123.737l.007.005.104.083c.142.105.272.159.414.242.299.185.546.338.743.522.076.082.09.226.1.288l.16.143a6.462 6.462 0 0 0-1.02 4.506l-.208.06c-.055.072-.133.184-.215.217-.257.081-.546.11-.895.147-.164.014-.305.006-.48.039-.037.007-.09.02-.133.03l-.004.002-.007.002c-.295.071-.484.342-.423.608.061.267.349.429.645.365l.007-.001.01-.003.129-.029c.17-.046.294-.113.448-.172.33-.118.604-.217.87-.256.112-.009.23.069.288.101l.217-.037a6.5 6.5 0 0 0 2.88 3.596l-.09.218c.033.084.069.199.044.282-.097.252-.263.517-.452.813-.091.136-.185.242-.268.399-.02.037-.045.095-.064.134-.128.275-.034.591.213.71.248.12.556-.007.69-.282v-.002c.02-.039.046-.09.062-.127.07-.162.094-.301.144-.458.132-.332.205-.68.387-.897.05-.06.13-.082.215-.105l.113-.205a6.453 6.453 0 0 0 4.609.012l.106.192c.086.028.18.042.256.155.136.232.229.507.342.84.05.156.074.295.145.457.016.037.043.09.062.129.133.276.442.402.69.282.247-.118.341-.435.213-.71-.02-.039-.045-.096-.065-.134-.083-.156-.177-.261-.268-.398-.19-.296-.346-.541-.443-.793-.04-.13.007-.21.038-.294-.018-.022-.059-.144-.083-.202a6.499 6.499 0 0 0 2.88-3.622c.064.01.176.03.213.038.075-.05.144-.114.28-.104.266.039.54.138.87.256.154.06.277.128.448.173.036.01.088.019.13.028l.009.003.007.001c.297.064.584-.098.645-.365.06-.266-.128-.537-.423-.608zM16.4 9.701l-1.95 1.746v.005a.44.44 0 0 0 .173.757l.003.01 2.526.728a5.199 5.199 0 0 0-.108-1.674A5.208 5.208 0 0 0 16.4 9.7zm-4.013 5.325a.437.437 0 0 0-.404-.232.44.44 0 0 0-.372.233h-.002l-1.268 2.292a5.164 5.164 0 0 0 3.326.003l-1.27-2.296h-.01zm1.888-1.293a.44.44 0 0 0-.27.036.44.44 0 0 0-.214.572l-.003.004 1.01 2.438a5.15 5.15 0 0 0 2.081-2.615l-2.6-.44-.004.005z"/></g>
+  <text x="236.0" y="302.2" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">S8 · Deploy Staging (self-hosted)</text>
+  <text x="236.0" y="320.7" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">verify-blob | publish SARIF :4318</text>
+  <text x="236.0" y="336.6" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">deploy --delta | verify metrics (auto-rollback) | e2e</text>
+  <rect x="464" y="260" width="248" height="88" rx="6" fill="#ffffff"/>
+  <rect x="464" y="260" width="248" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="472" y="266" width="36" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+  <text x="490.0" y="275" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">AUDIT</text>
+  <g transform="translate(690.0,266.0) scale(0.5833)" fill="#181717" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></g>
+  <text x="588.0" y="302.2" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">S9 · Pre-Promotion Gate</text>
+  <text x="588.0" y="320.7" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">approve-production</text>
+  <text x="588.0" y="336.6" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">workflow_dispatch audit trail</text>
+  <rect x="768" y="260" width="304" height="88" rx="6" fill="#ffffff"/>
+  <rect x="768" y="260" width="304" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1" stroke-dasharray="5,4"/>
+  <rect x="776" y="266" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+  <text x="790.0" y="275" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">DRY</text>
+  <g transform="translate(1050.0,266.0) scale(0.5833)" fill="#326CE5" aria-hidden="true"><path d="M10.204 14.35l.007.01-.999 2.413a5.171 5.171 0 0 1-2.075-2.597l2.578-.437.004.005a.44.44 0 0 1 .484.606zm-.833-2.129a.44.44 0 0 0 .173-.756l.002-.011L7.585 9.7a5.143 5.143 0 0 0-.73 3.255l2.514-.725.002-.009zm1.145-1.98a.44.44 0 0 0 .699-.337l.01-.005.15-2.62a5.144 5.144 0 0 0-3.01 1.442l2.147 1.523.004-.002zm.76 2.75l.723.349.722-.347.18-.78-.5-.623h-.804l-.5.623.179.779zm1.5-3.095a.44.44 0 0 0 .7.336l.008.003 2.134-1.513a5.188 5.188 0 0 0-2.992-1.442l.148 2.615.002.001zm10.876 5.97l-5.773 7.181a1.6 1.6 0 0 1-1.248.594l-9.261.003a1.6 1.6 0 0 1-1.247-.596l-5.776-7.18a1.583 1.583 0 0 1-.307-1.34L2.1 5.573c.108-.47.425-.864.863-1.073L11.305.513a1.606 1.606 0 0 1 1.385 0l8.345 3.985c.438.209.755.604.863 1.073l2.062 8.955c.108.47-.005.963-.308 1.34zm-3.289-2.057c-.042-.01-.103-.026-.145-.034-.174-.033-.315-.025-.479-.038-.35-.037-.638-.067-.895-.148-.105-.04-.18-.165-.216-.216l-.201-.059a6.45 6.45 0 0 0-.105-2.332 6.465 6.465 0 0 0-.936-2.163c.052-.047.15-.133.177-.159.008-.09.001-.183.094-.282.197-.185.444-.338.743-.522.142-.084.273-.137.415-.242.032-.024.076-.062.11-.089.24-.191.295-.52.123-.736-.172-.216-.506-.236-.745-.045-.034.027-.08.062-.111.088-.134.116-.217.23-.33.35-.246.25-.45.458-.673.609-.097.056-.239.037-.303.033l-.19.135a6.545 6.545 0 0 0-4.146-2.003l-.012-.223c-.065-.062-.143-.115-.163-.25-.022-.268.015-.557.057-.905.023-.163.061-.298.068-.475.001-.04-.001-.099-.001-.142 0-.306-.224-.555-.5-.555-.275 0-.499.249-.499.555l.001.014c0 .041-.002.092 0 .128.006.177.044.312.067.475.042.348.078.637.056.906a.545.545 0 0 1-.162.258l-.012.211a6.424 6.424 0 0 0-4.166 2.003 8.373 8.373 0 0 1-.18-.128c-.09.012-.18.04-.297-.029-.223-.15-.427-.358-.673-.608-.113-.12-.195-.234-.329-.349-.03-.026-.077-.062-.111-.088a.594.594 0 0 0-.348-.132.481.481 0 0 0-.398.176c-.172.216-.117.546.123.737l.007.005.104.083c.142.105.272.159.414.242.299.185.546.338.743.522.076.082.09.226.1.288l.16.143a6.462 6.462 0 0 0-1.02 4.506l-.208.06c-.055.072-.133.184-.215.217-.257.081-.546.11-.895.147-.164.014-.305.006-.48.039-.037.007-.09.02-.133.03l-.004.002-.007.002c-.295.071-.484.342-.423.608.061.267.349.429.645.365l.007-.001.01-.003.129-.029c.17-.046.294-.113.448-.172.33-.118.604-.217.87-.256.112-.009.23.069.288.101l.217-.037a6.5 6.5 0 0 0 2.88 3.596l-.09.218c.033.084.069.199.044.282-.097.252-.263.517-.452.813-.091.136-.185.242-.268.399-.02.037-.045.095-.064.134-.128.275-.034.591.213.71.248.12.556-.007.69-.282v-.002c.02-.039.046-.09.062-.127.07-.162.094-.301.144-.458.132-.332.205-.68.387-.897.05-.06.13-.082.215-.105l.113-.205a6.453 6.453 0 0 0 4.609.012l.106.192c.086.028.18.042.256.155.136.232.229.507.342.84.05.156.074.295.145.457.016.037.043.09.062.129.133.276.442.402.69.282.247-.118.341-.435.213-.71-.02-.039-.045-.096-.065-.134-.083-.156-.177-.261-.268-.398-.19-.296-.346-.541-.443-.793-.04-.13.007-.21.038-.294-.018-.022-.059-.144-.083-.202a6.499 6.499 0 0 0 2.88-3.622c.064.01.176.03.213.038.075-.05.144-.114.28-.104.266.039.54.138.87.256.154.06.277.128.448.173.036.01.088.019.13.028l.009.003.007.001c.297.064.584-.098.645-.365.06-.266-.128-.537-.423-.608zM16.4 9.701l-1.95 1.746v.005a.44.44 0 0 0 .173.757l.003.01 2.526.728a5.199 5.199 0 0 0-.108-1.674A5.208 5.208 0 0 0 16.4 9.7zm-4.013 5.325a.437.437 0 0 0-.404-.232.44.44 0 0 0-.372.233h-.002l-1.268 2.292a5.164 5.164 0 0 0 3.326.003l-1.27-2.296h-.01zm1.888-1.293a.44.44 0 0 0-.27.036.44.44 0 0 0-.214.572l-.003.004 1.01 2.438a5.15 5.15 0 0 0 2.081-2.615l-2.6-.44-.004.005z"/></g>
+  <text x="920.0" y="302.2" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">S10 · Production Dry-Run</text>
+  <text x="920.0" y="320.7" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">environment: production</text>
+  <text x="920.0" y="336.6" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">kubectl diff (exit 0/1 valid)</text>
+  <rect x="48" y="432" width="232" height="40" rx="6" fill="#ffffff"/>
+  <rect x="48" y="432" width="232" height="40" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="56" y="438" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+  <text x="70.0" y="447" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CMD</text>
+  <text x="164.0" y="454.4" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">make up</text>
+  <text x="164.0" y="464.0" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">mirrors, k3d, deploy</text>
+  <rect x="312" y="432" width="232" height="40" rx="6" fill="#ffffff"/>
+  <rect x="312" y="432" width="232" height="40" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="320" y="438" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+  <text x="334.0" y="447" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CMD</text>
+  <text x="428.0" y="454.4" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">make validate</text>
+  <text x="428.0" y="464.0" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">static checks</text>
+  <rect x="576" y="432" width="232" height="40" rx="6" fill="#ffffff"/>
+  <rect x="576" y="432" width="232" height="40" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="584" y="438" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+  <text x="598.0" y="447" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CMD</text>
+  <text x="692.0" y="454.4" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">make status</text>
+  <text x="692.0" y="464.0" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">pods, probes, certs</text>
+  <rect x="840" y="432" width="232" height="40" rx="6" fill="#ffffff"/>
+  <rect x="840" y="432" width="232" height="40" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <rect x="848" y="438" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+  <text x="862.0" y="447" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CMD</text>
+  <text x="956.0" y="454.4" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">make down</text>
+  <text x="956.0" y="464.0" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">keeps mirror cache</text>
+      <!-- Legend -->
+      <line x1="32" y1="508" x2="1088" y2="508" stroke="rgba(45,49,66,0.14)" stroke-width="0.9"/>
+  <line x1="32" y1="523" x2="56" y2="523" stroke="#4f5d75" stroke-width="1.1" marker-end="url(#arrow)"/>
+  <text x="64" y="526" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace">Hard-fail gate</text>
+  <line x1="170" y1="523" x2="194" y2="523" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+  <text x="202" y="526" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace">Cosign OIDC promotion</text>
+  <line x1="347" y1="523" x2="371" y2="523" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+  <text x="379" y="526" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace">Approval handoff</text>
+  <rect x="500" y="517" width="16" height="12" rx="3" fill="rgba(191,69,32,0.06)" stroke="#bf4520" stroke-width="1.2"/>
+  <text x="528" y="526" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace">Focal stage</text>
+  <line x1="617" y1="523" x2="641" y2="523" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+  <text x="649" y="526" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace">Local / dry-run link</text>
+    </svg>
+  </div>
+</body>
+</html>

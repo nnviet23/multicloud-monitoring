@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>D1. Master End-to-End Multi-Cluster Architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #ffffff;
+    color: #2d3142;
+    font-family: 'Geist', system-ui, -apple-system, sans-serif;
+    padding: 24px 28px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .header {
+    width: 100%;
+    max-width: 2120px;
+    margin-bottom: 12px;
+  }
+  .eyebrow {
+    font-family: 'Geist Mono', ui-monospace, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #4f5d75;
+    margin-bottom: 4px;
+  }
+  h1 {
+    font-family: 'Instrument Serif', 'Noto Serif', serif;
+    font-size: 36px;
+    font-weight: 400;
+    color: #2d3142;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+  .diagram-scroll {
+    width: 100%;
+    max-width: 2120px;
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    min-width: 2120px;
+    height: auto;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="eyebrow">ARCHITECTURE | MC-MONITORING-NET (172.28.0.0/16) | WSL2 4 VCPU / 20 GB</div>
+    <h1>Master End-to-End Multi-Cluster Hub-Spoke Architecture</h1>
+  </div>
+  <div class="diagram-scroll">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2120 1040" width="2120" height="1040"
+         role="img" aria-labelledby="d1-master-title d1-master-desc">
+      <title id="d1-master-title">D1. Master End-to-End Multi-Cluster Hub-Spoke Architecture</title>
+      <desc id="d1-master-desc">Full end-to-end architecture with Locust driving TeaStore on aws-k3d and azure-k3d, full Registry registration, OTel Java Agents and Edge Collectors exporting mTLS 1.3 telemetry to the Hub Gateway, stacked storage backends pushing into a right-column MinIO 4-bucket store, Grafana dashboards, and accurate Pyrra/Prometheus/Loki alerting into Alertmanager, Robusta, Telegram, and GHA SOAR.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+        </marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+        </marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/>
+        </marker>
+      </defs>
+      <rect width="100%" height="100%" fill="#ffffff"/>
+
+      <!-- ==================== ZONES ==================== -->
+      <!-- Load Generator -->
+      <rect x="28" y="210" width="148" height="128" rx="8" fill="#f8fafc" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4"/>
+      <rect x="40" y="202" width="104" height="16" rx="2" fill="#ffffff"/>
+      <text x="48" y="213" fill="#5a6580" font-size="8.5" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">LOAD GENERATOR</text>
+
+      <!-- AWS-K3D (SPOKE 1) -->
+      <rect x="220" y="44" width="608" height="456" rx="8" fill="#f8fafc" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4"/>
+      <rect x="234" y="36" width="146" height="16" rx="2" fill="#ffffff"/>
+      <text x="242" y="47" fill="#5a6580" font-size="8.5" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">AWS-K3D (SPOKE 1)</text>
+
+      <!-- AZURE-K3D (SPOKE 2) -->
+      <rect x="220" y="544" width="608" height="412" rx="8" fill="#f8fafc" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4"/>
+      <rect x="234" y="536" width="160" height="16" rx="2" fill="#ffffff"/>
+      <text x="242" y="547" fill="#5a6580" font-size="8.5" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">AZURE-K3D (SPOKE 2)</text>
+
+      <!-- HUB-K3D (OBSERVABILITY & CONTROL) -->
+      <rect x="916" y="44" width="1176" height="912" rx="8" fill="#f8fafc" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4"/>
+      <rect x="930" y="36" width="248" height="16" rx="2" fill="#ffffff"/>
+      <text x="938" y="47" fill="#5a6580" font-size="8.5" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">HUB-K3D (OBSERVABILITY &amp; CONTROL)</text>
+
+      <!-- ==================== INNER PIPELINE CONTAINERS ==================== -->
+      <!-- AWS OTel Edge Collector -->
+      <rect x="244" y="388" width="560" height="92" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="256" y="380" width="204" height="16" rx="2" fill="#f8fafc"/>
+      <text x="264" y="391" fill="#2d3142" font-size="8.5" font-weight="600" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.08em">OTEL EDGE COLLECTOR (SPOKE 1)</text>
+
+      <!-- Azure OTel Edge Collector -->
+      <rect x="244" y="836" width="560" height="92" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="256" y="828" width="204" height="16" rx="2" fill="#f8fafc"/>
+      <text x="264" y="839" fill="#2d3142" font-size="8.5" font-weight="600" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.08em">OTEL EDGE COLLECTOR (SPOKE 2)</text>
+
+      <!-- Hub OTel Gateway (FOCAL #1) -->
+      <rect x="948" y="216" width="1112" height="106" rx="6" fill="rgba(191,69,32,0.06)" stroke="#bf4520" stroke-width="1.5"/>
+      <rect x="960" y="208" width="212" height="16" rx="2" fill="#f8fafc"/>
+      <text x="968" y="219" fill="#bf4520" font-size="8.5" font-weight="600" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.1em">OTEL HUB GATEWAY (FOCAL)</text>
+
+      <!-- Alerting & SOAR-Lite Strip -->
+      <rect x="948" y="808" width="1112" height="124" rx="6" fill="#ffffff" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3"/>
+      <rect x="960" y="800" width="188" height="16" rx="2" fill="#f8fafc"/>
+      <text x="968" y="811" fill="#5a6580" font-size="8.5" font-weight="600" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.1em">ALERTING &amp; SOAR-LITE (HITL)</text>
+
+      <!-- ==================== ARROWS (drawn before foreground nodes) ==================== -->
+      <!-- Locust -> WebUI -->
+      <path d="M164,274 L190,274 Q198,274 198,266 L198,120 Q198,112 206,112 L244,112" fill="none" stroke="#2e5aa8" stroke-width="1.4" marker-end="url(#arrow-link)"/>
+
+      <!-- AWS: ALL 4 TeaStore services -> Registry (full registration) -->
+      <!-- WebUI -> Registry (top bus) -->
+      <path d="M304,84 L304,70 Q304,62 312,62 L714,62 Q722,62 722,70 L722,84" fill="none" stroke="#4f5d75" stroke-width="1" marker-end="url(#arrow)"/>
+      <!-- Auth -> Registry -->
+      <path d="M454,84 L454,80 Q454,74 460,74 L696,74 Q702,74 702,80 L702,84" fill="none" stroke="#4f5d75" stroke-width="1" marker-end="url(#arrow)"/>
+      <!-- Image -> Registry -->
+      <path d="M514,224 L530,224 Q538,224 538,216 L538,162 Q538,154 546,154 L692,154 Q700,154 700,146 L700,136" fill="none" stroke="#4f5d75" stroke-width="1" marker-end="url(#arrow)"/>
+      <!-- Recommender -> Registry -->
+      <path d="M680,224 L722,224 Q730,224 730,216 L730,136" fill="none" stroke="#4f5d75" stroke-width="1" marker-end="url(#arrow)"/>
+
+      <!-- AWS: 5 services -> OTel Java Agent -> Edge Collector -->
+      <line x1="524" y1="262" x2="524" y2="306" stroke="#2e5aa8" stroke-width="1.1" marker-end="url(#arrow-link)"/>
+      <line x1="339" y1="352" x2="339" y2="410" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <!-- AWS Edge internal -->
+      <line x1="422" y1="440" x2="444" y2="440" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <line x1="654" y1="440" x2="674" y2="440" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- Cross-cluster: WebUI -> Persistence (business call) -->
+      <path d="M270,136 L270,276 Q270,284 262,284 L236,284 Q228,284 228,292 L228,594 Q228,602 236,602 L244,602" fill="none" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+      <!-- Cross-cluster: Persistence -> Registry (register) -->
+      <path d="M412,588 L412,528 Q412,520 420,520 L808,520 Q816,520 816,512 L816,120 Q816,112 808,112 L768,112" fill="none" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+
+      <!-- Azure: Persistence -> MySQL -->
+      <line x1="426" y1="620" x2="498" y2="620" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- Azure: Persistence -> Agent -> Edge -->
+      <line x1="335" y1="652" x2="335" y2="704" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <line x1="335" y1="750" x2="335" y2="858" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <!-- Azure: MySQL -> Receiver -> Edge -->
+      <line x1="598" y1="652" x2="598" y2="704" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <path d="M598,750 L598,790 Q598,798 590,798 L368,798 Q360,798 360,806 L360,858" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <!-- Azure Edge internal -->
+      <line x1="422" y1="888" x2="444" y2="888" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <line x1="654" y1="888" x2="674" y2="888" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- Spokes -> Hub Gateway (OTLP:4317 mTLS 1.3) -->
+      <path d="M786,440 L868,440 Q876,440 876,432 L876,284 Q876,276 884,276 L968,276" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+      <path d="M786,888 L884,888 Q892,888 892,880 L892,296 Q892,288 900,288 L968,288" fill="none" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+
+      <!-- Hub top row -> Gateway / Spokes -->
+      <path d="M1076,144 L1076,184 Q1076,192 1068,192 L856,192 Q848,192 848,200 L848,240" fill="none" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <path d="M1456,144 L1456,176 Q1456,184 1448,184 L1076,184 Q1068,184 1068,192 L1068,246" fill="none" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <path d="M1872,144 L1872,184 Q1872,192 1864,192 L1096,192 Q1088,192 1088,200 L1088,246" fill="none" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+
+      <!-- Hub Gateway internal pipeline -->
+      <line x1="1208" y1="276" x2="1244" y2="276" stroke="#bf4520" stroke-width="1.3" marker-end="url(#arrow-accent)"/>
+      <line x1="1624" y1="276" x2="1660" y2="276" stroke="#bf4520" stroke-width="1.3" marker-end="url(#arrow-accent)"/>
+
+      <!-- Hub Gateway Exporter -> Stacked Backends (left column) -->
+      <path d="M1740,306 L1740,338 Q1740,346 1732,346 L1164,346 Q1156,346 1156,354 L1156,388" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <path d="M1700,306 L1700,350 Q1700,358 1692,358 L1458,358 Q1450,358 1450,366 L1450,492 Q1450,500 1442,500 L1376,500" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <path d="M1672,306 L1672,360 Q1672,368 1664,368 L1476,368 Q1468,368 1468,376 L1468,582 Q1468,590 1460,590 L1376,590" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- Hub Gateway Exporter -> MinIO (otlp-norm gzip, dashed) -->
+      <path d="M1890,306 L1890,418" fill="none" stroke="#bf4520" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arrow-accent)"/>
+
+      <!-- Backends -> Right-column MinIO (block / chunk / trace push) -->
+      <path d="M1376,422 L1590,422 Q1598,422 1598,430 L1598,464 Q1598,472 1606,472 L1620,472" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M1376,518 L1620,518" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M1376,604 L1582,604 Q1590,604 1590,596 L1590,564 Q1590,556 1598,556 L1620,556" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+      <!-- Backends -> Grafana (directly below stacked column) -->
+      <line x1="1156" y1="636" x2="1156" y2="682" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+      <!-- Alerting flow: Pyrra -> Prometheus (PromQL eval) in dedicated left gutter -->
+      <path d="M976,842 L976,778 Q976,770 964,770 L948,770 Q940,770 940,762 L940,428 Q940,420 948,420 L1016,420" fill="none" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+      <!-- Prometheus -> Alertmanager (FIRE ALERT) -->
+      <path d="M1016,436 L968,436 Q960,436 960,444 L960,780 Q960,788 968,788 L1254,788 Q1262,788 1262,796 L1262,842" fill="none" stroke="#bf4520" stroke-width="1.3" marker-end="url(#arrow-accent)"/>
+      <!-- Loki + Local Ruler -> Alertmanager (FIRE ALERT) -->
+      <path d="M1016,520 L988,520 Q980,520 980,528 L980,772 Q980,780 988,780 L1278,780 Q1286,780 1286,788 L1286,842" fill="none" stroke="#bf4520" stroke-width="1.3" marker-end="url(#arrow-accent)"/>
+
+      <!-- Alertmanager -> Robusta -> Telegram -> GHA SOAR -->
+      <line x1="1386" y1="876" x2="1442" y2="876" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <line x1="1632" y1="876" x2="1674" y2="876" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <line x1="1834" y1="876" x2="1876" y2="876" stroke="#bf4520" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arrow-accent)"/>
+
+      <!-- ==================== ARROW LABELS ==================== -->
+      <rect x="164" y="254" width="66" height="14" rx="2" fill="#ffffff"/>
+      <text x="197" y="264" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">HTTP :30088</text>
+
+      <rect x="780" y="280" width="72" height="14" rx="2" fill="#ffffff"/>
+      <text x="816" y="290" fill="#5a6580" font-size="7.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">REGISTER</text>
+
+      <rect x="832" y="420" width="90" height="14" rx="2" fill="#ffffff"/>
+      <text x="877" y="430" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">OTLP:4317 mTLS</text>
+
+      <rect x="834" y="868" width="84" height="14" rx="2" fill="#ffffff"/>
+      <text x="876" y="878" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">mTLS 1.3</text>
+
+      <rect x="1418" y="156" width="76" height="14" rx="2" fill="#ffffff"/>
+      <text x="1456" y="166" fill="#5a6580" font-size="7.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">SYNC CERTS</text>
+
+      <rect x="1832" y="156" width="80" height="14" rx="2" fill="#ffffff"/>
+      <text x="1872" y="166" fill="#2e5aa8" font-size="7.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">SARIF :4318</text>
+
+      <rect x="1844" y="352" width="92" height="14" rx="2" fill="#ffffff"/>
+      <text x="1890" y="362" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">otlp-norm gzip</text>
+
+      <rect x="1496" y="454" width="68" height="14" rx="2" fill="#ffffff"/>
+      <text x="1530" y="464" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">block push</text>
+
+      <rect x="1496" y="500" width="68" height="14" rx="2" fill="#ffffff"/>
+      <text x="1530" y="510" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">chunk push</text>
+
+      <rect x="1496" y="586" width="68" height="14" rx="2" fill="#ffffff"/>
+      <text x="1530" y="596" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">trace push</text>
+
+      <rect x="920" y="750" width="72" height="14" rx="2" fill="#ffffff"/>
+      <text x="956" y="760" fill="#2e5aa8" font-size="7.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">PromQL eval</text>
+
+      <rect x="1152" y="772" width="68" height="14" rx="2" fill="#ffffff"/>
+      <text x="1186" y="782" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">FIRE ALERT</text>
+
+      <rect x="1390" y="858" width="48" height="13" rx="2" fill="#ffffff"/>
+      <text x="1414" y="868" fill="#2e5aa8" font-size="7.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">webhook</text>
+
+      <!-- ==================== NODES ==================== -->
+      <!-- Load Generator: Locust -->
+      <rect x="40" y="236" width="124" height="76" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="48" y="242" width="36" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="66" y="251" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">LOAD</text>
+      <text x="102" y="276" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Locust</text>
+      <text x="102" y="294" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">keep-alive HTTP</text>
+
+      <!-- AWS-K3D: 5 TeaStore Services -->
+      <rect x="244" y="84" width="120" height="52" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="304" y="108" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">WebUI</text>
+      <text x="304" y="123" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">ns: teastore</text>
+
+      <rect x="394" y="84" width="120" height="52" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="454" y="108" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Auth</text>
+      <text x="454" y="123" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">USE_POD_IP: false</text>
+
+      <rect x="656" y="84" width="112" height="52" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+      <text x="712" y="108" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Registry</text>
+      <text x="712" y="123" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">Service FQDN</text>
+
+      <rect x="394" y="198" width="120" height="52" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="454" y="222" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Image</text>
+      <text x="454" y="237" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">ns: teastore</text>
+
+      <rect x="560" y="198" width="120" height="52" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="620" y="222" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Recommender</text>
+      <text x="620" y="237" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">ns: teastore</text>
+
+      <!-- AWS OTel Java Agent Bar -->
+      <rect x="244" y="306" width="560" height="46" rx="6" fill="#ffffff" stroke="#2e5aa8" stroke-width="1"/>
+      <text x="524" y="326" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">OTel Java Agent (5 TeaStore services)</text>
+      <text x="524" y="342" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">auto-instrumentation | traces, JVM metrics, logs -&gt; OTLP</text>
+
+      <!-- AWS Edge Collector 3 inner blocks -->
+      <rect x="256" y="410" width="166" height="58" rx="4" fill="#f8fafc" stroke="#2d3142" stroke-width="0.9"/>
+      <text x="339" y="434" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Receiver</text>
+      <text x="339" y="452" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">OTLP | filelog | k8sobjects</text>
+
+      <rect x="444" y="410" width="210" height="58" rx="4" fill="#f8fafc" stroke="#2d3142" stroke-width="0.9"/>
+      <text x="549" y="432" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Processor</text>
+      <text x="549" y="446" fill="#4f5d75" font-size="7.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">resourcedetection | redaction</text>
+      <text x="549" y="458" fill="#4f5d75" font-size="7.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">spanmetrics</text>
+
+      <rect x="674" y="410" width="112" height="58" rx="4" fill="#f8fafc" stroke="#2d3142" stroke-width="0.9"/>
+      <text x="730" y="434" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Exporter</text>
+      <text x="730" y="452" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">OTLP mTLS</text>
+
+      <!-- AZURE-K3D: Persistence + MySQL -->
+      <rect x="244" y="588" width="182" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="335" y="618" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Persistence</text>
+      <text x="335" y="636" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">ns: teastore</text>
+
+      <path d="M498,600 L498,646 A100,8 0 0 0 698,646 L698,600 Z" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <ellipse cx="598" cy="600" rx="100" ry="8" fill="#f8fafc" stroke="#2d3142" stroke-width="1"/>
+      <text x="598" y="624" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">MySQL</text>
+      <text x="598" y="640" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">ns: teastore-data</text>
+
+      <!-- Azure instrumentation bars -->
+      <rect x="244" y="704" width="182" height="46" rx="6" fill="#ffffff" stroke="#2e5aa8" stroke-width="1"/>
+      <text x="335" y="724" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">OTel Java Agent</text>
+      <text x="335" y="740" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">JDBC spans &amp; logs</text>
+
+      <rect x="498" y="704" width="200" height="46" rx="6" fill="#ffffff" stroke="#2e5aa8" stroke-width="1"/>
+      <text x="598" y="724" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">MySQL Receiver</text>
+      <text x="598" y="740" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">ops, locks, TCP :3306</text>
+
+      <!-- Azure Edge Collector 3 inner blocks -->
+      <rect x="256" y="858" width="166" height="58" rx="4" fill="#f8fafc" stroke="#2d3142" stroke-width="0.9"/>
+      <text x="339" y="882" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Receiver</text>
+      <text x="339" y="900" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">OTLP | MySQL | k8sobjects</text>
+
+      <rect x="444" y="858" width="210" height="58" rx="4" fill="#f8fafc" stroke="#2d3142" stroke-width="0.9"/>
+      <text x="549" y="880" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Processor</text>
+      <text x="549" y="894" fill="#4f5d75" font-size="7.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">resourcedetection | redaction</text>
+      <text x="549" y="906" fill="#4f5d75" font-size="7.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">spanmetrics</text>
+
+      <rect x="674" y="858" width="112" height="58" rx="4" fill="#f8fafc" stroke="#2d3142" stroke-width="0.9"/>
+      <text x="730" y="882" fill="#2d3142" font-size="11" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Exporter</text>
+      <text x="730" y="900" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">OTLP mTLS</text>
+
+      <!-- HUB TOP ROW -->
+      <rect x="948" y="80" width="260" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1078" y="110" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Registry Mirrors</text>
+      <text x="1078" y="128" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">dockerhub | quay | ghcr</text>
+
+      <rect x="1312" y="80" width="288" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1456" y="110" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">cert-manager PKI</text>
+      <text x="1456" y="128" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">ECDSA leaf | sync-certs</text>
+
+      <rect x="1704" y="80" width="336" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1872" y="110" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">CI/CD Runner</text>
+      <text x="1872" y="128" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">SARIF :4318 | deploy --delta</text>
+
+      <!-- HUB GATEWAY 3 INNER BLOCKS -->
+      <rect x="968" y="246" width="240" height="60" rx="4" fill="#ffffff" stroke="#bf4520" stroke-width="1"/>
+      <text x="1088" y="272" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Receiver</text>
+      <text x="1088" y="290" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">:4317 / :4318 mTLS</text>
+
+      <rect x="1244" y="246" width="380" height="60" rx="4" fill="#ffffff" stroke="#bf4520" stroke-width="1"/>
+      <text x="1434" y="272" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Processor</text>
+      <text x="1434" y="290" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">normalize | servicegraph | tail_sampling</text>
+
+      <rect x="1660" y="246" width="380" height="60" rx="4" fill="#ffffff" stroke="#bf4520" stroke-width="1"/>
+      <text x="1850" y="272" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Exporter</text>
+      <text x="1850" y="290" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">Prom | Loki | Tempo | S3 (otlp-norm gzip)</text>
+
+      <!-- STACKED STORAGE BACKENDS (Left-center column in HUB-K3D) -->
+      <rect x="1016" y="388" width="360" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <g transform="translate(1352,396) scale(0.5833)" fill="#E6522C" aria-hidden="true"><path d="M12 0C5.373 0 0 5.372 0 12c0 6.627 5.373 12 12 12s12-5.373 12-12c0-6.628-5.373-12-12-12zm0 22.46c-1.885 0-3.414-1.26-3.414-2.814h6.828c0 1.553-1.528 2.813-3.414 2.813zm5.64-3.745H6.36v-2.046h11.28v2.046zm-.04-3.098H6.391c-.037-.043-.075-.086-.111-.13-1.155-1.401-1.427-2.133-1.69-2.879-.005-.025 1.4.287 2.395.511 0 0 .513.119 1.262.255-.72-.843-1.147-1.915-1.147-3.01 0-2.406 1.845-4.508 1.18-6.207.648.053 1.34 1.367 1.387 3.422.689-.951.977-2.69.977-3.755 0-1.103.727-2.385 1.454-2.429-.648 1.069.168 1.984.894 4.256.272.854.237 2.29.447 3.201.07-1.892.395-4.652 1.595-5.605-.529 1.2.079 2.702.494 3.424.671 1.164 1.078 2.047 1.078 3.716a4.642 4.642 0 01-1.11 2.996c.792-.149 1.34-.283 1.34-.283l2.573-.502s-.374 1.538-1.81 3.019z"/></g>
+      <text x="1196" y="418" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Prometheus + Thanos</text>
+      <text x="1196" y="436" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">PromQL eval | 7d raw | 30d / 90d downsample</text>
+
+      <rect x="1016" y="484" width="360" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1196" y="514" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Loki + Local Ruler</text>
+      <text x="1196" y="532" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">LogQL: Spoke OOM, SOAR | 7d logs | 90d audit</text>
+
+      <rect x="1016" y="572" width="360" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1196" y="602" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Tempo</text>
+      <text x="1196" y="620" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">vParquet4 | 3d ILM</text>
+
+      <!-- Grafana (directly below stacked backends) -->
+      <rect x="1016" y="682" width="360" height="62" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+      <text x="1196" y="710" fill="#2d3142" font-size="12.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Grafana (3 Dashboards)</text>
+      <text x="1196" y="728" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">D01 Exec | D02 Infra | D03 DevSecOps</text>
+
+      <!-- COMPACT MinIO (4 buckets) IN RIGHT COLUMN -->
+      <path d="M1620,428 L1620,624 A210,12 0 0 0 2040,624 L2040,428 Z" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+      <ellipse cx="1830" cy="428" rx="210" ry="12" fill="#f8fafc" stroke="#2d3142" stroke-width="1.2"/>
+      <text x="1830" y="496" fill="#2d3142" font-size="13.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">MinIO (4 buckets)</text>
+      <text x="1830" y="518" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">thanos | loki | tempo | raw</text>
+      <text x="1830" y="538" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">otlp-norm 7d ILM | forensics/</text>
+      <text x="1830" y="558" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">10Gi shared PVC</text>
+
+      <!-- ALERTING & SOAR-LITE STRIP -->
+      <rect x="968" y="842" width="194" height="68" rx="6" fill="#f8fafc" stroke="#2d3142" stroke-width="1"/>
+      <text x="1065" y="872" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Pyrra + Static Rules</text>
+      <text x="1065" y="890" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">SLOs | recording rules</text>
+
+      <rect x="1194" y="842" width="192" height="68" rx="6" fill="#f8fafc" stroke="#2d3142" stroke-width="1"/>
+      <text x="1290" y="872" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Alertmanager</text>
+      <text x="1290" y="890" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">:9093 | Loki Bridge 90d</text>
+
+      <rect x="1442" y="842" width="190" height="68" rx="6" fill="#f8fafc" stroke="#2d3142" stroke-width="1"/>
+      <text x="1537" y="872" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Robusta</text>
+      <text x="1537" y="890" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">Read-Only | enrich</text>
+
+      <rect x="1674" y="842" width="160" height="68" rx="6" fill="#f8fafc" stroke="#2d3142" stroke-width="1"/>
+      <g transform="translate(1810,848) scale(0.5)" fill="#26A5E4" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></g>
+      <text x="1754" y="872" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Telegram</text>
+      <text x="1754" y="890" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">allowlist IDs</text>
+
+      <rect x="1876" y="842" width="164" height="68" rx="6" fill="rgba(191,69,32,0.06)" stroke="#bf4520" stroke-width="1.3"/>
+      <text x="1958" y="872" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">GHA SOAR</text>
+      <text x="1958" y="890" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">HITL playbooks</text>
+
+      <!-- ==================== KEY STRIP (no LEGEND heading) ==================== -->
+      <line x1="28" y1="984" x2="2092" y2="984" stroke="rgba(45,49,66,0.14)" stroke-width="0.9"/>
+      <line x1="28" y1="1006" x2="56" y2="1006" stroke="#bf4520" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+      <text x="64" y="1009" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace">OTLP mTLS 1.3 / FIRE ALERT / HITL</text>
+      <line x1="296" y1="1006" x2="324" y2="1006" stroke="#2e5aa8" stroke-width="1.3" marker-end="url(#arrow-link)"/>
+      <text x="332" y="1009" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace">HTTP / Agent / Pipeline / Webhook</text>
+      <line x1="564" y1="1006" x2="592" y2="1006" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <text x="600" y="1009" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace">Control / Registration / Cert sync</text>
+      <rect x="832" y="1000" width="18" height="12" rx="3" fill="rgba(191,69,32,0.06)" stroke="#bf4520" stroke-width="1.2"/>
+      <text x="858" y="1009" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace">Focal component (max 2)</text>
+      <path d="M1044,1002 L1044,1010 A8,2.5 0 0 0 1060,1010 L1060,1002 Z" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <ellipse cx="1052" cy="1002" rx="8" ry="2.5" fill="#f8fafc" stroke="#2d3142" stroke-width="1"/>
+      <text x="1070" y="1009" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, Menlo, monospace">Persistent data store</text>
+    </svg>
+  </div>
+</body>
+</html>

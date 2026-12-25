@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>D9. SOAR Playbook 1 Quarantine &amp; Zero-Stale Service DNS Flow</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #ffffff;
+    color: #2d3142;
+    font-family: 'Geist', system-ui, -apple-system, sans-serif;
+    padding: 28px 32px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .header {
+    width: 100%;
+    max-width: 1120px;
+    margin-bottom: 14px;
+  }
+  .eyebrow {
+    font-family: 'Geist Mono', ui-monospace, Menlo, monospace;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #4f5d75;
+    margin-bottom: 4px;
+  }
+  h1 {
+    font-family: 'Instrument Serif', 'Noto Serif', serif;
+    font-size: 28px;
+    font-weight: 400;
+    color: #2d3142;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+  .diagram-scroll {
+    width: 100%;
+    max-width: 1120px;
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    min-width: 1120px;
+    height: auto;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="eyebrow">SOAR PLAYBOOK 1 | QUARANTINE ISOLATION | ZERO-STALE SERVICE DNS</div>
+    <h1>Playbook 1 Quarantine &amp; Zero-Stale Service DNS Flow</h1>
+  </div>
+  <div class="diagram-scroll">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 468" width="1120" height="468"
+         role="img" aria-labelledby="d9-quarantine-dns-title d9-quarantine-dns-desc">
+      <title id="d9-quarantine-dns-title">D9. Playbook 1 Quarantine and Zero-Stale Service DNS Flow</title>
+      <desc id="d9-quarantine-dns-desc">Coordinated flow of SOAR Playbook 1: operator workflow_dispatch triggers remediate_quarantine.py with guardrails, snapshots forensics to MinIO via AWS SigV4, patches pod labels on kube-apiserver to cut traffic via NetworkPolicy while Service ClusterIP and ReplicaSet respawn a clean pod using Service FQDN with zero stale Pod IP, and logs UTC ISO-8601 audit record to Loki.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+        </marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+        </marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/>
+        </marker>
+      </defs>
+      <rect width="100%" height="100%" fill="#ffffff"/>
+
+      <!-- Zones -->
+      <rect x="32" y="32" width="440" height="176" rx="8" fill="#f8fafc" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4"/>
+      <rect x="44" y="24" width="176" height="16" rx="2" fill="#ffffff"/>
+      <text x="52" y="35" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">1. TRIGGER &amp; GUARDRAIL</text>
+
+      <rect x="500" y="32" width="588" height="176" rx="8" fill="#f8fafc" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4"/>
+      <rect x="512" y="24" width="248" height="16" rx="2" fill="#ffffff"/>
+      <text x="520" y="35" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">2. ISOLATION &amp; ZERO-STALE RECOVERY</text>
+
+      <rect x="32" y="236" width="1056" height="148" rx="8" fill="#f8fafc" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4"/>
+      <rect x="44" y="228" width="212" height="16" rx="2" fill="#ffffff"/>
+      <text x="52" y="239" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">3. FORENSICS &amp; AUDIT TRAIL</text>
+
+      <!-- Arrows (drawn before foreground nodes) -->
+      <!-- Operator -> remediate_quarantine.py -->
+      <line x1="208" y1="120" x2="236" y2="120" stroke="#2e5aa8" stroke-width="1.3" marker-end="url(#arrow-link)"/>
+      <!-- remediate_quarantine.py -> kube-apiserver -->
+      <line x1="452" y1="120" x2="520" y2="120" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <!-- kube-apiserver -> NetworkPolicy (quarantine) -->
+      <path d="M744,104 L768,104 Q776,104 776,96 L776,94 Q776,86 784,86 L804,86" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <!-- kube-apiserver -> Service ClusterIP & ReplicaSet -->
+      <path d="M744,136 L768,136 Q776,136 776,144 L776,148 Q776,156 784,156 L804,156" fill="none" stroke="#2e5aa8" stroke-width="1.3" marker-end="url(#arrow-link)"/>
+      <!-- remediate_quarantine.py -> MinIO (AWS SigV4) -->
+      <path d="M312,172 L312,268" fill="none" stroke="#bf4520" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arrow-accent)"/>
+      <!-- remediate_quarantine.py -> Loki (job=soar-audit) -->
+      <path d="M380,172 L380,214 Q380,222 388,222 L808,222 Q816,222 816,230 L816,274" fill="none" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+
+      <!-- Arrow Labels -->
+      <rect x="458" y="98" width="56" height="12" rx="2" fill="#ffffff"/>
+      <text x="486" y="107" fill="#bf4520" font-size="7.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">PATCH</text>
+
+      <rect x="272" y="210" width="76" height="12" rx="2" fill="#ffffff"/>
+      <text x="310" y="219" fill="#bf4520" font-size="7.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">AWS SIGV4</text>
+
+      <rect x="618" y="206" width="84" height="12" rx="2" fill="#ffffff"/>
+      <text x="660" y="215" fill="#2e5aa8" font-size="7.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">AUDIT LOG</text>
+
+      <!-- Nodes -->
+      <!-- 1a. Operator -->
+      <rect x="52" y="76" width="156" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="60" y="82" width="32" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="76" y="91" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">HITL</text>
+      <text x="130" y="118" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Operator</text>
+      <text x="130" y="135" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">workflow_dispatch</text>
+      <text x="130" y="149" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">allowlisted ID</text>
+
+      <!-- 1b. remediate_quarantine.py -->
+      <rect x="236" y="68" width="216" height="104" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="244" y="74" width="32" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="260" y="83" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">SOAR</text>
+      <g transform="translate(430,74) scale(0.5833)" fill="#3776AB" aria-hidden="true"><path d="M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z"/></g>
+      <text x="344" y="108" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">remediate_quarantine.py</text>
+      <text x="344" y="126" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">cap &lt;= 1 | owner=ReplicaSet</text>
+      <text x="344" y="142" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">reject teastore-db* (teastore-data)</text>
+      <text x="344" y="156" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">tar.gz + metadata.json (UTC)</text>
+
+      <!-- 2a. kube-apiserver (FOCAL #1) -->
+      <rect x="520" y="68" width="224" height="104" rx="6" fill="rgba(191,69,32,0.06)" stroke="#bf4520" stroke-width="1.3"/>
+      <rect x="528" y="74" width="32" height="12" rx="2" fill="none" stroke="#bf4520" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="544" y="83" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">API</text>
+      <text x="632" y="108" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">kube-apiserver</text>
+      <text x="632" y="126" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">app=null | quarantine=true</text>
+      <text x="632" y="142" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">quarantined-app=&lt;orig&gt;</text>
+
+      <!-- 2b. NetworkPolicy (quarantine) (FOCAL #2) -->
+      <rect x="804" y="56" width="264" height="60" rx="6" fill="rgba(191,69,32,0.06)" stroke="#bf4520" stroke-width="1.3"/>
+      <text x="936" y="82" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">NetworkPolicy (quarantine)</text>
+      <text x="936" y="100" fill="#bf4520" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">cut 0 Ingress | 0 Egress immediately</text>
+
+      <!-- 2c. Service ClusterIP & ReplicaSet -->
+      <rect x="804" y="128" width="264" height="68" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="936" y="152" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Service ClusterIP &amp; ReplicaSet</text>
+      <text x="936" y="168" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">drop bad pod | spawn clean pod</text>
+      <text x="936" y="182" fill="#2e5aa8" font-size="7.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">USE_POD_IP=&quot;false&quot; | zero stale Pod IP</text>
+
+      <!-- 3a. MinIO (local/raw/forensics/) -->
+      <path d="M124,276 L124,344 A188,10 0 0 0 500,344 L500,276 Z" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <ellipse cx="312" cy="276" rx="188" ry="10" fill="#f8fafc" stroke="#2d3142" stroke-width="1"/>
+      <text x="312" y="310" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">MinIO (local/raw/forensics/)</text>
+      <text x="312" y="328" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">forensics.tar.gz | metadata.json (UTC)</text>
+      <text x="312" y="342" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">versioned bucket | no early ILM expiry</text>
+
+      <!-- 3b. Loki (job="soar-audit", 90d) -->
+      <rect x="608" y="274" width="420" height="76" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="616" y="280" width="32" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="632" y="289" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">LOKI</text>
+      <text x="818" y="308" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Loki (job=&quot;soar-audit&quot;, 90d)</text>
+      <text x="818" y="326" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">UTC ISO-8601 Z | incident_id | sha256 | approver</text>
+
+      <!-- Key strip (no LEGEND heading) -->
+      <line x1="32" y1="412" x2="1088" y2="412" stroke="rgba(45,49,66,0.14)" stroke-width="0.9"/>
+      <line x1="32" y1="432" x2="56" y2="432" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <text x="64" y="435" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace">Isolation / SigV4 forensics</text>
+      <line x1="248" y1="432" x2="272" y2="432" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <text x="280" y="435" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace">Trigger / Service recovery / Audit</text>
+      <rect x="498" y="426" width="16" height="12" rx="3" fill="rgba(191,69,32,0.06)" stroke="#bf4520" stroke-width="1.2"/>
+      <text x="522" y="435" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace">Focal isolation node (max 2)</text>
+      <path d="M708,428 L708,436 A8,2.5 0 0 0 724,436 L724,428 Z" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <ellipse cx="716" cy="428" rx="8" ry="2.5" fill="#f8fafc" stroke="#2d3142" stroke-width="1"/>
+      <text x="734" y="435" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace">Forensics artifact store</text>
+    </svg>
+  </div>
+</body>
+</html>

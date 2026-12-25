@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>D4. Defense-in-Depth Security Flow &amp; Trust Boundaries</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #ffffff;
+    color: #2d3142;
+    font-family: 'Geist', system-ui, -apple-system, sans-serif;
+    padding: 28px 32px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .header {
+    width: 100%;
+    max-width: 1120px;
+    margin-bottom: 14px;
+  }
+  .eyebrow {
+    font-family: 'Geist Mono', ui-monospace, Menlo, monospace;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #4f5d75;
+    margin-bottom: 4px;
+  }
+  h1 {
+    font-family: 'Instrument Serif', 'Noto Serif', serif;
+    font-size: 28px;
+    font-weight: 400;
+    color: #2d3142;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+  .diagram-scroll {
+    width: 100%;
+    max-width: 1120px;
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    min-width: 1120px;
+    height: auto;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="eyebrow">ARCHITECTURE | COMPENSATING SECURITY LAYERS | TRUST BOUNDARIES</div>
+    <h1>Defense-in-Depth Security Flow &amp; Trust Boundaries</h1>
+  </div>
+  <div class="diagram-scroll">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620"
+         role="img" aria-labelledby="d4-security-trust-title d4-security-trust-desc">
+      <title id="d4-security-trust-title">D4. Defense-in-Depth Security Flow &amp; Trust Boundaries</title>
+      <desc id="d4-security-trust-desc">Layered defense flow from shift-left CI policy checks through RAM-only SOPS deployment, Runtime Native CEL admission, ECDSA P-256 mTLS 1.3 borders, spoke NetworkPolicy isolation, and dedicated teastore-data namespace RBAC 403 hard cut.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+        </marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+        </marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/>
+        </marker>
+      </defs>
+      <rect width="100%" height="100%" fill="#ffffff"/>
+      <!-- Zones -->
+      <rect x="32" y="32" width="208" height="380" rx="8" fill="#f8fafc" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4"/><rect x="44" y="24" width="104" height="16" rx="2" fill="#ffffff"/><text x="52" y="35" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">1. SHIFT-LEFT CI</text>
+      <rect x="280" y="32" width="228" height="380" rx="8" fill="#f8fafc" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4"/><rect x="292" y="24" width="104" height="16" rx="2" fill="#ffffff"/><text x="300" y="35" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">2. DEPLOY &amp; RBAC</text>
+      <rect x="556" y="32" width="208" height="380" rx="8" fill="#f8fafc" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4"/><rect x="568" y="24" width="108" height="16" rx="2" fill="#ffffff"/><text x="576" y="35" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">3. CLUSTER BORDER</text>
+      <rect x="812" y="32" width="276" height="228" rx="8" fill="#f8fafc" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4"/><rect x="824" y="24" width="132" height="16" rx="2" fill="#ffffff"/><text x="832" y="35" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">4. SPOKE NS: TEASTORE</text>
+      <rect x="812" y="292" width="276" height="120" rx="8" fill="#f8fafc" stroke="#bf4520" stroke-width="1.1" stroke-dasharray="5,4"/><rect x="824" y="284" width="116" height="16" rx="2" fill="#ffffff"/><text x="832" y="295" fill="#bf4520" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">NS: TEASTORE-DATA</text>
+      <rect x="32" y="488" width="1056" height="72" rx="8" fill="#ffffff" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="5,4"/><rect x="44" y="480" width="168" height="16" rx="2" fill="#ffffff"/><text x="52" y="491" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, Menlo, monospace" letter-spacing="0.12em">RBAC SCOPE &amp; CONTROL SUMMARY</text>
+      <!-- Arrows (drawn before boxes) -->
+      <path d="M136,132 L136,168" fill="none" stroke="#4f5d75" stroke-width="1.1" marker-end="url(#arrow)"/>
+      <path d="M136,240 L136,276" fill="none" stroke="#4f5d75" stroke-width="1.1" marker-end="url(#arrow)"/>
+      <path d="M224,96 L296,96" fill="none" stroke="#2e5aa8" stroke-width="1.1" marker-end="url(#arrow-link)"/>
+      <path d="M396,248 L396,220" fill="none" stroke="#4f5d75" stroke-width="1.1" marker-end="url(#arrow)"/>
+      <path d="M492,96 L572,96" fill="none" stroke="#2e5aa8" stroke-width="1.1" marker-end="url(#arrow-link)"/>
+      <path d="M660,132 L660,168" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <path d="M492,172 L524,172 Q532,172 532,180 L532,428 Q532,436 540,436 L772,436 Q780,436 780,428 L780,104 Q780,96 788,96 L828,96" fill="none" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow-accent)"/>
+      <path d="M492,196 L512,196 Q520,196 520,204 L520,456 Q520,464 528,464 L784,464 Q792,464 792,456 L792,368 Q792,360 800,360 L828,360" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <path d="M940,192 L960,192" fill="none" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow-accent)"/>
+      <!-- Arrow Labels (opaque masks above arrows, clear of nodes) -->
+      <rect x="242" y="76" width="36" height="12" rx="2" fill="#ffffff"/><text x="260" y="85" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">PASS</text>
+      <rect x="512" y="76" width="40" height="12" rx="2" fill="#ffffff"/><text x="532" y="85" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">APPLY</text>
+      <rect x="622" y="416" width="68" height="12" rx="2" fill="#ffffff"/><text x="656" y="425" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">PATCH ONLY</text>
+      <rect x="618" y="444" width="76" height="12" rx="2" fill="#ffffff"/><text x="656" y="453" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">RBAC 403 CUT</text>
+      <rect x="928" y="138" width="44" height="12" rx="2" fill="#ffffff"/><text x="950" y="147" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">BLOCKS</text>
+      <!-- Zone 1 Nodes -->
+      <rect x="48" y="68" width="176" height="64" rx="6" fill="#ffffff"/>
+      <rect x="48" y="68" width="176" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="56" y="74" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="70.0" y="83" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CLI</text>
+      <g transform="translate(202.0,74.0) scale(0.5833)" fill="#326CE5" aria-hidden="true"><path d="M10.204 14.35l.007.01-.999 2.413a5.171 5.171 0 0 1-2.075-2.597l2.578-.437.004.005a.44.44 0 0 1 .484.606zm-.833-2.129a.44.44 0 0 0 .173-.756l.002-.011L7.585 9.7a5.143 5.143 0 0 0-.73 3.255l2.514-.725.002-.009zm1.145-1.98a.44.44 0 0 0 .699-.337l.01-.005.15-2.62a5.144 5.144 0 0 0-3.01 1.442l2.147 1.523.004-.002zm.76 2.75l.723.349.722-.347.18-.78-.5-.623h-.804l-.5.623.179.779zm1.5-3.095a.44.44 0 0 0 .7.336l.008.003 2.134-1.513a5.188 5.188 0 0 0-2.992-1.442l.148 2.615.002.001zm10.876 5.97l-5.773 7.181a1.6 1.6 0 0 1-1.248.594l-9.261.003a1.6 1.6 0 0 1-1.247-.596l-5.776-7.18a1.583 1.583 0 0 1-.307-1.34L2.1 5.573c.108-.47.425-.864.863-1.073L11.305.513a1.606 1.606 0 0 1 1.385 0l8.345 3.985c.438.209.755.604.863 1.073l2.062 8.955c.108.47-.005.963-.308 1.34zm-3.289-2.057c-.042-.01-.103-.026-.145-.034-.174-.033-.315-.025-.479-.038-.35-.037-.638-.067-.895-.148-.105-.04-.18-.165-.216-.216l-.201-.059a6.45 6.45 0 0 0-.105-2.332 6.465 6.465 0 0 0-.936-2.163c.052-.047.15-.133.177-.159.008-.09.001-.183.094-.282.197-.185.444-.338.743-.522.142-.084.273-.137.415-.242.032-.024.076-.062.11-.089.24-.191.295-.52.123-.736-.172-.216-.506-.236-.745-.045-.034.027-.08.062-.111.088-.134.116-.217.23-.33.35-.246.25-.45.458-.673.609-.097.056-.239.037-.303.033l-.19.135a6.545 6.545 0 0 0-4.146-2.003l-.012-.223c-.065-.062-.143-.115-.163-.25-.022-.268.015-.557.057-.905.023-.163.061-.298.068-.475.001-.04-.001-.099-.001-.142 0-.306-.224-.555-.5-.555-.275 0-.499.249-.499.555l.001.014c0 .041-.002.092 0 .128.006.177.044.312.067.475.042.348.078.637.056.906a.545.545 0 0 1-.162.258l-.012.211a6.424 6.424 0 0 0-4.166 2.003 8.373 8.373 0 0 1-.18-.128c-.09.012-.18.04-.297-.029-.223-.15-.427-.358-.673-.608-.113-.12-.195-.234-.329-.349-.03-.026-.077-.062-.111-.088a.594.594 0 0 0-.348-.132.481.481 0 0 0-.398.176c-.172.216-.117.546.123.737l.007.005.104.083c.142.105.272.159.414.242.299.185.546.338.743.522.076.082.09.226.1.288l.16.143a6.462 6.462 0 0 0-1.02 4.506l-.208.06c-.055.072-.133.184-.215.217-.257.081-.546.11-.895.147-.164.014-.305.006-.48.039-.037.007-.09.02-.133.03l-.004.002-.007.002c-.295.071-.484.342-.423.608.061.267.349.429.645.365l.007-.001.01-.003.129-.029c.17-.046.294-.113.448-.172.33-.118.604-.217.87-.256.112-.009.23.069.288.101l.217-.037a6.5 6.5 0 0 0 2.88 3.596l-.09.218c.033.084.069.199.044.282-.097.252-.263.517-.452.813-.091.136-.185.242-.268.399-.02.037-.045.095-.064.134-.128.275-.034.591.213.71.248.12.556-.007.69-.282v-.002c.02-.039.046-.09.062-.127.07-.162.094-.301.144-.458.132-.332.205-.68.387-.897.05-.06.13-.082.215-.105l.113-.205a6.453 6.453 0 0 0 4.609.012l.106.192c.086.028.18.042.256.155.136.232.229.507.342.84.05.156.074.295.145.457.016.037.043.09.062.129.133.276.442.402.69.282.247-.118.341-.435.213-.71-.02-.039-.045-.096-.065-.134-.083-.156-.177-.261-.268-.398-.19-.296-.346-.541-.443-.793-.04-.13.007-.21.038-.294-.018-.022-.059-.144-.083-.202a6.499 6.499 0 0 0 2.88-3.622c.064.01.176.03.213.038.075-.05.144-.114.28-.104.266.039.54.138.87.256.154.06.277.128.448.173.036.01.088.019.13.028l.009.003.007.001c.297.064.584-.098.645-.365.06-.266-.128-.537-.423-.608zM16.4 9.701l-1.95 1.746v.005a.44.44 0 0 0 .173.757l.003.01 2.526.728a5.199 5.199 0 0 0-.108-1.674A5.208 5.208 0 0 0 16.4 9.7zm-4.013 5.325a.437.437 0 0 0-.404-.232.44.44 0 0 0-.372.233h-.002l-1.268 2.292a5.164 5.164 0 0 0 3.326.003l-1.27-2.296h-.01zm1.888-1.293a.44.44 0 0 0-.27.036.44.44 0 0 0-.214.572l-.003.004 1.01 2.438a5.15 5.15 0 0 0 2.081-2.615l-2.6-.44-.004.005z"/></g>
+      <text x="136.0" y="103.8" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Kyverno CLI (Offline)</text>
+      <text x="136.0" y="119.2" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">Kustomize CEL checks</text>
+      <rect x="48" y="168" width="176" height="72" rx="6" fill="#ffffff"/>
+      <rect x="48" y="168" width="176" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="56" y="174" width="32" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="72.0" y="183" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">SCAN</text>
+      <g transform="translate(202.0,174.0) scale(0.5833)" fill="#1904DA" aria-hidden="true"><path d="M4.375 7.311 1.962 5.918a.1.1 0 0 1 0-.174L11.828.047a.343.343 0 0 1 .344 0l9.864 5.696a.1.1 0 0 1 0 .175L19.624 7.31a.962.962 0 0 1-.052-.074c-.914-1.478-2.124-2.592-3.596-3.31-4.088-1.994-9.164-.505-11.6 3.385ZM12.262 23.899v-3.14c5.693-2.087 9.01-7.766 7.588-12.985l2.436-1.42a.1.1 0 0 1 .151.088v11.645a.1.1 0 0 1-.05.087l-9.973 5.812a.1.1 0 0 1-.152-.087Zm-.559-3.141v3.14a.1.1 0 0 1-.151.086l-9.933-5.81a.114.114 0 0 1-.056-.099V6.436a.1.1 0 0 1 .15-.087l2.44 1.41c-1.455 5.307 1.846 10.993 7.55 13ZM7.013 8.834 4.807 7.561c2.306-3.665 7.094-5.066 10.95-3.186 1.385.676 2.526 1.727 3.39 3.124l.04.062-2.195 1.268a5.57 5.57 0 0 0-2.429-2.307c-2.603-1.27-5.901-.253-7.552 2.311Zm9.337 5.2c.813-1.371 1.088-2.99.798-4.685l2.255-1.314c1.245 4.86-1.864 10.169-7.14 12.192v-3.072c1.86-.67 3.272-1.747 4.087-3.12ZM4.6 8.018l2.27 1.31c-.225 1.571.112 3.204.951 4.606.919 1.536 2.225 2.629 3.881 3.25v3.045C6.327 18.25 3.297 13.042 4.601 8.017Zm5.303 2.486-2.459-1.42c1.52-2.34 4.53-3.268 6.9-2.112a5.075 5.075 0 0 1 2.216 2.108l-2.471 1.427a2.311 2.311 0 0 0-2.03-1.195c-.825 0-1.645.43-2.156 1.192Zm4.338.522 2.443-1.408c.22 1.51-.043 2.945-.765 4.162-.735 1.238-1.998 2.224-3.658 2.856v-2.631c1.25-.691 1.968-1.771 1.98-2.979ZM8.25 13.676A6.576 6.576 0 0 1 7.34 9.6l2.446 1.412c-.016 1.271.73 2.437 1.917 2.997v2.624a6.977 6.977 0 0 1-3.453-2.956Zm3.853-.148-.137.073-.157-.075c-1.023-.504-1.524-1.606-1.557-2.417a1.99 1.99 0 0 1 .004-.23 2.153 2.153 0 0 1 1.163-.957c.508-.178 1.034-.153 1.444.071.6.327.84.797.86.86.008.156.004.253.004.256-.038.981-.63 1.863-1.624 2.419Z"/></g>
+      <text x="136.0" y="208.3" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Trivy, Bandit, zizmor</text>
+      <text x="136.0" y="225.6" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">fs fail | image info</text>
+      <rect x="48" y="276" width="176" height="64" rx="6" fill="#ffffff"/>
+      <rect x="48" y="276" width="176" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="56" y="282" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="70.0" y="291" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">SEC</text>
+      <g transform="translate(202.0,282.0) scale(0.5833)" fill="#181717" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></g>
+      <text x="136.0" y="311.8" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Gitleaks History</text>
+      <text x="136.0" y="327.2" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">blocks new secrets</text>
+      <!-- Zone 2 Nodes -->
+      <rect x="296" y="68" width="196" height="60" rx="6" fill="#ffffff"/>
+      <rect x="296" y="68" width="196" height="60" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="304" y="74" width="32" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="320.0" y="83" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">SOPS</text>
+      <text x="394.0" y="102.0" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">SOPS + age</text>
+      <text x="394.0" y="116.5" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">RAM decrypt | SSA</text>
+      <rect x="296" y="152" width="196" height="68" rx="6" fill="#ffffff"/>
+      <rect x="296" y="152" width="196" height="68" rx="6" fill="rgba(191,69,32,0.06)" stroke="#bf4520" stroke-width="1.3"/>
+      <rect x="304" y="158" width="32" height="12" rx="2" fill="none" stroke="#bf4520" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="320.0" y="167" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">RBAC</text>
+      <g transform="translate(470.0,158.0) scale(0.5833)" fill="#326CE5" aria-hidden="true"><path d="M10.204 14.35l.007.01-.999 2.413a5.171 5.171 0 0 1-2.075-2.597l2.578-.437.004.005a.44.44 0 0 1 .484.606zm-.833-2.129a.44.44 0 0 0 .173-.756l.002-.011L7.585 9.7a5.143 5.143 0 0 0-.73 3.255l2.514-.725.002-.009zm1.145-1.98a.44.44 0 0 0 .699-.337l.01-.005.15-2.62a5.144 5.144 0 0 0-3.01 1.442l2.147 1.523.004-.002zm.76 2.75l.723.349.722-.347.18-.78-.5-.623h-.804l-.5.623.179.779zm1.5-3.095a.44.44 0 0 0 .7.336l.008.003 2.134-1.513a5.188 5.188 0 0 0-2.992-1.442l.148 2.615.002.001zm10.876 5.97l-5.773 7.181a1.6 1.6 0 0 1-1.248.594l-9.261.003a1.6 1.6 0 0 1-1.247-.596l-5.776-7.18a1.583 1.583 0 0 1-.307-1.34L2.1 5.573c.108-.47.425-.864.863-1.073L11.305.513a1.606 1.606 0 0 1 1.385 0l8.345 3.985c.438.209.755.604.863 1.073l2.062 8.955c.108.47-.005.963-.308 1.34zm-3.289-2.057c-.042-.01-.103-.026-.145-.034-.174-.033-.315-.025-.479-.038-.35-.037-.638-.067-.895-.148-.105-.04-.18-.165-.216-.216l-.201-.059a6.45 6.45 0 0 0-.105-2.332 6.465 6.465 0 0 0-.936-2.163c.052-.047.15-.133.177-.159.008-.09.001-.183.094-.282.197-.185.444-.338.743-.522.142-.084.273-.137.415-.242.032-.024.076-.062.11-.089.24-.191.295-.52.123-.736-.172-.216-.506-.236-.745-.045-.034.027-.08.062-.111.088-.134.116-.217.23-.33.35-.246.25-.45.458-.673.609-.097.056-.239.037-.303.033l-.19.135a6.545 6.545 0 0 0-4.146-2.003l-.012-.223c-.065-.062-.143-.115-.163-.25-.022-.268.015-.557.057-.905.023-.163.061-.298.068-.475.001-.04-.001-.099-.001-.142 0-.306-.224-.555-.5-.555-.275 0-.499.249-.499.555l.001.014c0 .041-.002.092 0 .128.006.177.044.312.067.475.042.348.078.637.056.906a.545.545 0 0 1-.162.258l-.012.211a6.424 6.424 0 0 0-4.166 2.003 8.373 8.373 0 0 1-.18-.128c-.09.012-.18.04-.297-.029-.223-.15-.427-.358-.673-.608-.113-.12-.195-.234-.329-.349-.03-.026-.077-.062-.111-.088a.594.594 0 0 0-.348-.132.481.481 0 0 0-.398.176c-.172.216-.117.546.123.737l.007.005.104.083c.142.105.272.159.414.242.299.185.546.338.743.522.076.082.09.226.1.288l.16.143a6.462 6.462 0 0 0-1.02 4.506l-.208.06c-.055.072-.133.184-.215.217-.257.081-.546.11-.895.147-.164.014-.305.006-.48.039-.037.007-.09.02-.133.03l-.004.002-.007.002c-.295.071-.484.342-.423.608.061.267.349.429.645.365l.007-.001.01-.003.129-.029c.17-.046.294-.113.448-.172.33-.118.604-.217.87-.256.112-.009.23.069.288.101l.217-.037a6.5 6.5 0 0 0 2.88 3.596l-.09.218c.033.084.069.199.044.282-.097.252-.263.517-.452.813-.091.136-.185.242-.268.399-.02.037-.045.095-.064.134-.128.275-.034.591.213.71.248.12.556-.007.69-.282v-.002c.02-.039.046-.09.062-.127.07-.162.094-.301.144-.458.132-.332.205-.68.387-.897.05-.06.13-.082.215-.105l.113-.205a6.453 6.453 0 0 0 4.609.012l.106.192c.086.028.18.042.256.155.136.232.229.507.342.84.05.156.074.295.145.457.016.037.043.09.062.129.133.276.442.402.69.282.247-.118.341-.435.213-.71-.02-.039-.045-.096-.065-.134-.083-.156-.177-.261-.268-.398-.19-.296-.346-.541-.443-.793-.04-.13.007-.21.038-.294-.018-.022-.059-.144-.083-.202a6.499 6.499 0 0 0 2.88-3.622c.064.01.176.03.213.038.075-.05.144-.114.28-.104.266.039.54.138.87.256.154.06.277.128.448.173.036.01.088.019.13.028l.009.003.007.001c.297.064.584-.098.645-.365.06-.266-.128-.537-.423-.608zM16.4 9.701l-1.95 1.746v.005a.44.44 0 0 0 .173.757l.003.01 2.526.728a5.199 5.199 0 0 0-.108-1.674A5.208 5.208 0 0 0 16.4 9.7zm-4.013 5.325a.437.437 0 0 0-.404-.232.44.44 0 0 0-.372.233h-.002l-1.268 2.292a5.164 5.164 0 0 0 3.326.003l-1.27-2.296h-.01zm1.888-1.293a.44.44 0 0 0-.27.036.44.44 0 0 0-.214.572l-.003.004 1.01 2.438a5.15 5.15 0 0 0 2.081-2.615l-2.6-.44-.004.005z"/></g>
+      <text x="394.0" y="191.5" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Role: soar-remediator</text>
+      <text x="394.0" y="207.5" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">netpol pinned | pods*</text>
+      <rect x="296" y="248" width="196" height="52" rx="6" fill="#ffffff"/>
+      <rect x="296" y="248" width="196" height="52" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="304" y="254" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="318.0" y="263" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">TOK</text>
+      <text x="394.0" y="278.5" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Scoped Kubeconfig</text>
+      <text x="394.0" y="291.5" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">short-lived SA token</text>
+      <rect x="296" y="320" width="196" height="76" rx="6" fill="#ffffff"/>
+      <rect x="296" y="320" width="196" height="76" rx="6" fill="#ffffff" stroke="#2e5aa8" stroke-width="1.1"/>
+      <rect x="304" y="326" width="28" height="12" rx="2" fill="none" stroke="#2e5aa8" stroke-opacity="0.55" stroke-width="0.8"/>
+      <text x="318.0" y="335" fill="#2e5aa8" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">CEL</text>
+      <text x="394.0" y="346.5" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Runtime Native CEL</text>
+      <text x="394.0" y="360.5" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">ValidatingAdmissionPolicy</text>
+      <text x="394.0" y="373.5" fill="#4f5d75" font-size="7.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">Deny: teastore, teastore-data, storage</text>
+      <text x="394.0" y="385.5" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">Audit/Warn: monitoring</text>
+      <!-- Zone 3 Nodes -->
+      <rect x="572" y="68" width="176" height="64" rx="6" fill="#ffffff"/>
+      <rect x="572" y="68" width="176" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="580" y="74" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="594.0" y="83" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">PKI</text>
+      <text x="660.0" y="103.8" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">cert-manager PKI</text>
+      <text x="660.0" y="119.2" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">ECDSA P-256 Root CA</text>
+      <rect x="572" y="168" width="176" height="72" rx="6" fill="#ffffff"/>
+      <rect x="572" y="168" width="176" height="72" rx="6" fill="rgba(191,69,32,0.06)" stroke="#bf4520" stroke-width="1.3"/>
+      <rect x="580" y="174" width="28" height="12" rx="2" fill="none" stroke="#bf4520" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="594.0" y="183" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">TLS</text>
+      <text x="660.0" y="208.3" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">mTLS 1.3 Border</text>
+      <text x="660.0" y="225.6" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">:4317 / :4318 mutual</text>
+      <rect x="572" y="276" width="176" height="68" rx="6" fill="#ffffff"/>
+      <rect x="572" y="276" width="176" height="68" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1" stroke-dasharray="5,4"/>
+      <rect x="580" y="282" width="32" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="596.0" y="291" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">RISK</text>
+      <text x="660.0" y="314.1" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Intra-Hub Plaintext</text>
+      <text x="660.0" y="330.4" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">accepted risk (k3d)</text>
+      <!-- Zone 4 Nodes: SPOKE NS: TEASTORE -->
+      <rect x="828" y="64" width="244" height="64" rx="6" fill="#ffffff"/>
+      <rect x="828" y="64" width="244" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="836" y="70" width="24" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="848.0" y="79" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">NP</text>
+      <text x="950.0" y="99.8" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">dynamic-ip-blocklist</text>
+      <text x="950.0" y="115.2" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">exclusive on :8080</text>
+      <rect x="828" y="156" width="112" height="72" rx="6" fill="#ffffff"/>
+      <rect x="828" y="156" width="112" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="836" y="162" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="850.0" y="171" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">NET</text>
+      <text x="884.0" y="196.3" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Core &amp; WAN</text>
+      <text x="884.0" y="213.6" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">NotIn true</text>
+      <rect x="960" y="156" width="112" height="72" rx="6" fill="#ffffff"/>
+      <rect x="960" y="156" width="112" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1" stroke-dasharray="5,4"/>
+      <rect x="968" y="162" width="28" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="982.0" y="171" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">POD</text>
+      <text x="1016.0" y="196.3" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Quarantined</text>
+      <text x="1016.0" y="213.6" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">0 In / 0 Out</text>
+      <!-- Zone 5 Nodes: NS: TEASTORE-DATA -->
+      <rect x="828" y="324" width="244" height="68" rx="6" fill="#ffffff"/>
+      <rect x="828" y="324" width="244" height="68" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="836" y="330" width="24" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.45" stroke-width="0.8"/>
+      <text x="848.0" y="339" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+      <g transform="translate(1050.0,330.0) scale(0.1094)" aria-hidden="true"><path fill="#00618A" d="M117.688 98.242c-6.973-.191-12.297.461-16.852 2.379-1.293.547-3.355.559-3.566 2.18.711.746.82 1.859 1.387 2.777 1.086 1.754 2.922 4.113 4.559 5.352 1.789 1.348 3.633 2.793 5.551 3.961 3.414 2.082 7.223 3.27 10.504 5.352 1.938 1.23 3.859 2.777 5.75 4.164.934.684 1.563 1.75 2.773 2.18v-.195c-.637-.812-.801-1.93-1.387-2.777l-2.578-2.578c-2.52-3.344-5.719-6.281-9.117-8.719-2.711-1.949-8.781-4.578-9.91-7.73l-.199-.199c1.922-.219 4.172-.914 5.949-1.391 2.98-.797 5.645-.59 8.719-1.387l4.164-1.187v-.793c-1.555-1.594-2.664-3.707-4.359-5.152-4.441-3.781-9.285-7.555-14.273-10.703-2.766-1.746-6.184-2.883-9.117-4.363-.988-.496-2.719-.758-3.371-1.586-1.539-1.961-2.379-4.449-3.566-6.738-2.488-4.793-4.93-10.023-7.137-15.066-1.504-3.437-2.484-6.828-4.359-9.91-9-14.797-18.687-23.73-33.695-32.508-3.195-1.867-7.039-2.605-11.102-3.57l-6.543-.395c-1.332-.555-2.715-2.184-3.965-2.977C16.977 3.52 4.223-3.312.539 5.672-1.785 11.34 4.016 16.871 6.09 19.746c1.457 2.012 3.32 4.273 4.359 6.539.688 1.492.805 2.984 1.391 4.559 1.438 3.883 2.695 8.109 4.559 11.695.941 1.816 1.98 3.727 3.172 5.352.727.996 1.98 1.438 2.18 2.973-1.227 1.715-1.297 4.375-1.984 6.543-3.098 9.77-1.926 21.91 2.578 29.137 1.383 2.223 4.641 6.98 9.117 5.156 3.918-1.598 3.043-6.539 4.164-10.902.254-.988.098-1.715.594-2.379v.199l3.57 7.133c2.641 4.254 7.324 8.699 11.297 11.699 2.059 1.555 3.68 4.242 6.344 5.152v-.199h-.199c-.516-.805-1.324-1.137-1.98-1.781-1.551-1.523-3.277-3.414-4.559-5.156-3.613-4.902-6.805-10.27-9.711-15.855-1.391-2.668-2.598-5.609-3.77-8.324-.453-1.047-.445-2.633-1.387-3.172-1.281 1.988-3.172 3.598-4.164 5.945-1.582 3.754-1.789 8.336-2.375 13.082-.348.125-.195.039-.398.199-2.762-.668-3.73-3.508-4.758-5.949-2.594-6.164-3.078-16.09-.793-23.191.59-1.836 3.262-7.617 2.18-9.316-.516-1.691-2.219-2.672-3.172-3.965-1.18-1.598-2.355-3.703-3.172-5.551-2.125-4.805-3.113-10.203-5.352-15.062-1.07-2.324-2.875-4.676-4.359-6.738-1.645-2.289-3.484-3.977-4.758-6.742-.453-.984-1.066-2.559-.398-3.566.215-.684.516-.969 1.191-1.191 1.148-.887 4.352.297 5.547.793 3.18 1.32 5.832 2.578 8.527 4.363 1.289.855 2.598 2.512 4.16 2.973h1.785c2.789.641 5.914.195 8.523.988 4.609 1.402 8.738 3.582 12.488 5.949 11.422 7.215 20.766 17.48 27.156 29.734 1.027 1.973 1.473 3.852 2.379 5.945 1.824 4.219 4.125 8.559 5.941 12.688 1.816 4.113 3.582 8.27 6.148 11.695 1.348 1.801 6.551 2.766 8.918 3.766 1.66.699 4.379 1.43 5.949 2.379 3 1.809 5.906 3.965 8.723 5.945 1.402.992 5.73 3.168 5.945 4.957zm-88.605-75.52c-1.453-.027-2.48.156-3.566.395v.199h.195c.695 1.422 1.918 2.34 2.777 3.566l1.98 4.164.199-.195c1.227-.867 1.789-2.25 1.781-4.363-.492-.52-.562-1.164-.992-1.785-.562-.824-1.66-1.289-2.375-1.98zm0 0"/></g>
+      <text x="950.0" y="361.5" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">teastore-db-0</text>
+      <text x="950.0" y="376.5" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace" text-anchor="middle">RBAC 403 Hard Cut | StatefulSet</text>
+      <!-- Summary Box -->
+      <text x="52" y="518" fill="#2d3142" font-size="10.5" font-family="'Geist', system-ui, -apple-system, sans-serif">1. Hard RBAC isolation: teastore-db-0 sits in dedicated ns teastore-data (soar-remediator gets 403); dynamic-ip-blocklist is pinned via resourceNames.</text>
+      <text x="52" y="540" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace">*2. App-layer soft guardrail: K8s RBAC cannot pin ReplicaSet pods; validate_quarantine_target() adds defense-in-depth alongside Native CEL admission.</text>
+      <!-- Legend -->
+      <line x1="32" y1="576" x2="1088" y2="576" stroke="rgba(45,49,66,0.14)" stroke-width="0.9"/>
+      <line x1="32" y1="591" x2="56" y2="591" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <text x="64" y="594" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace">CI / deploy / mTLS</text>
+      <rect x="196" y="585" width="16" height="12" rx="3" fill="rgba(191,69,32,0.06)" stroke="#bf4520" stroke-width="1.2"/>
+      <text x="224" y="594" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace">Focal boundary</text>
+      <line x1="330" y1="591" x2="354" y2="591" stroke="#4f5d75" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <text x="362" y="594" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace">RBAC 403 / isolation cut</text>
+      <rect x="524" y="585" width="16" height="12" rx="3" fill="#ffffff" stroke="#2e5aa8" stroke-width="1.1"/>
+      <text x="552" y="594" fill="#5a6580" font-size="8.5" font-family="'Geist Mono', ui-monospace, Menlo, monospace">Runtime Native CEL</text>
+    </svg>
+  </div>
+</body>
+</html>
