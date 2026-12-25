@@ -13,7 +13,7 @@ patches:
       kind: PolicyException
       metadata:
         name: teastore-mysql-nonroot-exception
-        namespace: teastore
+        namespace: teastore-data
   - patch: |-
       $patch: delete
       apiVersion: policies.kyverno.io/v1
