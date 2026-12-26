@@ -10,7 +10,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "5m",
   "time": {
     "from": "now-7d",
@@ -101,21 +101,70 @@
           "text": "All",
           "value": "$__all"
         }
+      },
+      {
+        "name": "severity",
+        "label": "Severity",
+        "type": "custom",
+        "query": "critical,high,medium,low,warning,error",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "critical",
+            "value": "critical"
+          },
+          {
+            "selected": false,
+            "text": "high",
+            "value": "high"
+          },
+          {
+            "selected": false,
+            "text": "medium",
+            "value": "medium"
+          },
+          {
+            "selected": false,
+            "text": "low",
+            "value": "low"
+          },
+          {
+            "selected": false,
+            "text": "warning",
+            "value": "warning"
+          },
+          {
+            "selected": false,
+            "text": "error",
+            "value": "error"
+          }
+        ],
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
       }
     ]
   },
   "panels": [
     {
       "id": 301,
-      "title": "SARIF Findings Observed (7d, All Clusters)",
+      "title": "SARIF Findings by Severity (7d)",
       "type": "stat",
       "datasource": {
         "type": "loki",
         "uid": "loki"
       },
       "gridPos": {
-        "h": 4,
-        "w": 12,
+        "h": 5,
+        "w": 8,
         "x": 0,
         "y": 0
       },
@@ -126,7 +175,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "count(sum by (tool_name, fingerprint) (count_over_time({job=\"cicd-security\",branch=\"main\"} | json [7d])))",
+          "expr": "count(sum by (tool_name, fingerprint) (count_over_time({job=\"cicd-security\",branch=\"main\"} | json | severity=~\"(?i)$severity\" [7d])))",
           "queryType": "instant",
           "instant": true
         }
@@ -138,7 +187,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "text",
                 "value": null
               },
               {
@@ -164,49 +213,41 @@
         },
         "colorMode": "value"
       },
-      "timeFrom": "7d"
+      "timeFrom": "7d",
+      "description": "Repo-wide SARIF findings (ignores $cluster). No data indicates either 0 findings or missing scan ingestion — check Security Pipeline Health."
     },
     {
-      "id": 302,
-      "title": "mTLS Cert Expiry (Hub PKI — Spoke & Hub)",
+      "id": 305,
+      "title": "Security Pipeline Health",
       "type": "stat",
       "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
+        "type": "loki",
+        "uid": "loki"
       },
       "gridPos": {
-        "h": 4,
-        "w": 12,
-        "x": 12,
+        "h": 5,
+        "w": 8,
+        "x": 8,
         "y": 0
       },
+      "timeFrom": "7d",
+      "description": "Counts cicd-security log lines ingested into Loki in the last 7d to distinguish 0 findings from a broken scan pipeline.",
       "targets": [
         {
           "refId": "A",
           "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
+            "type": "loki",
+            "uid": "loki"
           },
-          "expr": "(certmanager_certificate_expiration_timestamp_seconds{name=~\".*spoke.*\"} - time()) / 86400",
-          "legendFormat": "Spoke {{name}}",
-          "instant": true,
-          "format": "time_series"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "(certmanager_certificate_expiration_timestamp_seconds{name=~\".*hub-otel.*\"} - time()) / 86400",
-          "legendFormat": "Hub {{name}}",
-          "instant": true,
-          "format": "time_series"
+          "expr": "sum(count_over_time({job=\"cicd-security\"}[7d]))",
+          "queryType": "instant",
+          "instant": true
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "d",
+          "unit": "short",
+          "noValue": "No scan telemetry",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -215,12 +256,8 @@
                 "value": null
               },
               {
-                "color": "yellow",
-                "value": 14
-              },
-              {
                 "color": "green",
-                "value": 30
+                "value": 1
               }
             ]
           }
@@ -239,18 +276,127 @@
       }
     },
     {
+      "id": 302,
+      "title": "mTLS Cert Expiry & Ready Status",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(certmanager_certificate_expiration_timestamp_seconds{name=~\".*spoke.*\"} - time()) / 86400",
+          "legendFormat": "Spoke {{name}} (d)",
+          "instant": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(certmanager_certificate_expiration_timestamp_seconds{name=~\".*hub-otel.*\"} - time()) / 86400",
+          "legendFormat": "Hub {{name}} (d)",
+          "instant": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "certmanager_certificate_ready_status{name=~\".*(spoke|hub-otel).*\",condition=\"True\"}",
+          "legendFormat": "Ready {{name}}",
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No telemetry",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 14
+              },
+              {
+                "color": "green",
+                "value": 30
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "Ready .*"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value"
+      }
+    },
+    {
       "id": 303,
-      "title": "SARIF Security Findings (All Clusters)",
+      "title": "SARIF Security Findings (7d, Repo-wide)",
       "type": "table",
       "datasource": {
         "type": "loki",
         "uid": "loki"
       },
       "gridPos": {
-        "h": 10,
+        "h": 9,
         "w": 12,
         "x": 0,
-        "y": 4
+        "y": 5
       },
       "timeFrom": "7d",
       "targets": [
@@ -260,7 +406,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{job=\"cicd-security\",branch=\"main\"} | json",
+          "expr": "{job=\"cicd-security\",branch=\"main\"} | json | severity=~\"(?i)$severity\"",
           "queryType": "range"
         }
       ],
@@ -290,19 +436,19 @@
     },
     {
       "id": 304,
-      "title": "Alert History (90d)",
+      "title": "Alert History (7d–30d)",
       "type": "logs",
       "datasource": {
         "type": "loki",
         "uid": "loki"
       },
       "gridPos": {
-        "h": 10,
+        "h": 9,
         "w": 12,
         "x": 12,
-        "y": 4
+        "y": 5
       },
-      "timeFrom": "90d",
+      "timeFrom": "30d",
       "targets": [
         {
           "refId": "A",
@@ -354,7 +500,7 @@
                 "type": "loki",
                 "uid": "loki"
               },
-              "expr": "{k8s_cluster_name=~\"$cluster\", k8s_namespace_name=\"teastore\", service_name=\"teastore-webui\"} | json | client_ip != \"\" | status=~\"401|403\"",
+              "expr": "{k8s_cluster_name=~\"$cluster\", k8s_namespace_name=\"teastore\"} | json | client_ip != \"\" | status=~\"401|403\"",
               "queryType": "range"
             }
           ],
@@ -378,6 +524,15 @@
             "x": 12,
             "y": 15
           },
+          "links": [
+            {
+              "title": "Open D06 Incident Investigation",
+              "url": "/d/multicloud-incident-investigation/06-incident-investigation",
+              "keepTime": true,
+              "includeVars": false,
+              "targetBlank": false
+            }
+          ],
           "targets": [
             {
               "refId": "A",

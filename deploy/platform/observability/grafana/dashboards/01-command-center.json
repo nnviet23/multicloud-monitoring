@@ -9,7 +9,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "refresh": "1m",
   "time": {
     "from": "now-1h",
@@ -134,7 +134,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 3,
+        "w": 4,
         "x": 0,
         "y": 0
       },
@@ -145,7 +145,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count(count by (k8s_cluster_name) (kube_node_status_condition{k8s_cluster_name=~\"aws-k3d|azure-k3d|hub-k3d\",condition=\"Ready\",status=\"true\"} == 1) or count by (k8s_cluster_name) (k8s_node_condition_ready{k8s_cluster_name=~\"aws-k3d|azure-k3d|hub-k3d\"} == 1)) or vector(0)",
+          "expr": "count(count by (k8s_cluster_name) (kube_node_status_condition{k8s_cluster_name=~\"aws-k3d|azure-k3d|hub-k3d\",condition=\"Ready\",status=\"true\"} == 1) or count by (k8s_cluster_name) (k8s_node_condition_ready{k8s_cluster_name=~\"aws-k3d|azure-k3d|hub-k3d\"} == 1)) or (vector(0) and on() (count(up{job=~\".*prometheus.*\"} == 1) > 0))",
           "legendFormat": "",
           "instant": true,
           "format": "time_series"
@@ -180,11 +180,20 @@
         },
         "colorMode": "value"
       },
-      "description": "Counts Ready clusters across fixed expected list (aws-k3d, azure-k3d, hub-k3d). Ignores $cluster; red below 3."
+      "description": "Counts Ready clusters across fixed expected list (aws-k3d, azure-k3d, hub-k3d). Ignores $cluster; red below 3.",
+      "links": [
+        {
+          "title": "Drilldown to D02 Infra",
+          "url": "/d/multicloud-observability-infra/02-observability-and-infra-deep-dive",
+          "keepTime": true,
+          "includeVars": false,
+          "targetBlank": false
+        }
+      ]
     },
     {
       "id": 2,
-      "title": "SLO Budget (28d, WebUI AWS)",
+      "title": "SLO Error Budget (AWS & Azure)",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -192,10 +201,12 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 3,
-        "x": 3,
+        "w": 4,
+        "x": 4,
         "y": 0
       },
+      "timeFrom": "28d",
+      "description": "Remaining error budget for WebUI (aws-k3d) and Persistence (azure-k3d). Note: 28d SLO window evaluated on local Prometheus (24h local TSDB retention).",
       "targets": [
         {
           "refId": "A",
@@ -203,8 +214,19 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - ((1 - pyrra_availability{slo=\"teastore-webui-availability\"}) / (1 - pyrra_objective{slo=\"teastore-webui-availability\"})))",
-          "legendFormat": "",
+          "expr": "100 * (1 - ((1 - pyrra_availability{slo=\"teastore-webui-availability\"}) / clamp_min(1 - pyrra_objective{slo=\"teastore-webui-availability\"}, 1e-6)))",
+          "legendFormat": "AWS WebUI",
+          "instant": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (1 - ((1 - pyrra_availability{slo=\"teastore-persistence-azure-availability\"}) / clamp_min(1 - pyrra_objective{slo=\"teastore-persistence-azure-availability\"}, 1e-6)))",
+          "legendFormat": "Azure Persistence",
           "instant": true,
           "format": "time_series"
         }
@@ -212,6 +234,7 @@
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
+          "noValue": "No telemetry",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -241,13 +264,11 @@
           "values": false
         },
         "colorMode": "value"
-      },
-      "timeFrom": "28d",
-      "description": "Note: Pyrra PrometheusRules are evaluated by local Prometheus (24h local TSDB retention). Until Thanos Ruler or longer retention is enabled, 28d budget reflects <=24h of local TSDB history."
+      }
     },
     {
       "id": 3,
-      "title": "Error Ratio",
+      "title": "Error Ratio (%)",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -255,8 +276,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 3,
-        "x": 6,
+        "w": 4,
+        "x": 8,
         "y": 0
       },
       "targets": [
@@ -266,7 +287,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\",status_code=\"STATUS_CODE_ERROR\"}[5m])) or 0 * sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))) / sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))",
+          "expr": "100 * (sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\",status_code=\"STATUS_CODE_ERROR\"}[5m])) or 0 * sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))) / clamp_min(sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])), 1e-6)",
           "legendFormat": "",
           "instant": true,
           "format": "time_series"
@@ -308,7 +329,7 @@
     },
     {
       "id": 4,
-      "title": "P95 Latency",
+      "title": "P95 Latency (ms)",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -316,8 +337,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 3,
-        "x": 9,
+        "w": 4,
+        "x": 12,
         "y": 0
       },
       "targets": [
@@ -369,7 +390,7 @@
     },
     {
       "id": 5,
-      "title": "Avg Concurrent Requests",
+      "title": "Request Rate (req/s)",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -377,8 +398,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 3,
-        "x": 12,
+        "w": 4,
+        "x": 16,
         "y": 0
       },
       "targets": [
@@ -388,7 +409,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_server_request_duration_seconds_sum{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m]))",
+          "expr": "sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))",
           "legendFormat": "",
           "instant": true,
           "format": "time_series"
@@ -396,21 +417,13 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "reqps",
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "color": "green",
                 "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 200
-              },
-              {
-                "color": "red",
-                "value": 400
               }
             ]
           }
@@ -427,68 +440,7 @@
         },
         "colorMode": "value"
       },
-      "description": "Average in-flight HTTP requests via Little's Law: sum(rate(http_server_request_duration_seconds_sum[5m]))."
-    },
-    {
-      "id": 6,
-      "title": "Node RAM Working Set",
-      "type": "bargauge",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 6,
-        "x": 15,
-        "y": 0
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (k8s_cluster_name) (k8s_node_memory_working_set_bytes{k8s_cluster_name=~\"$cluster\"}) / 1073741824",
-          "legendFormat": "{{k8s_cluster_name}} RAM (GiB)",
-          "instant": true,
-          "format": "time_series"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "gibibytes",
-          "min": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 12
-              },
-              {
-                "color": "red",
-                "value": 16
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        }
-      }
+      "description": "Fleet server request rate from Edge spanmetrics (100% valid spans before tail sampling)."
     },
     {
       "id": 7,
@@ -500,8 +452,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 3,
-        "x": 21,
+        "w": 4,
+        "x": 20,
         "y": 0
       },
       "targets": [
@@ -511,7 +463,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count(ALERTS{alertstate=\"firing\",severity=\"critical\",k8s_cluster_name=~\"$cluster|^$\"}) or vector(0)",
+          "expr": "count(ALERTS{alertstate=\"firing\",severity=\"critical\",k8s_cluster_name=~\"$cluster|^$\"}) or (vector(0) and on() (count(up{job=~\".*prometheus.*\"} == 1) > 0))",
           "legendFormat": "",
           "instant": true,
           "format": "time_series"
@@ -545,11 +497,21 @@
           "values": false
         },
         "colorMode": "value"
-      }
+      },
+      "description": "Safe zero-fill gated by Prometheus target health (up == 1). Displays No telemetry if scrape is down.",
+      "links": [
+        {
+          "title": "Investigate in D06",
+          "url": "/d/multicloud-incident-investigation/06-incident-investigation",
+          "keepTime": true,
+          "includeVars": true,
+          "targetBlank": false
+        }
+      ]
     },
     {
       "id": 8,
-      "title": "Traffic & Errors (AWS vs Azure)",
+      "title": "Traffic & Errors (All Clusters)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -609,7 +571,16 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "links": [
+        {
+          "title": "Drilldown to D04 App Perf",
+          "url": "/d/multicloud-app-performance/04-app-performance-and-tracing",
+          "keepTime": true,
+          "includeVars": true,
+          "targetBlank": false
+        }
+      ]
     },
     {
       "id": 9,
@@ -687,9 +658,9 @@
       }
     },
     {
-      "id": 10,
-      "title": "Pyrra Burn Rate (All Clusters)",
-      "type": "timeseries",
+      "id": 11,
+      "title": "CPU & RAM Capacity (AWS / Azure / Hub)",
+      "type": "bargauge",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -698,6 +669,80 @@
         "h": 8,
         "w": 8,
         "x": 0,
+        "y": 12
+      },
+      "description": "3-cluster parity using hostmetrics (system_cpu_time_seconds_total & system_memory_usage_bytes). Zero hardcoded core count.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (1 - (sum by (k8s_cluster_name) (rate(system_cpu_time_seconds_total{k8s_cluster_name=~\"$cluster\",state=\"idle\"}[5m])) / clamp_min(sum by (k8s_cluster_name) (rate(system_cpu_time_seconds_total{k8s_cluster_name=~\"$cluster\"}[5m])), 1e-6)))",
+          "legendFormat": "{{k8s_cluster_name}} CPU %",
+          "instant": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum by (k8s_cluster_name) (system_memory_usage_bytes{k8s_cluster_name=~\"$cluster\",state=\"used\"}) / clamp_min(sum by (k8s_cluster_name) (system_memory_usage_bytes{k8s_cluster_name=~\"$cluster\"}), 1)",
+          "legendFormat": "{{k8s_cluster_name}} RAM %",
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 75
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Pyrra SLO Burn Rate (All Clusters)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
         "y": 12
       },
       "targets": [
@@ -785,62 +830,6 @@
       "description": "Note: Pyrra PrometheusRules are evaluated by local Prometheus (24h local TSDB retention). Until Thanos Ruler or longer retention is enabled, 28d burn rate reflects <=24h of local TSDB history."
     },
     {
-      "id": 11,
-      "title": "CPU & RAM %",
-      "type": "bargauge",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 12
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "25 * avg by (k8s_cluster_name) (k8s_node_cpu_usage{k8s_cluster_name=~\"$cluster\"})",
-          "legendFormat": "{{k8s_cluster_name}} CPU %",
-          "instant": true,
-          "format": "time_series"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "100 * sum by (k8s_cluster_name) (k8s_node_memory_working_set_bytes{k8s_cluster_name=~\"$cluster\"}) / clamp_min(sum by (k8s_cluster_name) (k8s_node_memory_available_bytes{k8s_cluster_name=~\"$cluster\"} + k8s_node_memory_working_set_bytes{k8s_cluster_name=~\"$cluster\"}), 1)",
-          "legendFormat": "{{k8s_cluster_name}} RAM %",
-          "instant": true,
-          "format": "time_series"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "min": 0,
-          "max": 100
-        },
-        "overrides": []
-      },
-      "options": {
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        }
-      }
-    },
-    {
       "id": 12,
       "title": "Active Firing Alerts",
       "type": "table",
@@ -867,6 +856,15 @@
           "format": "table"
         }
       ],
+      "links": [
+        {
+          "title": "Investigate in D06",
+          "url": "/d/multicloud-incident-investigation/06-incident-investigation",
+          "keepTime": true,
+          "includeVars": false,
+          "targetBlank": false
+        }
+      ],
       "transformations": [
         {
           "id": "organize",
@@ -879,6 +877,104 @@
               "namespace": true
             }
           }
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Platform & Metadata Coverage (Tier 1)",
+      "type": "row",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "panels": [
+        {
+          "id": 21,
+          "title": "Monitoring & Hub Pipeline Coverage",
+          "type": "table",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 0,
+            "y": 21
+          },
+          "description": "Live up status for core Hub & Spoke telemetry targets.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "up{job=~\".*(otel-collector|prometheus|thanos|loki|tempo|minio|grafana|pyrra|alertmanager|robusta|cert-manager).*\"}",
+              "legendFormat": "",
+              "instant": true,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "k8s_cluster_name": true,
+                  "job": true,
+                  "instance": true,
+                  "Value": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": 22,
+          "title": "Cloud & Metadata Coverage (Tier 1)",
+          "type": "table",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 12,
+            "x": 12,
+            "y": 21
+          },
+          "description": "Tier-1 identity fields observed on k3d. Cloud metadata values on local k3d are lab_configured; Tier-2 VPC/IAM prefix conflict deferred to follow-up.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "count by (k8s_cluster_name, cloud_provider, deployment_environment_name) (system_cpu_time_seconds_total{k8s_cluster_name=~\"$cluster\"})",
+              "legendFormat": "",
+              "instant": true,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "k8s_cluster_name": true,
+                  "cloud_provider": true,
+                  "deployment_environment_name": true,
+                  "Value": true
+                }
+              }
+            }
+          ]
         }
       ]
     }

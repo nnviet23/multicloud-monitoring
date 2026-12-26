@@ -11,7 +11,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "1m",
   "time": {
     "from": "now-3h",
@@ -107,8 +107,81 @@
   },
   "panels": [
     {
-      "id": 501,
-      "title": "OTel Collector Failed & Refused (3 Signals)",
+      "id": 500,
+      "title": "OTel Collector Pipeline (Hub + Spokes)",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "id": 507,
+      "title": "Backend & Collector Targets Up",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "description": "Live up status for OTel Collectors (Hub/Spokes), Prometheus, Thanos, Loki, Tempo, MinIO, Grafana, Pyrra, Alertmanager, Robusta, and cert-manager.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "up{job=~\".*(otel-collector|prometheus|thanos|loki|tempo|minio|grafana|pyrra|alertmanager|robusta|cert-manager).*\"}",
+          "legendFormat": "{{k8s_cluster_name}} {{job}}",
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Target unavailable",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 509,
+      "title": "OTel Accepted Throughput (3 Signals)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -118,7 +191,82 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 0
+        "y": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (k8s_cluster_name) (rate(otelcol_receiver_accepted_spans_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_accepted_spans{k8s_cluster_name=~\"$cluster\"}[5m]))",
+          "legendFormat": "{{k8s_cluster_name}} spans/s",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (k8s_cluster_name) (rate(otelcol_receiver_accepted_metric_points_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_accepted_metric_points{k8s_cluster_name=~\"$cluster\"}[5m]))",
+          "legendFormat": "{{k8s_cluster_name}} metrics/s",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (k8s_cluster_name) (rate(otelcol_receiver_accepted_log_records_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_accepted_log_records{k8s_cluster_name=~\"$cluster\"}[5m]))",
+          "legendFormat": "{{k8s_cluster_name}} logs/s",
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 501,
+      "title": "OTel Failed & Refused (3 Signals)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 8,
+        "y": 5
       },
       "targets": [
         {
@@ -160,8 +308,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (rate(otelcol_processor_memory_limiter_refused_spans_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_processor_memory_limiter_refused_spans{k8s_cluster_name=~\"$cluster\"}[5m]))",
-          "legendFormat": "{{k8s_cluster_name}} mem_limiter refused",
+          "expr": "sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_spans_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_spans{k8s_cluster_name=~\"$cluster\"}[5m]))",
+          "legendFormat": "{{k8s_cluster_name}} refused spans",
           "instant": false,
           "format": "time_series"
         },
@@ -171,8 +319,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_spans_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_spans{k8s_cluster_name=~\"$cluster\"}[5m]))",
-          "legendFormat": "{{k8s_cluster_name}} rx refused spans",
+          "expr": "sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_metric_points_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_metric_points{k8s_cluster_name=~\"$cluster\"}[5m]))",
+          "legendFormat": "{{k8s_cluster_name}} refused metrics",
           "instant": false,
           "format": "time_series"
         },
@@ -182,52 +330,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_metric_points_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_metric_points{k8s_cluster_name=~\"$cluster\"}[5m]))",
-          "legendFormat": "{{k8s_cluster_name}} rx refused metrics",
-          "instant": false,
-          "format": "time_series"
-        },
-        {
-          "refId": "G",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
           "expr": "sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_log_records_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_log_records{k8s_cluster_name=~\"$cluster\"}[5m]))",
-          "legendFormat": "{{k8s_cluster_name}} rx refused logs",
-          "instant": false,
-          "format": "time_series"
-        },
-        {
-          "refId": "H",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_enqueue_failed_spans_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_exporter_enqueue_failed_spans{k8s_cluster_name=~\"$cluster\"}[5m]))",
-          "legendFormat": "{{k8s_cluster_name}} enqueue failed spans",
-          "instant": false,
-          "format": "time_series"
-        },
-        {
-          "refId": "I",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_enqueue_failed_metric_points_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_exporter_enqueue_failed_metric_points{k8s_cluster_name=~\"$cluster\"}[5m]))",
-          "legendFormat": "{{k8s_cluster_name}} enqueue failed metrics",
-          "instant": false,
-          "format": "time_series"
-        },
-        {
-          "refId": "J",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_enqueue_failed_log_records_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_exporter_enqueue_failed_log_records{k8s_cluster_name=~\"$cluster\"}[5m]))",
-          "legendFormat": "{{k8s_cluster_name}} enqueue failed logs",
+          "legendFormat": "{{k8s_cluster_name}} refused logs",
           "instant": false,
           "format": "time_series"
         }
@@ -259,8 +363,8 @@
       }
     },
     {
-      "id": 502,
-      "title": "OTel Exporter Queue Depth vs Capacity",
+      "id": 508,
+      "title": "OTel Exporter Queue Utilization (%)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -269,8 +373,8 @@
       "gridPos": {
         "h": 7,
         "w": 8,
-        "x": 8,
-        "y": 0
+        "x": 16,
+        "y": 5
       },
       "targets": [
         {
@@ -279,26 +383,15 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (otelcol_exporter_queue_size{k8s_cluster_name=~\"$cluster\"})",
-          "legendFormat": "{{k8s_cluster_name}} queue size",
-          "instant": false,
-          "format": "time_series"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (k8s_cluster_name) (otelcol_exporter_queue_capacity{k8s_cluster_name=~\"$cluster\"})",
-          "legendFormat": "{{k8s_cluster_name}} capacity",
+          "expr": "100 * sum by (k8s_cluster_name, exporter) (otelcol_exporter_queue_size{k8s_cluster_name=~\"$cluster\"}) / clamp_min(sum by (k8s_cluster_name, exporter) (otelcol_exporter_queue_capacity{k8s_cluster_name=~\"$cluster\"}), 1)",
+          "legendFormat": "{{k8s_cluster_name}} / {{exporter}}",
           "instant": false,
           "format": "time_series"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "percent",
           "custom": {
             "drawStyle": "line",
             "lineInterpolation": "linear",
@@ -324,7 +417,7 @@
     },
     {
       "id": 503,
-      "title": "OTel Collector Runtime Memory",
+      "title": "OTel Collector Runtime Memory & CPU",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -332,9 +425,9 @@
       },
       "gridPos": {
         "h": 7,
-        "w": 8,
-        "x": 16,
-        "y": 0
+        "w": 12,
+        "x": 0,
+        "y": 12
       },
       "targets": [
         {
@@ -358,6 +451,17 @@
           "legendFormat": "{{k8s_cluster_name}} sys",
           "instant": false,
           "format": "time_series"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (k8s_cluster_name) (rate(otelcol_process_cpu_seconds_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
+          "legendFormat": "{{k8s_cluster_name}} cpu cores",
+          "instant": false,
+          "format": "time_series"
         }
       ],
       "fieldConfig": {
@@ -373,7 +477,24 @@
           },
           "min": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*cpu cores.*"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -387,8 +508,8 @@
       }
     },
     {
-      "id": 504,
-      "title": "Thanos Sidecar Upload Failures (1h, Hub)",
+      "id": 502,
+      "title": "OTLP Transport / Enqueue Errors",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -396,9 +517,9 @@
       },
       "gridPos": {
         "h": 7,
-        "w": 8,
-        "x": 0,
-        "y": 7
+        "w": 12,
+        "x": 12,
+        "y": 12
       },
       "targets": [
         {
@@ -407,15 +528,48 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(thanos_shipper_upload_failures_total[1h]))",
-          "legendFormat": "upload failures",
+          "expr": "sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_spans_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_spans{k8s_cluster_name=~\"$cluster\"}[5m]))",
+          "legendFormat": "{{k8s_cluster_name}}/{{exporter}} enqueue spans",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_metric_points_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_metric_points{k8s_cluster_name=~\"$cluster\"}[5m]))",
+          "legendFormat": "{{k8s_cluster_name}}/{{exporter}} enqueue metrics",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_log_records_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_log_records{k8s_cluster_name=~\"$cluster\"}[5m]))",
+          "legendFormat": "{{k8s_cluster_name}}/{{exporter}} enqueue logs",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (k8s_cluster_name) (rate(otelcol_processor_memory_limiter_refused_spans_total{k8s_cluster_name=~\"$cluster\"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_processor_memory_limiter_refused_spans{k8s_cluster_name=~\"$cluster\"}[5m]))",
+          "legendFormat": "{{k8s_cluster_name}} mem_limiter",
           "instant": false,
           "format": "time_series"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "ops",
           "custom": {
             "drawStyle": "line",
             "lineInterpolation": "linear",
@@ -440,8 +594,21 @@
       }
     },
     {
-      "id": 505,
-      "title": "Thanos Query In-Flight (Hub)",
+      "id": 510,
+      "title": "Hub Storage & Query Backends",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      },
+      "panels": []
+    },
+    {
+      "id": 504,
+      "title": "Thanos Sidecar Uploads & Query Health",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -450,12 +617,23 @@
       "gridPos": {
         "h": 7,
         "w": 8,
-        "x": 8,
-        "y": 7
+        "x": 0,
+        "y": 20
       },
       "targets": [
         {
           "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(thanos_shipper_upload_failures_total[1h])) or (vector(0) and on() (count(up{job=~\".*thanos.*\"} == 1) > 0))",
+          "legendFormat": "upload failures (1h)",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -493,8 +671,111 @@
       }
     },
     {
+      "id": 505,
+      "title": "Loki & Tempo Ingest/Query Health",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 8,
+        "y": 20
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(loki_distributor_bytes_received_total[5m]))",
+          "legendFormat": "Loki ingest B/s",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(loki_request_duration_seconds_count{status_code=~\"5..\"}[5m]))",
+          "legendFormat": "Loki 5xx/s",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(tempo_distributor_spans_received_total[5m]))",
+          "legendFormat": "Tempo spans/s",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(tempo_request_duration_seconds_count{status_code=~\"5..\"}[5m]))",
+          "legendFormat": "Tempo 5xx/s",
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Loki ingest B/s"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "unit",
+                "value": "Bps"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
       "id": 506,
-      "title": "Storage PVC Space (Hub — Loki/Tempo/MinIO)",
+      "title": "Storage PVC Capacity (Monitoring & Storage)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -504,7 +785,7 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 7
+        "y": 20
       },
       "targets": [
         {
@@ -533,112 +814,6 @@
       "fieldConfig": {
         "defaults": {
           "unit": "bytes",
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 507,
-      "title": "Backend Targets Up (Hub — Loki/Tempo/MinIO)",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 7,
-        "w": 12,
-        "x": 0,
-        "y": 14
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "up{job=~\".*(loki|tempo|minio).*\"}",
-          "legendFormat": "{{job}}",
-          "instant": false,
-          "format": "time_series"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 508,
-      "title": "OTel Exporter Queue Utilization (%)",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 7,
-        "w": 12,
-        "x": 12,
-        "y": 14
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "100 * sum by (k8s_cluster_name) (otelcol_exporter_queue_size{k8s_cluster_name=~\"$cluster\"}) / clamp_min(sum by (k8s_cluster_name) (otelcol_exporter_queue_capacity{k8s_cluster_name=~\"$cluster\"}), 1)",
-          "legendFormat": "{{k8s_cluster_name}} queue %",
-          "instant": false,
-          "format": "time_series"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
           "custom": {
             "drawStyle": "line",
             "lineInterpolation": "linear",

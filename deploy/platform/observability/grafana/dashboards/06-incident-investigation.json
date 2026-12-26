@@ -9,7 +9,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "30s",
   "time": {
     "from": "now-30m",
@@ -115,6 +115,7 @@
         },
         "regex": "/ns=\"([^\"]+)\"/",
         "includeAll": true,
+        "allValue": ".*",
         "multi": true,
         "current": {
           "text": "All",
@@ -156,12 +157,30 @@
         },
         "regex": "/p=\"([^\"]+)\"/",
         "includeAll": true,
+        "allValue": ".*",
         "multi": false,
         "current": {
           "text": "All",
           "value": "$__all"
         },
         "refresh": 2
+      },
+      {
+        "name": "trace_id",
+        "label": "Trace ID",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ]
       }
     ]
   },
@@ -280,7 +299,7 @@
     },
     {
       "id": 603,
-      "title": "Targeted Pod Restarts & Memory",
+      "title": "Targeted Pod Restarts & Memory (Top 10)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -299,7 +318,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (pod) (increase(kube_pod_container_status_restarts_total{k8s_cluster_name=~\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}[15m])) or sum by (pod) (label_replace(clamp_min(delta(k8s_container_restarts{k8s_cluster_name=~\"$cluster\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}[15m]), 0), \"pod\", \"$1\", \"k8s_pod_name\", \"(.*)\"))",
+          "expr": "topk(10, sum by (pod) (increase(kube_pod_container_status_restarts_total{k8s_cluster_name=~\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}[15m])) or sum by (pod) (label_replace(clamp_min(delta(k8s_container_restarts{k8s_cluster_name=~\"$cluster\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}[15m]), 0), \"pod\", \"$1\", \"k8s_pod_name\", \"(.*)\")))",
           "legendFormat": "{{pod}} restarts",
           "instant": false,
           "format": "time_series"
@@ -310,7 +329,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (pod) (container_memory_working_set_bytes{k8s_cluster_name=~\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}) or sum by (pod) (label_replace(k8s_pod_memory_working_set_bytes{k8s_cluster_name=~\"$cluster\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}, \"pod\", \"$1\", \"k8s_pod_name\", \"(.*)\"))",
+          "expr": "topk(10, sum by (pod) (container_memory_working_set_bytes{k8s_cluster_name=~\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}) or sum by (pod) (label_replace(k8s_pod_memory_working_set_bytes{k8s_cluster_name=~\"$cluster\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}, \"pod\", \"$1\", \"k8s_pod_name\", \"(.*)\")))",
           "legendFormat": "{{pod}} mem",
           "instant": false,
           "format": "time_series"
@@ -360,8 +379,56 @@
       }
     },
     {
+      "id": 607,
+      "title": "Hub OOM Events (KSM)",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 0,
+        "y": 13
+      },
+      "description": "Hub-only OOMKilled status from kube-state-metrics (+0 MiB RAM).",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\",k8s_cluster_name=\"hub-k3d\",namespace=~\"$namespace\",pod=~\"$pod\"} == 1",
+          "legendFormat": "",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0 OOMKilled (if KSM up)"
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "includeByName": {
+              "k8s_cluster_name": true,
+              "namespace": true,
+              "pod": true,
+              "container": true
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": 604,
-      "title": "K8s OOM Events (Spoke)",
+      "title": "Spoke OOM Events (Loki)",
       "type": "logs",
       "datasource": {
         "type": "loki",
@@ -369,8 +436,8 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 0,
+        "w": 6,
+        "x": 6,
         "y": 13
       },
       "targets": [
@@ -380,7 +447,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{k8s_cluster_name=~\"$cluster\", service_name=\"otel-collector-spoke\"} | json | object_reason=~\"(?i)OOMKill(ing|ed)\"",
+          "expr": "{k8s_cluster_name=~\"$cluster\", service_name=\"otel-collector-spoke\"} | json | object_reason=~\"(?i)OOMKill(ing|ed)\" | object_involvedObject_namespace=~\"$namespace\" | object_involvedObject_name=~\"$pod\"",
           "queryType": "range"
         }
       ],
@@ -411,7 +478,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{k8s_cluster_name=~\"$cluster\", k8s_namespace_name=~\"$namespace\", service_name=~\"$service\"}",
+          "expr": "{k8s_cluster_name=~\"$cluster\", k8s_namespace_name=~\"$namespace\", service_name=~\"$service\"} | k8s_pod_name=~\"$pod\"",
           "queryType": "range"
         }
       ],
@@ -445,6 +512,94 @@
           "queryType": "traceql",
           "query": "{ resource.k8s.cluster.name =~ \"$cluster\" && resource.service.name =~ \"$service\" }",
           "limit": 20
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "traceID"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open in Tempo Explore",
+                    "url": "/explore?left=%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22query%22%3A%22${__data.fields.traceID}%22%2C%22queryType%22%3A%22traceql%22%7D%5D%7D",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 650,
+      "title": "Trace ID Lookup (Optional)",
+      "type": "row",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 29
+      },
+      "panels": [
+        {
+          "id": 651,
+          "title": "Lookup Incident Trace by $trace_id",
+          "type": "table",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 24,
+            "x": 0,
+            "y": 30
+          },
+          "description": "Enter a Trace ID in the top $trace_id textbox, then open it in Tempo Explore Waterfall.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "tempo",
+                "uid": "tempo"
+              },
+              "queryType": "traceql",
+              "query": "{ trace:id = \"$trace_id\" }",
+              "limit": 20
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "traceID"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Open in Tempo Explore",
+                        "url": "/explore?left=%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22query%22%3A%22${__data.fields.traceID}%22%2C%22queryType%22%3A%22traceql%22%7D%5D%7D",
+                        "targetBlank": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     }

@@ -10,7 +10,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "refresh": "1m",
   "time": {
     "from": "now-1h",
@@ -103,6 +103,28 @@
         }
       },
       {
+        "name": "namespace",
+        "label": "Namespace",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "query_result(count by (ns) (label_replace(kube_pod_info{k8s_cluster_name=~\"$cluster\"}, \"ns\", \"$1\", \"namespace\", \"(.*)\") or label_replace(k8s_pod_phase{k8s_cluster_name=~\"$cluster\"}, \"ns\", \"$1\", \"k8s_namespace_name\", \"(.*)\")))",
+          "refId": "StandardVariableQuery"
+        },
+        "regex": "/ns=\"([^\"]+)\"/",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 2
+      },
+      {
         "name": "service",
         "label": "Service",
         "type": "query",
@@ -115,6 +137,49 @@
           "refId": "StandardVariableQuery"
         },
         "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 2
+      },
+      {
+        "name": "pod",
+        "label": "Pod",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "query_result(count by (p) (label_replace(kube_pod_info{k8s_cluster_name=~\"$cluster\",namespace=~\"$namespace\"}, \"p\", \"$1\", \"pod\", \"(.*)\") or label_replace(k8s_pod_phase{k8s_cluster_name=~\"$cluster\",k8s_namespace_name=~\"$namespace\"}, \"p\", \"$1\", \"k8s_pod_name\", \"(.*)\")))",
+          "refId": "StandardVariableQuery"
+        },
+        "regex": "/p=\"([^\"]+)\"/",
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": false,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 2
+      },
+      {
+        "name": "node",
+        "label": "Node",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(system_cpu_time_seconds_total{k8s_cluster_name=~\"$cluster\"}, host_name)",
+          "refId": "StandardVariableQuery"
+        },
+        "includeAll": true,
+        "allValue": ".*",
         "multi": true,
         "current": {
           "text": "All",
@@ -140,7 +205,7 @@
     },
     {
       "id": 101,
-      "title": "Node CPU Utilization %",
+      "title": "Node CPU Utilization (%)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -159,7 +224,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "25 * avg by (k8s_cluster_name) (k8s_node_cpu_usage{k8s_cluster_name=~\"$cluster\"})",
+          "expr": "100 * (1 - (sum by (k8s_cluster_name) (rate(system_cpu_time_seconds_total{k8s_cluster_name=~\"$cluster\",host_name=~\"$node|^$\",state=\"idle\"}[5m])) / clamp_min(sum by (k8s_cluster_name) (rate(system_cpu_time_seconds_total{k8s_cluster_name=~\"$cluster\",host_name=~\"$node|^$\"}[5m])), 1e-6)))",
           "legendFormat": "{{k8s_cluster_name}}",
           "instant": false,
           "format": "time_series"
@@ -168,6 +233,71 @@
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "3-cluster parity using hostmetrics system_cpu_time_seconds_total (zero core hardcoding)."
+    },
+    {
+      "id": 104,
+      "title": "Node Memory Used vs Capacity",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 8,
+        "y": 1
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (k8s_cluster_name) (system_memory_usage_bytes{k8s_cluster_name=~\"$cluster\",host_name=~\"$node|^$\",state=\"used\"})",
+          "legendFormat": "{{k8s_cluster_name}} used",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (k8s_cluster_name) (system_memory_usage_bytes{k8s_cluster_name=~\"$cluster\",host_name=~\"$node|^$\"})",
+          "legendFormat": "{{k8s_cluster_name}} total",
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
           "custom": {
             "drawStyle": "line",
             "lineInterpolation": "linear",
@@ -202,7 +332,7 @@
       "gridPos": {
         "h": 7,
         "w": 8,
-        "x": 8,
+        "x": 16,
         "y": 1
       },
       "targets": [
@@ -212,7 +342,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name, direction) (rate(system_network_io_bytes_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
+          "expr": "sum by (k8s_cluster_name, direction) (rate(system_network_io_bytes_total{k8s_cluster_name=~\"$cluster\",host_name=~\"$node|^$\"}[5m]))",
           "legendFormat": "{{k8s_cluster_name}} {{direction}}",
           "instant": false,
           "format": "time_series"
@@ -246,7 +376,7 @@
     },
     {
       "id": 103,
-      "title": "Spoke Node Conditions",
+      "title": "Node Conditions (Hub + Spokes)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -255,8 +385,8 @@
       "gridPos": {
         "h": 7,
         "w": 8,
-        "x": 16,
-        "y": 1
+        "x": 0,
+        "y": 8
       },
       "targets": [
         {
@@ -265,7 +395,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (k8s_node_condition_ready{k8s_cluster_name=~\"$cluster\"})",
+          "expr": "sum by (k8s_cluster_name) (kube_node_status_condition{k8s_cluster_name=~\"$cluster\",condition=\"Ready\",status=\"true\"}) or sum by (k8s_cluster_name) (k8s_node_condition_ready{k8s_cluster_name=~\"$cluster\"})",
           "legendFormat": "{{k8s_cluster_name}} ready",
           "instant": false,
           "format": "time_series"
@@ -276,7 +406,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (k8s_node_condition_memory_pressure{k8s_cluster_name=~\"$cluster\"})",
+          "expr": "sum by (k8s_cluster_name) (kube_node_status_condition{k8s_cluster_name=~\"$cluster\",condition=\"MemoryPressure\",status=\"true\"}) or sum by (k8s_cluster_name) (k8s_node_condition_memory_pressure{k8s_cluster_name=~\"$cluster\"})",
           "legendFormat": "{{k8s_cluster_name}} mem_pressure",
           "instant": false,
           "format": "time_series"
@@ -287,7 +417,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (k8s_node_condition_disk_pressure{k8s_cluster_name=~\"$cluster\"})",
+          "expr": "sum by (k8s_cluster_name) (kube_node_status_condition{k8s_cluster_name=~\"$cluster\",condition=\"DiskPressure\",status=\"true\"}) or sum by (k8s_cluster_name) (k8s_node_condition_disk_pressure{k8s_cluster_name=~\"$cluster\"})",
           "legendFormat": "{{k8s_cluster_name}} disk_pressure",
           "instant": false,
           "format": "time_series"
@@ -320,21 +450,8 @@
       }
     },
     {
-      "id": 200,
-      "title": "Kubernetes Workload, JVM & MySQL",
-      "type": "row",
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 8
-      },
-      "panels": []
-    },
-    {
-      "id": 201,
-      "title": "Pod Restarts (Hub KSM + Spoke k8s_cluster)",
+      "id": 105,
+      "title": "Node Disk & Filesystem Usage (%)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -343,8 +460,8 @@
       "gridPos": {
         "h": 7,
         "w": 8,
-        "x": 0,
-        "y": 9
+        "x": 8,
+        "y": 8
       },
       "targets": [
         {
@@ -353,8 +470,62 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name, container) (increase(kube_pod_container_status_restarts_total{k8s_cluster_name=~\"$cluster\"}[15m]))",
-          "legendFormat": "{{k8s_cluster_name}} hub {{container}}",
+          "expr": "100 * sum by (k8s_cluster_name) (system_filesystem_usage_bytes{k8s_cluster_name=~\"$cluster\",host_name=~\"$node|^$\",mountpoint=\"/\",state=\"used\"}) / clamp_min(sum by (k8s_cluster_name) (system_filesystem_usage_bytes{k8s_cluster_name=~\"$cluster\",host_name=~\"$node|^$\",mountpoint=\"/\",state=~\"used|free\"}), 1)",
+          "legendFormat": "{{k8s_cluster_name}} root disk %",
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Root mountpoint (/) only on both numerator and denominator to avoid k3d bind-mount double counting."
+    },
+    {
+      "id": 202,
+      "title": "Kubernetes Pod Phases (Hub + Spokes)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 16,
+        "y": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count by (k8s_cluster_name) (kube_pod_status_phase{k8s_cluster_name=~\"$cluster\",phase=\"Running\"} == 1) or count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"} == 2)",
+          "legendFormat": "{{k8s_cluster_name}} running",
           "instant": false,
           "format": "time_series"
         },
@@ -364,8 +535,41 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (clamp_min(delta(k8s_container_restarts{k8s_cluster_name=~\"$cluster\"}[15m]), 0))",
-          "legendFormat": "{{k8s_cluster_name}} spoke restarts",
+          "expr": "count by (k8s_cluster_name) (kube_pod_status_phase{k8s_cluster_name=~\"$cluster\",phase=\"Pending\"} == 1) or count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"} == 1)",
+          "legendFormat": "{{k8s_cluster_name}} pending",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count by (k8s_cluster_name) (kube_pod_status_phase{k8s_cluster_name=~\"$cluster\",phase=\"Succeeded\"} == 1) or count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"} == 3)",
+          "legendFormat": "{{k8s_cluster_name}} succeeded",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count by (k8s_cluster_name) (kube_pod_status_phase{k8s_cluster_name=~\"$cluster\",phase=\"Failed\"} == 1) or count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"} == 4)",
+          "legendFormat": "{{k8s_cluster_name}} failed",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count by (k8s_cluster_name) (kube_pod_status_phase{k8s_cluster_name=~\"$cluster\",phase=\"Unknown\"} == 1) or count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"} == 5)",
+          "legendFormat": "{{k8s_cluster_name}} unknown",
           "instant": false,
           "format": "time_series"
         }
@@ -397,18 +601,131 @@
       }
     },
     {
-      "id": 202,
-      "title": "Spoke Pod Phases",
+      "id": 200,
+      "title": "Kubernetes Workloads, JVM & MySQL",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
+      "panels": []
+    },
+    {
+      "id": 207,
+      "title": "Top Pod CPU & Memory Consumers",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "description": "Top-10 pods across Hub (cAdvisor) and Spokes (kubeletstats) with unified namespace/pod labels.",
+      "links": [
+        {
+          "title": "Investigate Pod in D06",
+          "url": "/d/multicloud-incident-investigation/06-incident-investigation",
+          "keepTime": true,
+          "includeVars": false,
+          "targetBlank": false
+        }
+      ],
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "topk(10, sum by (k8s_cluster_name, namespace, pod) (rate(container_cpu_usage_seconds_total{k8s_cluster_name=~\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}[5m])) or sum by (k8s_cluster_name, namespace, pod) (label_replace(label_replace(k8s_pod_cpu_usage{k8s_cluster_name=~\"$cluster\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}, \"namespace\", \"$1\", \"k8s_namespace_name\", \"(.*)\"), \"pod\", \"$1\", \"k8s_pod_name\", \"(.*)\")))",
+          "legendFormat": "",
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "topk(10, sum by (k8s_cluster_name, namespace, pod) (container_memory_working_set_bytes{k8s_cluster_name=~\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\",container!=\"\"}) or sum by (k8s_cluster_name, namespace, pod) (label_replace(label_replace(k8s_pod_memory_working_set_bytes{k8s_cluster_name=~\"$cluster\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}, \"namespace\", \"$1\", \"k8s_namespace_name\", \"(.*)\"), \"pod\", \"$1\", \"k8s_pod_name\", \"(.*)\")))",
+          "legendFormat": "",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU (cores)"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory (bytes)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "includeByName": {
+              "k8s_cluster_name": true,
+              "namespace": true,
+              "pod": true,
+              "Value #A": true,
+              "Value #B": true
+            },
+            "renameByName": {
+              "Value #A": "CPU (cores)",
+              "Value #B": "Memory (bytes)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 201,
+      "title": "Pod Restarts (Hub + Spokes)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 7,
-        "w": 8,
-        "x": 8,
-        "y": 9
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
       },
       "targets": [
         {
@@ -417,8 +734,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"} == 2)",
-          "legendFormat": "{{k8s_cluster_name}} running",
+          "expr": "sum by (k8s_cluster_name, pod, container) (increase(kube_pod_container_status_restarts_total{k8s_cluster_name=~\"$cluster\",namespace=~\"$namespace\",pod=~\"$pod\"}[15m]))",
+          "legendFormat": "{{k8s_cluster_name}} {{pod}}/{{container}}",
           "instant": false,
           "format": "time_series"
         },
@@ -428,41 +745,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"} == 1)",
-          "legendFormat": "{{k8s_cluster_name}} pending",
-          "instant": false,
-          "format": "time_series"
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"} == 3)",
-          "legendFormat": "{{k8s_cluster_name}} succeeded",
-          "instant": false,
-          "format": "time_series"
-        },
-        {
-          "refId": "D",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"} == 4)",
-          "legendFormat": "{{k8s_cluster_name}} failed",
-          "instant": false,
-          "format": "time_series"
-        },
-        {
-          "refId": "E",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"} == 5)",
-          "legendFormat": "{{k8s_cluster_name}} unknown",
+          "expr": "sum by (k8s_cluster_name, k8s_pod_name) (clamp_min(delta(k8s_container_restarts{k8s_cluster_name=~\"$cluster\",k8s_namespace_name=~\"$namespace\",k8s_pod_name=~\"$pod\"}[15m]), 0))",
+          "legendFormat": "{{k8s_cluster_name}} {{k8s_pod_name}}",
           "instant": false,
           "format": "time_series"
         }
@@ -504,8 +788,8 @@
       "gridPos": {
         "h": 7,
         "w": 8,
-        "x": 16,
-        "y": 9
+        "x": 0,
+        "y": 24
       },
       "targets": [
         {
@@ -559,7 +843,7 @@
     },
     {
       "id": 204,
-      "title": "JVM GC Duration",
+      "title": "JVM GC Duration & Thread Count",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -568,8 +852,8 @@
       "gridPos": {
         "h": 7,
         "w": 8,
-        "x": 0,
-        "y": 16
+        "x": 8,
+        "y": 24
       },
       "targets": [
         {
@@ -578,8 +862,19 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (service_name) (rate(jvm_gc_duration_seconds_sum{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m]))",
-          "legendFormat": "{{service_name}} gc s/s",
+          "expr": "sum by (k8s_cluster_name, service_name) (rate(jvm_gc_duration_seconds_sum{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m]))",
+          "legendFormat": "{{k8s_cluster_name}}/{{service_name}} gc s/s",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (k8s_cluster_name, service_name) (jvm_thread_count{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"})",
+          "legendFormat": "{{k8s_cluster_name}}/{{service_name}} threads",
           "instant": false,
           "format": "time_series"
         }
@@ -597,60 +892,24 @@
           },
           "min": 0
         },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 206,
-      "title": "JVM Thread Count",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 7,
-        "w": 8,
-        "x": 8,
-        "y": 16
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (service_name) (jvm_thread_count{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"})",
-          "legendFormat": "{{service_name}} threads",
-          "instant": false,
-          "format": "time_series"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "min": 0
-        },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*threads.*"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -675,7 +934,7 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 16
+        "y": 24
       },
       "targets": [
         {
@@ -729,29 +988,77 @@
     },
     {
       "id": 250,
-      "title": "Spoke OOM Events (Logs)",
+      "title": "OOM Events & Tier-1 Metadata",
       "type": "row",
       "collapsed": true,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 23
+        "y": 31
       },
       "panels": [
         {
+          "id": 252,
+          "title": "Hub OOM Events (KSM)",
+          "type": "table",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 6,
+            "x": 0,
+            "y": 32
+          },
+          "description": "Hub-only OOMKilled status from kube-state-metrics (+0 MiB RAM).",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "kube_pod_container_status_last_terminated_reason{reason=\"OOMKilled\",k8s_cluster_name=\"hub-k3d\",namespace=~\"$namespace\",pod=~\"$pod\"} == 1",
+              "legendFormat": "",
+              "instant": true,
+              "format": "table"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "0 OOMKilled (if KSM up)"
+            },
+            "overrides": []
+          },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "k8s_cluster_name": true,
+                  "namespace": true,
+                  "pod": true,
+                  "container": true
+                }
+              }
+            }
+          ]
+        },
+        {
           "id": 251,
-          "title": "Spoke OOM Events (F1)",
+          "title": "Spoke OOM Events (Loki)",
           "type": "logs",
           "datasource": {
             "type": "loki",
             "uid": "loki"
           },
           "gridPos": {
-            "h": 7,
-            "w": 24,
-            "x": 0,
-            "y": 24
+            "h": 8,
+            "w": 6,
+            "x": 6,
+            "y": 32
           },
           "targets": [
             {
@@ -769,6 +1076,48 @@
             "wrapLogMessage": true,
             "enableLogDetails": true
           }
+        },
+        {
+          "id": 253,
+          "title": "Cluster & Workload Metadata Inventory (Tier 1)",
+          "type": "table",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 32
+          },
+          "description": "Tier-1 metadata from Kubernetes/OTel. Note: node variable ($node) scopes host-level lookup.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "count by (k8s_cluster_name, cloud_provider, host_name) (system_cpu_time_seconds_total{k8s_cluster_name=~\"$cluster\",host_name=~\"$node|^$\"})",
+              "legendFormat": "",
+              "instant": true,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "k8s_cluster_name": true,
+                  "cloud_provider": true,
+                  "host_name": true,
+                  "Value": true
+                }
+              }
+            }
+          ]
         }
       ]
     }

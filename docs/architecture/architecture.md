@@ -65,6 +65,7 @@ Luồng đọc tổng thể trên Hình 1:
 - **Live `k3d` & Cloud Verification Pending:** Run `make -C telemetry-contracts generate-all` (Weaver drift check), `make validate` (`kubeconform`, `kyverno-cli`, `bandit`), and live `k3d` verification of `k8sobjects` `body["object"]["reason"]` formatting once Docker Desktop is enabled.
 - **Quantitative Ablation Study ($n \ge 5$):** Execute `run_ablation_benchmark.py` (`steady-300` / `soak-500`) crossed with `wan_netem.py` (`0/50/150ms`) and populate results into `06-evaluation-benchmarks.md`.
 - **MySQL Contract Alignment:** Align `telemetry-contracts/model/metrics-mysql.yaml` (`mysql.operations` vs `mysql_commands_total`) in a future Weaver update.
+- **Cloud Metadata Tier-2 Prefix Conflict (`CONFLICT`):** `telemetry-contracts/docs/telemetry-contract.md` specifies `multicloud.network.*` / `multicloud.cloud.identity.arn` / `multicloud.entra.tenant_id`, while `deploy/platform/telemetry/otel-collector/gateway/03-configmap.yaml` emits `network.*` / `cloud.identity.arn` / `microsoft.entra.tenant_id` (`lab_configured`). Deferred to a separate OTel config wave; D01/D02 display Tier-1 metadata + `provenance` only.
 - **Single-Replica Hub Observability:** Grafana, Hub OTel Gateway, Loki, Tempo, and MinIO run with `replicas: 1` within the `4 vCPU / 20 GB RAM` host ceiling.
 - **Monitoring Namespace CEL Enforcement:** Switch `monitoring` `ValidatingAdmissionPolicyBinding` from `[Audit, Warn]` to `[Deny]` after verifying all 8 Hub Helm charts offline.
 
@@ -90,7 +91,18 @@ Luồng đọc tổng thể trên Hình 1:
 | `certmanager_acme_client_request_count` | cert-manager `/metrics` | ACME request monitoring |
 | `certmanager_certificate_expiration_timestamp_seconds` | cert-manager `/metrics` | `CertManagerCertExpirySoon` (< 7d) |
 | `certmanager_certificate_ready_status` | cert-manager `/metrics` | Certificate readiness |
+| `container_cpu_usage_seconds_total` | kubelet cAdvisor | Container CPU usage (Hub Top-K) |
 | `container_memory_working_set_bytes` | kubelet cAdvisor | Container RAM usage |
+| `kube_pod_info` | kube-state-metrics | Pod metadata & namespace/pod variables |
+| `loki_distributor_bytes_received_total` | Loki `/metrics` | Loki log ingest throughput (bytes/s) |
+| `loki_request_duration_seconds_count` | Loki `/metrics` | Loki query/HTTP request & 5xx error count |
+| `tempo_distributor_spans_received_total` | Tempo `/metrics` | Tempo span ingest throughput |
+| `tempo_request_duration_seconds_count` | Tempo `/metrics` | Tempo query/HTTP request & 5xx error count |
+| `otelcol_receiver_accepted_spans` / `otelcol_receiver_accepted_spans_total` | OTel internal (`:8888`) | Accepted spans throughput (Hub / Spoke OTLP) |
+| `otelcol_receiver_accepted_metric_points` / `otelcol_receiver_accepted_metric_points_total` | OTel internal (`:8888`) | Accepted metric points throughput (Hub / Spoke OTLP) |
+| `otelcol_receiver_accepted_log_records` / `otelcol_receiver_accepted_log_records_total` | OTel internal (`:8888`) | Accepted log records throughput (Hub / Spoke OTLP) |
+| `otelcol_process_cpu_seconds_total` | OTel internal (`:8888`) | Collector process CPU time |
+| `up` | Prometheus built-in | Scrape target health & safe zero-fill gates |
 | `http_requests_total` | Thanos `/metrics` | Thanos HTTP traffic |
 | `http_server_active_requests` | OTel Java Agent (TeaStore) | Concurrent active HTTP requests |
 | `http_server_request_duration_seconds_bucket` | OTel Java Agent (TeaStore) | HTTP latency histogram |

@@ -9,7 +9,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "1m",
   "time": {
     "from": "now-1h",
@@ -120,6 +120,23 @@
           "value": "$__all"
         },
         "refresh": 2
+      },
+      {
+        "name": "trace_id",
+        "label": "Trace ID",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ]
       }
     ]
   },
@@ -179,7 +196,7 @@
     },
     {
       "id": 402,
-      "title": "RED Error Ratio %",
+      "title": "RED Error Ratio (%)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -198,7 +215,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\",status_code=\"STATUS_CODE_ERROR\"}[5m])) or 0 * sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))) / sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))",
+          "expr": "100 * (sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\",status_code=\"STATUS_CODE_ERROR\"}[5m])) or 0 * sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))) / clamp_min(sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])), 1e-6)",
           "legendFormat": "{{k8s_cluster_name}}/{{service_name}}",
           "instant": false,
           "format": "time_series"
@@ -251,8 +268,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.50, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
-          "legendFormat": "P50",
+          "expr": "histogram_quantile(0.50, sum by (le, service_name) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
+          "legendFormat": "{{service_name}} P50",
           "instant": false,
           "format": "time_series"
         },
@@ -262,8 +279,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
-          "legendFormat": "P95",
+          "expr": "histogram_quantile(0.95, sum by (le, service_name) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
+          "legendFormat": "{{service_name}} P95",
           "instant": false,
           "format": "time_series"
         },
@@ -273,8 +290,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
-          "legendFormat": "P99",
+          "expr": "histogram_quantile(0.99, sum by (le, service_name) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
+          "legendFormat": "{{service_name}} P99",
           "instant": false,
           "format": "time_series"
         }
@@ -306,8 +323,122 @@
       }
     },
     {
+      "id": 408,
+      "title": "Service RED Summary",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))",
+          "legendFormat": "",
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\",status_code=\"STATUS_CODE_ERROR\"}[5m])) or 0 * sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))) / clamp_min(sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])), 1e-6)",
+          "legendFormat": "",
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (k8s_cluster_name, service_name, le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
+          "legendFormat": "",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Req/s"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "reqps"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "P95 (ms)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "includeByName": {
+              "k8s_cluster_name": true,
+              "service_name": true,
+              "Value #A": true,
+              "Value #B": true,
+              "Value #C": true
+            },
+            "renameByName": {
+              "Value #A": "Req/s",
+              "Value #B": "Error %",
+              "Value #C": "P95 (ms)"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": 404,
-      "title": "Service Topology (Tempo ServiceMap — All Clusters)",
+      "title": "Service Topology (Tempo ServiceMap)",
       "type": "nodeGraph",
       "datasource": {
         "type": "tempo",
@@ -316,7 +447,7 @@
       "gridPos": {
         "h": 8,
         "w": 12,
-        "x": 0,
+        "x": 12,
         "y": 7
       },
       "targets": [
@@ -332,17 +463,17 @@
     },
     {
       "id": 405,
-      "title": "Service Graph Edge Traffic & Errors (All Clusters)",
+      "title": "Service Graph Edge Traffic & Errors",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
+        "h": 7,
         "w": 12,
-        "x": 12,
-        "y": 7
+        "x": 0,
+        "y": 15
       },
       "targets": [
         {
@@ -351,7 +482,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (client, server) (rate(traces_service_graph_request_total[5m]))",
+          "expr": "sum by (k8s_cluster_name, client, server) (rate(traces_service_graph_request_total{k8s_cluster_name=~\"$cluster|^$\",client=~\"$service\"}[5m]) or rate(traces_service_graph_request_total{k8s_cluster_name=~\"$cluster|^$\",server=~\"$service\"}[5m]))",
           "legendFormat": "{{client}} -> {{server}} req/s",
           "instant": false,
           "format": "time_series"
@@ -362,7 +493,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (client, server) (rate(traces_service_graph_request_failed_total[5m]))",
+          "expr": "sum by (k8s_cluster_name, client, server) (rate(traces_service_graph_request_failed_total{k8s_cluster_name=~\"$cluster|^$\",client=~\"$service\"}[5m]) or rate(traces_service_graph_request_failed_total{k8s_cluster_name=~\"$cluster|^$\",server=~\"$service\"}[5m]))",
           "legendFormat": "{{client}} -> {{server}} err/s",
           "instant": false,
           "format": "time_series"
@@ -373,8 +504,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_service_graph_request_server_seconds_bucket[5m])))",
-          "legendFormat": "edge P95 (s)",
+          "expr": "histogram_quantile(0.95, sum by (client, server, le) (rate(traces_service_graph_request_server_seconds_bucket{k8s_cluster_name=~\"$cluster|^$\",client=~\"$service\"}[5m]) or rate(traces_service_graph_request_server_seconds_bucket{k8s_cluster_name=~\"$cluster|^$\",server=~\"$service\"}[5m])))",
+          "legendFormat": "{{client}} -> {{server}} P95 (s)",
           "instant": false,
           "format": "time_series"
         }
@@ -395,8 +526,8 @@
         "overrides": [
           {
             "matcher": {
-              "id": "byName",
-              "options": "edge P95 (s)"
+              "id": "byRegexp",
+              "options": ".*P95.*"
             },
             "properties": [
               {
@@ -424,16 +555,16 @@
     },
     {
       "id": 406,
-      "title": "Slow & Error Traces",
+      "title": "Recent Slow & Error Traces",
       "type": "table",
       "datasource": {
         "type": "tempo",
         "uid": "tempo"
       },
       "gridPos": {
-        "h": 8,
+        "h": 7,
         "w": 12,
-        "x": 0,
+        "x": 12,
         "y": 15
       },
       "targets": [
@@ -447,7 +578,30 @@
           "query": "{ resource.service.name =~ \"$service\" && resource.k8s.cluster.name =~ \"$cluster\" && (duration > 500ms || status = error) }",
           "limit": 20
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "traceID"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open in Tempo Explore",
+                    "url": "/explore?left=%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22query%22%3A%22${__data.fields.traceID}%22%2C%22queryType%22%3A%22traceql%22%7D%5D%7D",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": 407,
@@ -459,9 +613,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 15
+        "w": 24,
+        "x": 0,
+        "y": 22
       },
       "targets": [
         {
@@ -470,7 +624,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{k8s_cluster_name=~\"$cluster\", service_name=~\"$service\"} | severity_text=\"ERROR\"",
+          "expr": "{k8s_cluster_name=~\"$cluster\", service_name=~\"$service\"} | json | detected_level=~\"(?i)error\" or severity_text=~\"(?i)error\"",
           "queryType": "range"
         }
       ],
@@ -479,6 +633,71 @@
         "wrapLogMessage": true,
         "enableLogDetails": true
       }
+    },
+    {
+      "id": 450,
+      "title": "Trace ID Lookup (Optional)",
+      "type": "row",
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
+      "panels": [
+        {
+          "id": 451,
+          "title": "Lookup Trace by $trace_id",
+          "type": "table",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 24,
+            "x": 0,
+            "y": 31
+          },
+          "description": "Enter a Trace ID in the top $trace_id textbox, then open it in Tempo Explore Waterfall.",
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "tempo",
+                "uid": "tempo"
+              },
+              "queryType": "traceql",
+              "query": "{ trace:id = \"$trace_id\" }",
+              "limit": 20
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "traceID"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Open in Tempo Explore",
+                        "url": "/explore?left=%7B%22datasource%22%3A%22tempo%22%2C%22queries%22%3A%5B%7B%22query%22%3A%22${__data.fields.traceID}%22%2C%22queryType%22%3A%22traceql%22%7D%5D%7D",
+                        "targetBlank": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
     }
   ]
 }

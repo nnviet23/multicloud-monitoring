@@ -171,6 +171,57 @@ groups:
       - ref: instance
         requirement_level: recommended
 
+  - id: metric.otelcol.receiver.accepted_spans
+    type: metric
+    metric_name: otelcol_receiver_accepted_spans
+    brief: So span duoc receiver tiep nhan thanh cong tren OTel Collector.
+    instrument: counter
+    unit: "{span}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: receiver
+        requirement_level: recommended
+      - ref: job
+        requirement_level: recommended
+      - ref: instance
+        requirement_level: recommended
+
+  - id: metric.otelcol.receiver.accepted_metric_points
+    type: metric
+    metric_name: otelcol_receiver_accepted_metric_points
+    brief: So metric point duoc receiver tiep nhan thanh cong tren OTel Collector.
+    instrument: counter
+    unit: "{metric_point}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: receiver
+        requirement_level: recommended
+      - ref: job
+        requirement_level: recommended
+      - ref: instance
+        requirement_level: recommended
+
+  - id: metric.otelcol.receiver.accepted_log_records
+    type: metric
+    metric_name: otelcol_receiver_accepted_log_records
+    brief: So log record duoc receiver tiep nhan thanh cong tren OTel Collector.
+    instrument: counter
+    unit: "{log_record}"
+    stability: development
+    entity_associations:
+      - multicloud.service_resource
+    attributes:
+      - ref: receiver
+        requirement_level: recommended
+      - ref: job
+        requirement_level: recommended
+      - ref: instance
+        requirement_level: recommended
+
   - id: metric.otelcol.process.runtime_total_sys_memory_bytes
     type: metric
     metric_name: otelcol_process_runtime_total_sys_memory_bytes
