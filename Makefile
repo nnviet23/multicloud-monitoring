@@ -98,7 +98,7 @@ _pull-tools:
 .PHONY: _cache-charts
 _cache-charts:
 	@mkdir -p .cache/charts
-	@$(PYTHON) -c "import subprocess, sys, yaml; from pathlib import Path; d=yaml.safe_load(open('infra/versions.yaml'))['helm_charts']; [print(f'Cached {v[\"tgz\"]}') if Path('.cache/charts', v['tgz']).is_file() else sys.exit(subprocess.call(['helm','pull',v['chart'],'--repo',v['repo'],'--version',v['version'],'-d','.cache/charts'])) for v in d.values()]"
+	@$(PYTHON) -c "import subprocess, sys, yaml; from pathlib import Path; d=yaml.safe_load(open('infra/versions.yaml'))['helm_charts']; [print(f'Cached {v[\"tgz\"]}') if Path('.cache/charts', v['tgz']).is_file() else ((rc := subprocess.call(['helm','pull',v['chart'],'--repo',v['repo'],'--version',v['version'],'-d','.cache/charts'])) and sys.exit(rc)) for v in d.values()]"
 
 .PHONY: _validate-lint
 _validate-lint:
