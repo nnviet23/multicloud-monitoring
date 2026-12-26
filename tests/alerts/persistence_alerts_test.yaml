@@ -1,5 +1,5 @@
 rule_files:
-  - persistence_alerts_rule.yaml
+  - ../../.out/prom-rules/01-paging-alerts.yaml
 
 evaluation_interval: 1m
 
@@ -61,8 +61,8 @@ tests:
         alertname: TeaStorePersistenceHighErrorRate
         exp_alerts:
           - exp_labels:
-              severity: critical
-              tier: paging
+              severity: warning
+              tier: diagnostic
               service_name: teastore-persistence
               k8s_cluster_name: azure-k3d
             exp_annotations:
@@ -93,3 +93,46 @@ tests:
       - eval_time: 5m
         alertname: TeaStorePersistenceDown
         exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'k8s_container_restarts{k8s_cluster_name="azure-k3d",k8s_namespace_name="teastore",k8s_pod_name="teastore-persistence-crash"}'
+        values: "0 1 2 3 4 4"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: TeaStorePersistenceCrashLooping
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              tier: diagnostic
+              service_name: teastore-persistence
+              k8s_cluster_name: azure-k3d
+            exp_annotations:
+              summary: "TeaStore Persistence crash looping on azure-k3d"
+              description: "teastore-persistence restarted >= 2 times in 15m on azure-k3d."
+
+  - interval: 1m
+    input_series:
+      - series: 'k8s_container_restarts{k8s_cluster_name="azure-k3d",k8s_namespace_name="teastore",k8s_pod_name="teastore-persistence-1restart"}'
+        values: "0 0 1 1 1 1"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: TeaStorePersistenceCrashLooping
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'k8s_container_restarts{k8s_cluster_name="azure-k3d",k8s_namespace_name="teastore",k8s_pod_name="teastore-persistence-spaced"}'
+        values: "0 0 1 1 1 1 1 2 2 2"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: TeaStorePersistenceCrashLooping
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              tier: diagnostic
+              service_name: teastore-persistence
+              k8s_cluster_name: azure-k3d
+            exp_annotations:
+              summary: "TeaStore Persistence crash looping on azure-k3d"
+              description: "teastore-persistence restarted >= 2 times in 15m on azure-k3d."

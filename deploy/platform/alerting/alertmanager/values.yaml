@@ -87,10 +87,18 @@ config:
         - 'alertname = "MySQLDown"'
         - 'severity = "critical"'
       target_matchers:
-        - 'alertname =~ "Mysql.*|KubernetesPodCrashLooping|KubernetesPodNotHealthy|KubernetesDeploymentReplicasMismatch"'
+        - 'alertname =~ "Mysql.*|KubernetesPodCrashLooping|KubernetesPodNotHealthy|KubernetesDeploymentReplicasMismatch|TeaStorePersistenceDown|TeaStorePersistenceHighErrorRate|TeaStorePersistenceCrashLooping"'
       equal: ["k8s_cluster_name"]
 
-    # 4. OTelCollectorDown inhibits dropped-spans alerts for same cluster
+    # 4. TeaStorePersistenceDown inhibits noisy HighErrorRate & CrashLooping on azure-k3d
+    - source_matchers:
+        - 'alertname = "TeaStorePersistenceDown"'
+        - 'severity = "critical"'
+      target_matchers:
+        - 'alertname =~ "TeaStorePersistenceHighErrorRate|TeaStorePersistenceCrashLooping"'
+      equal: ["k8s_cluster_name"]
+
+    # 5. OTelCollectorDown inhibits dropped-spans alerts for same cluster
     - source_matchers:
         - 'alertname = "OTelCollectorDown"'
         - 'severity = "critical"'

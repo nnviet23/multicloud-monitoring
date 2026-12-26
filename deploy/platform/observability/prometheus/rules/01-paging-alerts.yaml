@@ -114,3 +114,60 @@ spec:
           annotations:
             summary: "Hub Pod OOMKilled ({{ $labels.namespace }}/{{ $labels.pod }})"
             description: "Container in hub-k3d {{ $labels.namespace }}/{{ $labels.pod }} terminated with OOMKilled via Hub kube-state-metrics."
+
+        - alert: TeaStorePersistenceDown
+          expr: |
+            (
+              sum by (k8s_cluster_name) (
+                k8s_container_ready{k8s_cluster_name="azure-k3d",k8s_namespace_name="teastore",k8s_pod_name=~"teastore-persistence.*"}
+              ) == 0
+            )
+            or on() (
+              absent(k8s_container_ready{k8s_cluster_name="azure-k3d",k8s_namespace_name="teastore",k8s_pod_name=~"teastore-persistence.*"}) == 1
+            )
+          for: 1m
+          labels:
+            severity: critical
+            tier: paging
+            service_name: teastore-persistence
+          annotations:
+            summary: "TeaStore Persistence has 0 ready containers on azure-k3d"
+            description: "k8s_container_ready for teastore-persistence on azure-k3d is 0 or absent for >1m."
+
+        - alert: TeaStorePersistenceHighErrorRate
+          expr: |
+            (
+              sum by (k8s_cluster_name) (
+                rate(traces_spanmetrics_calls_total{k8s_cluster_name="azure-k3d",service_name="teastore-persistence",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[5m])
+              )
+              /
+              sum by (k8s_cluster_name) (
+                rate(traces_spanmetrics_calls_total{k8s_cluster_name="azure-k3d",service_name="teastore-persistence",span_kind="SPAN_KIND_SERVER"}[5m])
+              )
+            ) > 0.05
+            and
+            sum by (k8s_cluster_name) (
+              rate(traces_spanmetrics_calls_total{k8s_cluster_name="azure-k3d",service_name="teastore-persistence",span_kind="SPAN_KIND_SERVER"}[5m])
+            ) > 0.1
+          for: 2m
+          labels:
+            severity: warning
+            tier: diagnostic
+            service_name: teastore-persistence
+          annotations:
+            summary: "TeaStore Persistence 5xx error rate > 5% on azure-k3d"
+            description: "Server-side error ratio on teastore-persistence exceeded 5% with traffic > 0.1 req/s for >2m."
+
+        - alert: TeaStorePersistenceCrashLooping
+          expr: |
+            sum by (k8s_cluster_name) (
+              clamp_min(delta(k8s_container_restarts{k8s_cluster_name="azure-k3d",k8s_namespace_name="teastore",k8s_pod_name=~"teastore-persistence.*"}[15m]), 0)
+            ) >= 2
+          for: 1m
+          labels:
+            severity: warning
+            tier: diagnostic
+            service_name: teastore-persistence
+          annotations:
+            summary: "TeaStore Persistence crash looping on azure-k3d"
+            description: "teastore-persistence restarted >= 2 times in 15m on azure-k3d."

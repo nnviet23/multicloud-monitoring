@@ -101,6 +101,7 @@ Luồng đọc tổng thể trên Hình 1:
 | `jvm_memory_used_bytes` | OTel Java Agent | JVM memory used |
 | `jvm_thread_count` | OTel Java Agent | JVM active threads |
 | `k8s_container_restarts` | Edge `kubeletstats` / `k8s_cluster` | Container restarts |
+| `k8s_container_ready` | Edge `k8s_cluster` | Container readiness (`TeaStorePersistenceDown`) |
 | `k8s_deployment_available` | Edge `k8s_cluster` | Available replicas |
 | `k8s_deployment_desired` | Edge `k8s_cluster` | Desired replicas |
 | `k8s_node_condition_disk_pressure` | Edge `k8s_cluster` | Node DiskPressure condition |
