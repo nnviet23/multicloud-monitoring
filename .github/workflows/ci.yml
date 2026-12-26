@@ -38,7 +38,7 @@ jobs:
           pip install --no-cache-dir -r requirements-dev.txt ruff yamllint
 
       - name: Ruff lint
-        run: ruff check infra/ tests/
+        run: ruff check infra/ tests/ deploy/platform/alerting/robusta/playbooks/
 
       - name: YAML lint
         run: yamllint -c .yamllint.yaml deploy/ schemas/ .github/workflows/ infra/versions.yaml
@@ -62,9 +62,9 @@ jobs:
           docker run --rm -v "${{ github.workspace }}/.out/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro" \
             --entrypoint amtool prom/alertmanager:v0.35.1 check-config --enable-feature="utf8-strict-mode" /etc/alertmanager/alertmanager.yml
 
-  # Stage 3: Build (Render 9 Helm Charts + 19 Kustomize Targets + Kubeconform)
+  # Stage 3: Build (Render 9 Helm Charts + 25 Kustomize Targets + Kubeconform)
   build-render:
-    name: "3. Build (Render 9 Helm + 19 Kustomize)"
+    name: "3. Build (Render 9 Helm + 25 Kustomize)"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     needs: [lint-and-schema]
@@ -121,11 +121,21 @@ jobs:
 
       - name: Validate rendered manifests with Kubeconform
         run: |
-          docker run --rm -v "${{ github.workspace }}:/work" -w /work \
-            ghcr.io/yannh/kubeconform:v0.8.0 -strict -summary -skip CustomResourceDefinition \
-            -kubernetes-version 1.37.2 -schema-location default \
-            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-            .out/kustomize .out/helm
+          mkdir -p .cache/kubeconform-schemas
+          for attempt in 1 2 3; do
+            docker run --rm -v "${{ github.workspace }}:/work" -w /work \
+              ghcr.io/yannh/kubeconform:v0.8.0 -strict -summary -skip CustomResourceDefinition \
+              -n 2 -cache /work/.cache/kubeconform-schemas \
+              -kubernetes-version 1.37.2 -schema-location default \
+              -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+              .out/kustomize .out/helm && break
+            if [ "${attempt}" -eq 3 ]; then
+              echo "Kubeconform failed after 3 attempts"
+              exit 1
+            fi
+            echo "Kubeconform attempt ${attempt} failed, retrying in 5s..."
+            sleep 5
+          done
 
       - name: Upload rendered manifests for Security & Packaging stages
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
