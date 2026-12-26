@@ -109,6 +109,19 @@ jobs:
           mkdir -p extracted
           tar -xzf "platform-bundle-${TARGET_SHA}.tar.gz" -C extracted
 
+      - name: Ensure Loki (:3100) & Tempo (:3200) port-forwards (if not listening)
+        run: |
+          if ! ss -tln | grep -q ':3100 '; then
+            kubectl --context k3d-hub-k3d -n monitoring port-forward svc/loki 3100:3100 >/tmp/loki-pf.log 2>&1 &
+            echo "$!" > /tmp/loki-pf.pid
+            sleep 2
+          fi
+          if ! ss -tln | grep -q ':3200 '; then
+            kubectl --context k3d-hub-k3d -n monitoring port-forward svc/tempo 3200:3200 >/tmp/tempo-pf.log 2>&1 &
+            echo "$!" > /tmp/tempo-pf.pid
+            sleep 2
+          fi
+
       - name: Publish SARIF findings to Loki (90d) & Hub OTel :4318 (mTLS)
         env:
           TARGET_SHA: ${{ steps.resolve.outputs.sha }}
@@ -138,6 +151,16 @@ jobs:
       - name: Run Post-Staging E2E, Negative NetworkPolicy & Runtime SemConv Smoke Checks
         run: |
           pytest tests/e2e/ -v
+
+      - name: Stop Loki & Tempo port-forwards
+        if: always()
+        run: |
+          for f in /tmp/loki-pf.pid /tmp/tempo-pf.pid; do
+            if [ -f "$f" ]; then
+              kill "$(cat "$f")" 2>/dev/null || true
+              rm -f "$f"
+            fi
+          done
 
   # Stage 9: Production Approval Gate (audit trail; Required Reviewers enforced once on deploy-production)
   approve-production:

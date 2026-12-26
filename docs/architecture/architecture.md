@@ -120,6 +120,8 @@ Luồng đọc tổng thể trên Hình 1:
 | `k8s_node_condition_memory_pressure` | Edge `k8s_cluster` | Node MemoryPressure condition |
 | `k8s_node_condition_ready` | Edge `k8s_cluster` | Node Ready condition |
 | `k8s_node_cpu_usage` | Edge `kubeletstats` | Node CPU usage & `$cluster` var |
+| `k8s_node_filesystem_usage_bytes` | Edge `kubeletstats` | Spoke node root filesystem used bytes |
+| `k8s_node_filesystem_capacity_bytes` | Edge `kubeletstats` | Spoke node root filesystem capacity bytes |
 | `k8s_node_cpu_utilization` | Edge `kubeletstats` | Node CPU utilization ratio |
 | `k8s_node_memory_available_bytes` | Edge `kubeletstats` | Node available memory bytes |
 | `k8s_node_memory_working_set_bytes` | Edge `kubeletstats` | Node memory working set |

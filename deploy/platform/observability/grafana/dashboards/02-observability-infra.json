@@ -470,7 +470,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * sum by (k8s_cluster_name) (system_filesystem_usage_bytes{k8s_cluster_name=~\"$cluster\",host_name=~\"$node|^$\",mountpoint=\"/\",state=\"used\"}) / clamp_min(sum by (k8s_cluster_name) (system_filesystem_usage_bytes{k8s_cluster_name=~\"$cluster\",host_name=~\"$node|^$\",mountpoint=\"/\",state=~\"used|free\"}), 1)",
+          "expr": "(100 * sum by (k8s_cluster_name) (node_filesystem_size_bytes{k8s_cluster_name=~\"$cluster\",mountpoint=\"/var/lib/kubelet\"} - node_filesystem_avail_bytes{k8s_cluster_name=~\"$cluster\",mountpoint=\"/var/lib/kubelet\"}) / clamp_min(sum by (k8s_cluster_name) (node_filesystem_size_bytes{k8s_cluster_name=~\"$cluster\",mountpoint=\"/var/lib/kubelet\"}), 1)) or (100 * sum by (k8s_cluster_name) (k8s_node_filesystem_usage_bytes{k8s_cluster_name=~\"$cluster\"}) / clamp_min(sum by (k8s_cluster_name) (k8s_node_filesystem_capacity_bytes{k8s_cluster_name=~\"$cluster\"}), 1))",
           "legendFormat": "{{k8s_cluster_name}} root disk %",
           "instant": false,
           "format": "time_series"

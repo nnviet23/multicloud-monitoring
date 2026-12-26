@@ -456,7 +456,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{job=\"alertmanager-history\", k8s_cluster_name=~\"$cluster\"} | json",
+          "expr": "{job=\"alertmanager-history\"} | json",
           "queryType": "range"
         }
       ],

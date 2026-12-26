@@ -323,6 +323,31 @@
       }
     },
     {
+      "id": 404,
+      "title": "Service Topology (Tempo ServiceMap)",
+      "type": "nodeGraph",
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "gridPos": {
+        "h": 28,
+        "w": 24,
+        "x": 0,
+        "y": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "queryType": "serviceMap"
+        }
+      ]
+    },
+    {
       "id": 408,
       "title": "Service RED Summary",
       "type": "table",
@@ -331,10 +356,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
+        "h": 7,
         "w": 12,
         "x": 0,
-        "y": 7
+        "y": 35
       },
       "targets": [
         {
@@ -437,31 +462,6 @@
       ]
     },
     {
-      "id": 404,
-      "title": "Service Topology (Tempo ServiceMap)",
-      "type": "nodeGraph",
-      "datasource": {
-        "type": "tempo",
-        "uid": "tempo"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 7
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "tempo",
-            "uid": "tempo"
-          },
-          "queryType": "serviceMap"
-        }
-      ]
-    },
-    {
       "id": 405,
       "title": "Service Graph Edge Traffic & Errors",
       "type": "timeseries",
@@ -472,8 +472,8 @@
       "gridPos": {
         "h": 7,
         "w": 12,
-        "x": 0,
-        "y": 15
+        "x": 12,
+        "y": 35
       },
       "targets": [
         {
@@ -562,10 +562,10 @@
         "uid": "tempo"
       },
       "gridPos": {
-        "h": 7,
+        "h": 8,
         "w": 12,
-        "x": 12,
-        "y": 15
+        "x": 0,
+        "y": 42
       },
       "targets": [
         {
@@ -613,9 +613,9 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 24,
-        "x": 0,
-        "y": 22
+        "w": 12,
+        "x": 12,
+        "y": 42
       },
       "targets": [
         {
@@ -643,7 +643,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 50
       },
       "panels": [
         {
@@ -658,7 +658,7 @@
             "h": 7,
             "w": 24,
             "x": 0,
-            "y": 31
+            "y": 51
           },
           "description": "Enter a Trace ID in the top $trace_id textbox, then open it in Tempo Explore Waterfall.",
           "targets": [

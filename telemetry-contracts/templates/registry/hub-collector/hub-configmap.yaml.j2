@@ -152,6 +152,10 @@ data:
               - set(attributes["peer.service"], "teastore-registry") where attributes["peer.service"] == nil and (IsMatch(attributes["server.address"], ".*registry.*") or IsMatch(attributes["url.full"], "^https?://[^/]*registry.*") or attributes["net.peer.name"] == "teastore-registry" or attributes["net.peer.port"] == 1099 or attributes["net.peer.port"] == 31112 or attributes["server.port"] == 30080)
               # 2. Khớp cho Database (SemConv v1.45.0 db.system.name and legacy db.system)
               - set(attributes["peer.service"], "teastore-db") where attributes["peer.service"] == nil and (attributes["db.system.name"] == "mysql" or attributes["db.system"] == "mysql" or IsMatch(attributes["server.address"], ".*teastore-db.*") or attributes["net.peer.name"] == "teastore-db" or attributes["net.peer.port"] == 3306 or attributes["server.port"] == 3306)
+              # 2b. SemConv v1.45.0 span normalization: migrate legacy db.system -> db.system.name and strip legacy keys
+              - set(attributes["db.system.name"], attributes["db.system"]) where attributes["db.system.name"] == nil and attributes["db.system"] != nil
+              - delete_key(attributes, "db.system")
+              - delete_key(attributes, "http.method")
               # 3. Khớp cho Persistence
               - set(attributes["peer.service"], "teastore-persistence") where attributes["peer.service"] == nil and (IsMatch(attributes["server.address"], ".*persistence.*") or IsMatch(attributes["url.full"], "^https?://[^/]*persistence.*") or attributes["net.peer.name"] == "teastore-persistence" or attributes["net.peer.port"] == 31111 or attributes["server.port"] == 31111)
               # 4. Khớp cho Auth

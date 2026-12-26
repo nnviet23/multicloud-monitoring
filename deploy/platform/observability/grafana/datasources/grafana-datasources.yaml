@@ -17,6 +17,8 @@ data:
         isDefault: true
         jsonData:
           httpMethod: GET
+          prometheusType: "Thanos"
+          prometheusVersion: "0.39.2"
           timeInterval: "15s"
           exemplarTraceIdDestinations:
             - name: traceID
@@ -48,6 +50,9 @@ data:
         url: http://tempo.monitoring.svc.cluster.local:3200
         jsonData:
           httpMethod: GET
+          streamingEnabled:
+            search: false
+            metrics: false
           serviceMap:
             datasourceUid: prometheus
           nodeGraph:

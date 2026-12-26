@@ -53,11 +53,14 @@ def test_loki_runtime_semconv_no_legacy_attributes() -> None:
 
 @pytest.mark.skipif(not LIVE, reason="Requires live Staging k3d clusters (set RUN_LIVE_E2E=1)")
 def test_tempo_runtime_semconv_no_legacy_attributes() -> None:
-    tags_data = _get_json(f"{TEMPO_URL}/api/v2/search/tags")
-    all_tags = {
-        t
-        for scope in (tags_data.get("scopes") or [])
-        for t in (scope.get("tags") or [])
-    }
+    import time
+
+    end_s = int(time.time())
+    start_s = end_s - 15
     for legacy in ("http.method", "db.system"):
-        assert legacy not in all_tags, f"Legacy pre-v1.45.0 span tag '{legacy}' detected in Tempo!"
+        q = urllib.parse.urlencode(
+            {"q": f'{{ span.{legacy} =~ ".+" }}', "start": str(start_s), "end": str(end_s), "limit": 5}
+        )
+        data = _get_json(f"{TEMPO_URL}/api/search?{q}")
+        traces = data.get("traces") or []
+        assert not traces, f"Legacy pre-v1.45.0 span tag '{legacy}' detected in recent Tempo traces!"

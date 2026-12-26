@@ -9,7 +9,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 4,
+  "version": 5,
   "refresh": "1m",
   "time": {
     "from": "now-1h",
@@ -134,7 +134,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
+        "w": 5,
         "x": 0,
         "y": 0
       },
@@ -192,81 +192,6 @@
       ]
     },
     {
-      "id": 2,
-      "title": "SLO Error Budget (AWS & Azure)",
-      "type": "stat",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 4,
-        "y": 0
-      },
-      "timeFrom": "28d",
-      "description": "Remaining error budget for WebUI (aws-k3d) and Persistence (azure-k3d). Note: 28d SLO window evaluated on local Prometheus (24h local TSDB retention).",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "100 * (1 - ((1 - pyrra_availability{slo=\"teastore-webui-availability\"}) / clamp_min(1 - pyrra_objective{slo=\"teastore-webui-availability\"}, 1e-6)))",
-          "legendFormat": "AWS WebUI",
-          "instant": true,
-          "format": "time_series"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "100 * (1 - ((1 - pyrra_availability{slo=\"teastore-persistence-azure-availability\"}) / clamp_min(1 - pyrra_objective{slo=\"teastore-persistence-azure-availability\"}, 1e-6)))",
-          "legendFormat": "Azure Persistence",
-          "instant": true,
-          "format": "time_series"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "noValue": "No telemetry",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 25
-              },
-              {
-                "color": "green",
-                "value": 50
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value"
-      }
-    },
-    {
       "id": 3,
       "title": "Error Ratio (%)",
       "type": "stat",
@@ -276,8 +201,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 8,
+        "w": 5,
+        "x": 5,
         "y": 0
       },
       "targets": [
@@ -338,7 +263,7 @@
       "gridPos": {
         "h": 4,
         "w": 4,
-        "x": 12,
+        "x": 10,
         "y": 0
       },
       "targets": [
@@ -398,8 +323,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 16,
+        "w": 5,
+        "x": 14,
         "y": 0
       },
       "targets": [
@@ -452,8 +377,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 20,
+        "w": 5,
+        "x": 19,
         "y": 0
       },
       "targets": [
@@ -510,6 +435,272 @@
       ]
     },
     {
+      "id": 2,
+      "title": "Error Budget — AWS WebUI (28d*)",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 6,
+        "x": 0,
+        "y": 4
+      },
+      "timeFrom": "28d",
+      "description": "Remaining Availability error budget for AWS WebUI (obj 99.5%). Note: 28d SLO window evaluated on local Prometheus (24h local TSDB retention).",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (1 - ((1 - pyrra_availability{slo=\"teastore-webui-availability\"}) / clamp_min(1 - pyrra_objective{slo=\"teastore-webui-availability\"}, 1e-6)))",
+          "legendFormat": "",
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No telemetry",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 25
+              },
+              {
+                "color": "green",
+                "value": 50
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 14,
+      "title": "Error Budget — Azure Persistence (28d*)",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 6,
+        "x": 6,
+        "y": 4
+      },
+      "timeFrom": "28d",
+      "description": "Remaining Availability error budget for Azure Persistence (obj 99.5%). Note: 28d SLO window evaluated on local Prometheus (24h local TSDB retention).",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (1 - ((1 - pyrra_availability{slo=\"teastore-persistence-azure-availability\"}) / clamp_min(1 - pyrra_objective{slo=\"teastore-persistence-azure-availability\"}, 1e-6)))",
+          "legendFormat": "",
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No telemetry",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 25
+              },
+              {
+                "color": "green",
+                "value": 50
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 13,
+      "title": "SLI — AWS WebUI (obj 99.5%)",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 6,
+        "x": 12,
+        "y": 4
+      },
+      "description": "Actual Pyrra Availability SLI % for AWS WebUI (SLO objective 99.5%; 24h local TSDB retention).",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * pyrra_availability{slo=\"teastore-webui-availability\"}",
+          "legendFormat": "",
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No telemetry",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 99.0
+              },
+              {
+                "color": "green",
+                "value": 99.5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 15,
+      "title": "SLI — Azure Persistence (obj 99.5%)",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 6,
+        "x": 18,
+        "y": 4
+      },
+      "description": "Actual Pyrra Availability SLI % for Azure Persistence (SLO objective 99.5%; 24h local TSDB retention).",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * pyrra_availability{slo=\"teastore-persistence-azure-availability\"}",
+          "legendFormat": "",
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "noValue": "No telemetry",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 99.0
+              },
+              {
+                "color": "green",
+                "value": 99.5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
       "id": 8,
       "title": "Traffic & Errors (All Clusters)",
       "type": "timeseries",
@@ -521,7 +712,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 4
+        "y": 14
       },
       "targets": [
         {
@@ -594,7 +785,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 4
+        "y": 14
       },
       "targets": [
         {
@@ -669,7 +860,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 12
+        "y": 22
       },
       "description": "3-cluster parity using hostmetrics (system_cpu_time_seconds_total & system_memory_usage_bytes). Zero hardcoded core count.",
       "targets": [
@@ -743,7 +934,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 12
+        "y": 22
       },
       "targets": [
         {
@@ -841,7 +1032,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 12
+        "y": 22
       },
       "targets": [
         {
@@ -856,6 +1047,12 @@
           "format": "table"
         }
       ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0 firing alerts (check Prometheus up)"
+        },
+        "overrides": []
+      },
       "links": [
         {
           "title": "Investigate in D06",
@@ -889,7 +1086,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 20
+        "y": 30
       },
       "panels": [
         {
@@ -904,7 +1101,7 @@
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 21
+            "y": 31
           },
           "description": "Live up status for core Hub & Spoke telemetry targets.",
           "targets": [
@@ -946,7 +1143,7 @@
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 21
+            "y": 31
           },
           "description": "Tier-1 identity fields observed on k3d. Cloud metadata values on local k3d are lab_configured; Tier-2 VPC/IAM prefix conflict deferred to follow-up.",
           "targets": [

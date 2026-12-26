@@ -36,8 +36,8 @@ AZURE_REQUIRED_SECRETS: list[tuple[str, str]] = [
     ("monitoring", "teastore-mysql-secret"),
 ]
 
-HUB_HELM_WAVE_1: list[str] = ["kube-prometheus-stack", "thanos"]
-HUB_HELM_WAVE_2: list[str] = ["loki", "tempo", "grafana", "pyrra", "alertmanager", "robusta"]
+HUB_HELM_WAVE_1: list[str] = ["kube-prometheus-stack"]
+HUB_HELM_WAVE_2: list[str] = ["thanos", "loki", "tempo", "grafana", "pyrra", "alertmanager", "robusta"]
 
 
 def load_versions(versions_path: Path = VERSIONS_FILE) -> dict:
@@ -467,4 +467,7 @@ def deploy_platform(
         max_workers=MAX_PARALLEL_WORKERS,
     )
 
+    from infra.cli import check_teastore_services
+
+    check_teastore_services(fix_offline=True)
     console.print("\n[bold green]Direct Deployment Completed Successfully![/bold green]")

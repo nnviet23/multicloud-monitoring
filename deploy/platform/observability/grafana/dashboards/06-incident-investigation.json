@@ -206,7 +206,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{job=\"alertmanager-history\", k8s_cluster_name=~\"$cluster\"} | json",
+          "expr": "{job=\"alertmanager-history\"} | json",
           "queryType": "range"
         }
       ],
@@ -440,6 +440,7 @@
         "x": 6,
         "y": 13
       },
+      "description": "No data = no OOM events in range (if Loki ingestion is healthy).",
       "targets": [
         {
           "refId": "A",

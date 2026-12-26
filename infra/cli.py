@@ -829,14 +829,24 @@ def _summarize_pod(pod: dict) -> dict[str, object]:
             reasons.append(f"waiting={w_reason}")
         elif "terminated" in state and (state["terminated"] or {}).get("reason"):
             t_reason = str(state["terminated"]["reason"])
-            state_label = state_label or t_reason
-            reasons.append(f"terminated={t_reason}")
-        last_term = ((cs.get("lastState") or {}).get("terminated") or {}).get("reason")
+            if not is_completed and t_reason != "Completed":
+                state_label = state_label or t_reason
+                reasons.append(f"terminated={t_reason}")
+        last_term_info = (cs.get("lastState") or {}).get("terminated") or {}
+        last_term = last_term_info.get("reason")
         if last_term:
-            reasons.append(f"last={last_term}")
+            show_last = ready_cond != "True"
+            if not show_last and last_term_info.get("finishedAt"):
+                try:
+                    age_sec = time.time() - datetime.fromisoformat(str(last_term_info["finishedAt"])).timestamp()
+                    show_last = age_sec <= 900
+                except ValueError:
+                    pass
+            if show_last:
+                reasons.append(f"last={last_term}")
 
     status_str = "Completed" if is_completed else (state_label or phase)
-    has_issue = (not is_completed and ready_cond != "True") or restarts > 0
+    has_issue = (not is_completed and ready_cond != "True") or bool(reasons)
 
     return {
         "namespace": namespace,
@@ -874,6 +884,7 @@ def _fetch_cluster_pods_and_events(cluster_name: str) -> tuple[str, list[dict[st
         if ev_res.returncode == 0 and ev_res.stdout.strip():
             try:
                 ev_items = (json.loads(ev_res.stdout) or {}).get("items") or []
+                now_ts = time.time()
                 for ev in ev_items:
                     reason = str(ev.get("reason") or "")
                     if reason not in {"Unhealthy", "Failed", "BackOff"}:
@@ -881,12 +892,70 @@ def _fetch_cluster_pods_and_events(cluster_name: str) -> tuple[str, list[dict[st
                     obj = ev.get("involvedObject") or {}
                     if str(obj.get("kind") or "") != "Pod":
                         continue
+                    ts_str = str(ev.get("lastTimestamp") or ev.get("eventTime") or (ev.get("metadata") or {}).get("creationTimestamp") or "")
+                    age_min = 0
+                    if ts_str:
+                        try:
+                            ev_dt = datetime.fromisoformat(ts_str)
+                            age_sec = now_ts - ev_dt.timestamp()
+                            if age_sec > 900:
+                                continue
+                            age_min = max(0, int(age_sec // 60))
+                        except ValueError:
+                            pass
+                    count = int(ev.get("count") or 1)
                     key = (str(obj.get("namespace") or "default"), str(obj.get("name") or ""))
-                    msg = str(ev.get("message") or "").strip().replace("\n", " ")[:140]
-                    events_map[key] = f"{reason}: {msg}"
+                    msg = str(ev.get("message") or "").strip().replace("\n", " ")[:120]
+                    events_map[key] = f"{reason} [{age_min}m ago, x{count}]: {msg}"
             except (json.JSONDecodeError, ValueError, TypeError):
                 pass
     return (cluster_name, summaries, events_map, None)
+
+
+def _parse_teastore_status(webui_url: str = "http://localhost:8080/tools.descartes.teastore.webui/status") -> dict[str, str]:
+    """Fetch TeaStore WebUI /status and return {service: 'Online'|'Offline'}."""
+    import re
+
+    import requests
+
+    services = ["webui", "auth", "persistence", "recommender", "image"]
+    result = {s: "Offline" for s in services}
+    try:
+        resp = requests.get(webui_url, timeout=5)
+        resp.raise_for_status()
+        html = resp.text
+        for svc in services:
+            m = re.search(rf"<td>\s*{svc}\s*</td>(.*?)</tr>", html, re.IGNORECASE | re.DOTALL)
+            if m and re.search(r'<td\s+class="success">\s*OK\b', m.group(1), re.IGNORECASE):
+                result[svc] = "Online"
+    except (OSError, ValueError):
+        return result
+    return result
+
+
+def check_teastore_services(*, fix_offline: bool = False) -> dict[str, str]:
+    """Check TeaStore 6-service Online/Offline status and optionally rollout-restart Offline deployments."""
+    statuses = _parse_teastore_status()
+    reg = run_cmd(["kubectl", "--context", "k3d-aws-k3d", "-n", "teastore", "get", "pods", "-l", "app=teastore-registry", "-o", "jsonpath={.items[0].status.containerStatuses[0].ready}"])
+    statuses["registry"] = "Online" if (reg.returncode == 0 and reg.stdout.strip() == "true") else "Offline"
+
+    if fix_offline:
+        offline_svcs = [s for s in ["persistence", "recommender", "auth", "image", "webui"] if statuses.get(s) == "Offline"]
+        for svc in offline_svcs:
+            ctx = "k3d-azure-k3d" if svc == "persistence" else "k3d-aws-k3d"
+            dep = f"deployment/teastore-{svc}"
+            console.print(f"[yellow]TeaStore '{svc}' is Offline — rolling out {dep} on {ctx}...[/yellow]")
+            run_cmd(["kubectl", "--context", ctx, "-n", "teastore", "rollout", "restart", dep])
+            run_cmd(["kubectl", "--context", ctx, "-n", "teastore", "rollout", "status", dep, "--timeout=120s"])
+        if offline_svcs:
+            deadline = time.time() + 60
+            while time.time() < deadline:
+                statuses = _parse_teastore_status()
+                statuses["registry"] = "Online" if (reg.returncode == 0 and reg.stdout.strip() == "true") else "Offline"
+                if all(statuses.get(s) == "Online" for s in offline_svcs):
+                    break
+                time.sleep(5)
+    return statuses
 
 
 @app.command("status")
@@ -894,6 +963,10 @@ def status_cmd(
     only_issues: Annotated[
         bool,
         typer.Option("--only-issues", help="Show only non-Ready or restarted pods (excluding Completed Jobs)"),
+    ] = False,
+    fix_teastore: Annotated[
+        bool,
+        typer.Option("--fix-teastore", help="Rollout-restart TeaStore services that report Offline on WebUI /status"),
     ] = False,
 ) -> None:
     """Inspect registry mirrors, k3d clusters, nodes, pod probes, and mounted mTLS cert expiry."""
@@ -1016,6 +1089,16 @@ def status_cmd(
         cert_table.add_row(cluster_name, secret_name, f"[{style}]{summary}[/{style}]")
 
     console.print(cert_table)
+    ts_statuses = check_teastore_services(fix_offline=fix_teastore)
+    ts_table = Table(title="TeaStore Service Status (WebUI /status)")
+    ts_table.add_column("Service", style="cyan")
+    ts_table.add_column("Status", style="bold")
+    for svc in ["registry", "webui", "auth", "persistence", "recommender", "image"]:
+        st = ts_statuses.get(svc, "Offline")
+        color = "green" if st == "Online" else "red"
+        ts_table.add_row(svc, f"[{color}]{st}[/{color}]")
+    console.print(ts_table)
+
     console.print("\n[bold green]Status inspection complete.[/bold green]")
 
 

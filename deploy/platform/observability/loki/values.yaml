@@ -88,6 +88,9 @@ loki:
     reject_old_samples: true
     reject_old_samples_max_age: 168h
 
+  pattern_ingester:
+    enabled: true
+
   rulerConfig:
     alertmanager_url: http://alertmanager.monitoring.svc.cluster.local:9093
     enable_alertmanager_v2: true
@@ -176,7 +179,7 @@ extraObjects:
                 expr: |
                   sum by (k8s_cluster_name, service_name, k8s_pod_name) (
                     count_over_time({k8s_namespace_name="teastore"} | json | path=~".*(/admin|/internal|/actuator).*" [5m])
-                  ) > 0 and on() (hour() >= 0 and hour() < 5)
+                  ) > 0
                 for: 1m
                 labels:
                   severity: critical

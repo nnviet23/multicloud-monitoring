@@ -574,11 +574,9 @@
             "drawStyle": "line",
             "lineInterpolation": "linear",
             "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": false
+            "fillOpacity": 10
           },
-          "min": 0
+          "noValue": "0 errors (lazy counter — emitted on first failure)"
         },
         "overrides": []
       },

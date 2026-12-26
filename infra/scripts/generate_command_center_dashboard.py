@@ -89,11 +89,13 @@ def _mem_pct_expr(cluster_filter: str = "$cluster", node_filter: str | None = No
 
 
 def _disk_pct_expr(cluster_filter: str = "$cluster", node_filter: str | None = None) -> str:
-    """3-cluster Node Disk % on root mountpoint to avoid bind-mount double counting on k3d."""
-    nf = f',host_name=~"{node_filter}"' if node_filter else ""
+    """3-cluster Node Disk % using Hub node_filesystem_* (/var/lib/kubelet) or Spoke k8s_node_filesystem_*."""
     return (
-        f'100 * sum by (k8s_cluster_name) (system_filesystem_usage_bytes{{k8s_cluster_name=~"{cluster_filter}"{nf},mountpoint="/",state="used"}}) '
-        f'/ clamp_min(sum by (k8s_cluster_name) (system_filesystem_usage_bytes{{k8s_cluster_name=~"{cluster_filter}"{nf},mountpoint="/",state=~"used|free"}}), 1)'
+        f'(100 * sum by (k8s_cluster_name) (node_filesystem_size_bytes{{k8s_cluster_name=~"{cluster_filter}",mountpoint="/var/lib/kubelet"}} - node_filesystem_avail_bytes{{k8s_cluster_name=~"{cluster_filter}",mountpoint="/var/lib/kubelet"}}) '
+        f'/ clamp_min(sum by (k8s_cluster_name) (node_filesystem_size_bytes{{k8s_cluster_name=~"{cluster_filter}",mountpoint="/var/lib/kubelet"}}), 1)) '
+        f'or '
+        f'(100 * sum by (k8s_cluster_name) (k8s_node_filesystem_usage_bytes{{k8s_cluster_name=~"{cluster_filter}"}}) '
+        f'/ clamp_min(sum by (k8s_cluster_name) (k8s_node_filesystem_capacity_bytes{{k8s_cluster_name=~"{cluster_filter}"}}), 1))'
     )
 
 
@@ -390,39 +392,17 @@ def build_command_center() -> dict:
                 _safe_zero_gate(
                     'count(count by (k8s_cluster_name) (kube_node_status_condition{k8s_cluster_name=~"aws-k3d|azure-k3d|hub-k3d",condition="Ready",status="true"} == 1) or count by (k8s_cluster_name) (k8s_node_condition_ready{k8s_cluster_name=~"aws-k3d|azure-k3d|hub-k3d"} == 1))'
                 ),
-                {"h": 4, "w": 4, "x": 0, "y": 0},
+                {"h": 4, "w": 5, "x": 0, "y": 0},
                 steps=[{"color": "red", "value": None}, {"color": "green", "value": 3}],
                 description="Counts Ready clusters across fixed expected list (aws-k3d, azure-k3d, hub-k3d). Ignores $cluster; red below 3.",
             ),
             "links": [_link("Drilldown to D02 Infra", "/d/multicloud-observability-infra/02-observability-and-infra-deep-dive")],
         },
-        {
-            "id": 2,
-            "title": "SLO Error Budget (AWS & Azure)",
-            "type": "stat",
-            "datasource": PROM_DS,
-            "gridPos": {"h": 4, "w": 4, "x": 4, "y": 0},
-            "timeFrom": "28d",
-            "description": "Remaining error budget for WebUI (aws-k3d) and Persistence (azure-k3d). Note: 28d SLO window evaluated on local Prometheus (24h local TSDB retention).",
-            "targets": [
-                _prom_target("A", '100 * (1 - ((1 - pyrra_availability{slo="teastore-webui-availability"}) / clamp_min(1 - pyrra_objective{slo="teastore-webui-availability"}, 1e-6)))', legend="AWS WebUI", instant=True),
-                _prom_target("B", '100 * (1 - ((1 - pyrra_availability{slo="teastore-persistence-azure-availability"}) / clamp_min(1 - pyrra_objective{slo="teastore-persistence-azure-availability"}, 1e-6)))', legend="Azure Persistence", instant=True),
-            ],
-            "fieldConfig": {
-                "defaults": {
-                    "unit": "percent",
-                    "noValue": "No telemetry",
-                    "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": None}, {"color": "yellow", "value": 25}, {"color": "green", "value": 50}]},
-                },
-                "overrides": [],
-            },
-            "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}, "colorMode": "value"},
-        },
         _stat_panel(
             3,
             "Error Ratio (%)",
             '100 * (sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[5m])) or 0 * sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m]))) / clamp_min(sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m])), 1e-6)',
-            {"h": 4, "w": 4, "x": 8, "y": 0},
+            {"h": 4, "w": 5, "x": 5, "y": 0},
             unit="percent",
             steps=[{"color": "green", "value": None}, {"color": "yellow", "value": 0.5}, {"color": "red", "value": 1}],
         ),
@@ -430,7 +410,7 @@ def build_command_center() -> dict:
             4,
             "P95 Latency (ms)",
             'histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m])))',
-            {"h": 4, "w": 4, "x": 12, "y": 0},
+            {"h": 4, "w": 4, "x": 10, "y": 0},
             unit="ms",
             steps=[{"color": "green", "value": None}, {"color": "yellow", "value": 350}, {"color": "red", "value": 500}],
         ),
@@ -438,7 +418,7 @@ def build_command_center() -> dict:
             5,
             "Request Rate (req/s)",
             'sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m]))',
-            {"h": 4, "w": 4, "x": 16, "y": 0},
+            {"h": 4, "w": 5, "x": 14, "y": 0},
             unit="reqps",
             steps=[{"color": "green", "value": None}],
             description="Fleet server request rate from Edge spanmetrics (100% valid spans before tail sampling).",
@@ -448,12 +428,94 @@ def build_command_center() -> dict:
                 7,
                 "Critical Firing Alerts",
                 _safe_zero_gate('count(ALERTS{alertstate="firing",severity="critical",k8s_cluster_name=~"$cluster|^$"})'),
-                {"h": 4, "w": 4, "x": 20, "y": 0},
+                {"h": 4, "w": 5, "x": 19, "y": 0},
                 unit="short",
                 steps=[{"color": "green", "value": None}, {"color": "red", "value": 1}],
                 description="Safe zero-fill gated by Prometheus target health (up == 1). Displays No telemetry if scrape is down.",
             ),
             "links": [_link("Investigate in D06", "/d/multicloud-incident-investigation/06-incident-investigation", include_vars=True)],
+        },
+        {
+            "id": 2,
+            "title": "Error Budget — AWS WebUI (28d*)",
+            "type": "stat",
+            "datasource": PROM_DS,
+            "gridPos": {"h": 10, "w": 6, "x": 0, "y": 4},
+            "timeFrom": "28d",
+            "description": "Remaining Availability error budget for AWS WebUI (obj 99.5%). Note: 28d SLO window evaluated on local Prometheus (24h local TSDB retention).",
+            "targets": [
+                _prom_target("A", '100 * (1 - ((1 - pyrra_availability{slo="teastore-webui-availability"}) / clamp_min(1 - pyrra_objective{slo="teastore-webui-availability"}, 1e-6)))', legend="", instant=True),
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percent",
+                    "noValue": "No telemetry",
+                    "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": None}, {"color": "yellow", "value": 25}, {"color": "green", "value": 50}]},
+                },
+                "overrides": [],
+            },
+            "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center"},
+        },
+        {
+            "id": 14,
+            "title": "Error Budget — Azure Persistence (28d*)",
+            "type": "stat",
+            "datasource": PROM_DS,
+            "gridPos": {"h": 10, "w": 6, "x": 6, "y": 4},
+            "timeFrom": "28d",
+            "description": "Remaining Availability error budget for Azure Persistence (obj 99.5%). Note: 28d SLO window evaluated on local Prometheus (24h local TSDB retention).",
+            "targets": [
+                _prom_target("A", '100 * (1 - ((1 - pyrra_availability{slo="teastore-persistence-azure-availability"}) / clamp_min(1 - pyrra_objective{slo="teastore-persistence-azure-availability"}, 1e-6)))', legend="", instant=True),
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percent",
+                    "noValue": "No telemetry",
+                    "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": None}, {"color": "yellow", "value": 25}, {"color": "green", "value": 50}]},
+                },
+                "overrides": [],
+            },
+            "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center"},
+        },
+        {
+            "id": 13,
+            "title": "SLI — AWS WebUI (obj 99.5%)",
+            "type": "stat",
+            "datasource": PROM_DS,
+            "gridPos": {"h": 10, "w": 6, "x": 12, "y": 4},
+            "description": "Actual Pyrra Availability SLI % for AWS WebUI (SLO objective 99.5%; 24h local TSDB retention).",
+            "targets": [
+                _prom_target("A", '100 * pyrra_availability{slo="teastore-webui-availability"}', legend="", instant=True),
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percent",
+                    "noValue": "No telemetry",
+                    "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": None}, {"color": "yellow", "value": 99.0}, {"color": "green", "value": 99.5}]},
+                },
+                "overrides": [],
+            },
+            "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center"},
+        },
+        {
+            "id": 15,
+            "title": "SLI — Azure Persistence (obj 99.5%)",
+            "type": "stat",
+            "datasource": PROM_DS,
+            "gridPos": {"h": 10, "w": 6, "x": 18, "y": 4},
+            "description": "Actual Pyrra Availability SLI % for Azure Persistence (SLO objective 99.5%; 24h local TSDB retention).",
+            "targets": [
+                _prom_target("A", '100 * pyrra_availability{slo="teastore-persistence-azure-availability"}', legend="", instant=True),
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percent",
+                    "noValue": "No telemetry",
+                    "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": None}, {"color": "yellow", "value": 99.0}, {"color": "green", "value": 99.5}]},
+                },
+                "overrides": [],
+            },
+            "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center"},
         },
         {
             **_ts_panel(
@@ -471,7 +533,7 @@ def build_command_center() -> dict:
                         legend="{{k8s_cluster_name}} / {{service_name}} error",
                     ),
                 ],
-                {"h": 8, "w": 12, "x": 0, "y": 4},
+                {"h": 8, "w": 12, "x": 0, "y": 14},
                 unit="reqps",
             ),
             "links": [_link("Drilldown to D04 App Perf", "/d/multicloud-app-performance/04-app-performance-and-tracing", include_vars=True)],
@@ -484,7 +546,7 @@ def build_command_center() -> dict:
                 _prom_target("B", 'histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m])))', legend="P95"),
                 _prom_target("C", 'histogram_quantile(0.99, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m])))', legend="P99"),
             ],
-            {"h": 8, "w": 12, "x": 12, "y": 4},
+            {"h": 8, "w": 12, "x": 12, "y": 14},
             unit="ms",
         ),
         {
@@ -492,7 +554,7 @@ def build_command_center() -> dict:
             "title": "CPU & RAM Capacity (AWS / Azure / Hub)",
             "type": "bargauge",
             "datasource": PROM_DS,
-            "gridPos": {"h": 8, "w": 8, "x": 0, "y": 12},
+            "gridPos": {"h": 8, "w": 8, "x": 0, "y": 22},
             "description": "3-cluster parity using hostmetrics (system_cpu_time_seconds_total & system_memory_usage_bytes). Zero hardcoded core count.",
             "targets": [
                 _prom_target("A", _cpu_pct_expr("$cluster"), legend="{{k8s_cluster_name}} CPU %", instant=True),
@@ -519,7 +581,7 @@ def build_command_center() -> dict:
                 _prom_target("D", 'traces_spanmetrics_calls:burnrate5m{slo="teastore-persistence-azure-availability"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo="teastore-persistence-azure-availability"}, 1e-6)', legend="azure avail 5m"),
                 _prom_target("E", '(pyrra_errors:rate5m{slo="teastore-persistence-azure-latency"} / clamp_min(pyrra_requests:rate5m{slo="teastore-persistence-azure-latency"}, 1e-6)) / clamp_min(1 - pyrra_objective{slo="teastore-persistence-azure-latency"}, 1e-6)', legend="azure latency 5m"),
             ],
-            {"h": 8, "w": 8, "x": 8, "y": 12},
+            {"h": 8, "w": 8, "x": 8, "y": 22},
             unit="short",
             description="Note: Pyrra PrometheusRules are evaluated by local Prometheus (24h local TSDB retention). Until Thanos Ruler or longer retention is enabled, 28d burn rate reflects <=24h of local TSDB history.",
         ),
@@ -528,8 +590,9 @@ def build_command_center() -> dict:
             "title": "Active Firing Alerts",
             "type": "table",
             "datasource": PROM_DS,
-            "gridPos": {"h": 8, "w": 8, "x": 16, "y": 12},
+            "gridPos": {"h": 8, "w": 8, "x": 16, "y": 22},
             "targets": [_prom_target("A", 'ALERTS{alertstate="firing",k8s_cluster_name=~"$cluster|^$"}', instant=True, fmt="table")],
+            "fieldConfig": {"defaults": {"noValue": "0 firing alerts (check Prometheus up)"}, "overrides": []},
             "links": [_link("Investigate in D06", "/d/multicloud-incident-investigation/06-incident-investigation")],
             "transformations": [
                 {
@@ -549,14 +612,14 @@ def build_command_center() -> dict:
         _row(
             20,
             "Platform & Metadata Coverage (Tier 1)",
-            20,
+            30,
             [
                 {
                     "id": 21,
                     "title": "Monitoring & Hub Pipeline Coverage",
                     "type": "table",
                     "datasource": PROM_DS,
-                    "gridPos": {"h": 7, "w": 12, "x": 0, "y": 21},
+                    "gridPos": {"h": 7, "w": 12, "x": 0, "y": 31},
                     "description": "Live up status for core Hub & Spoke telemetry targets.",
                     "targets": [
                         _prom_target("A", 'up{job=~".*(otel-collector|prometheus|thanos|loki|tempo|minio|grafana|pyrra|alertmanager|robusta|cert-manager).*"}', instant=True, fmt="table")
@@ -570,7 +633,7 @@ def build_command_center() -> dict:
                     "title": "Cloud & Metadata Coverage (Tier 1)",
                     "type": "table",
                     "datasource": PROM_DS,
-                    "gridPos": {"h": 7, "w": 12, "x": 12, "y": 21},
+                    "gridPos": {"h": 7, "w": 12, "x": 12, "y": 31},
                     "description": "Tier-1 identity fields observed on k3d. Cloud metadata values on local k3d are lab_configured; Tier-2 VPC/IAM prefix conflict deferred to follow-up.",
                     "targets": [
                         _prom_target(
@@ -595,7 +658,7 @@ def build_command_center() -> dict:
         "tags": ["multicloud", "executive", "slo", "command-center"],
         "timezone": "browser",
         "schemaVersion": 39,
-        "version": 4,
+        "version": 5,
         "refresh": "1m",
         "time": {"from": "now-1h", "to": "now"},
         "links": _dashboard_links(),
@@ -878,7 +941,7 @@ def build_devsecops_governance() -> dict:
             "datasource": LOKI_DS,
             "gridPos": {"h": 9, "w": 12, "x": 12, "y": 5},
             "timeFrom": "30d",
-            "targets": [_loki_target("A", '{job="alertmanager-history", k8s_cluster_name=~"$cluster"} | json')],
+            "targets": [_loki_target("A", '{job="alertmanager-history"} | json')],
             "options": {"showTime": True, "wrapLogMessage": True, "enableLogDetails": True},
         },
         _row(
@@ -957,11 +1020,19 @@ def build_app_performance() -> dict:
             unit="ms",
         ),
         {
+            "id": 404,
+            "title": "Service Topology (Tempo ServiceMap)",
+            "type": "nodeGraph",
+            "datasource": TEMPO_DS,
+            "gridPos": {"h": 28, "w": 24, "x": 0, "y": 7},
+            "targets": [{"refId": "A", "datasource": TEMPO_DS, "queryType": "serviceMap"}],
+        },
+        {
             "id": 408,
             "title": "Service RED Summary",
             "type": "table",
             "datasource": PROM_DS,
-            "gridPos": {"h": 8, "w": 12, "x": 0, "y": 7},
+            "gridPos": {"h": 7, "w": 12, "x": 0, "y": 35},
             "targets": [
                 _prom_target("A", 'sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m]))', instant=True, fmt="table"),
                 _prom_target("B", '100 * (sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[5m])) or 0 * sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m]))) / clamp_min(sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m])), 1e-6)', instant=True, fmt="table"),
@@ -980,14 +1051,6 @@ def build_app_performance() -> dict:
                 {"id": "organize", "options": {"includeByName": {"k8s_cluster_name": True, "service_name": True, "Value #A": True, "Value #B": True, "Value #C": True}, "renameByName": {"Value #A": "Req/s", "Value #B": "Error %", "Value #C": "P95 (ms)"}}},
             ],
         },
-        {
-            "id": 404,
-            "title": "Service Topology (Tempo ServiceMap)",
-            "type": "nodeGraph",
-            "datasource": TEMPO_DS,
-            "gridPos": {"h": 8, "w": 12, "x": 12, "y": 7},
-            "targets": [{"refId": "A", "datasource": TEMPO_DS, "queryType": "serviceMap"}],
-        },
         _ts_panel(
             405,
             "Service Graph Edge Traffic & Errors",
@@ -996,7 +1059,7 @@ def build_app_performance() -> dict:
                 _prom_target("B", 'sum by (k8s_cluster_name, client, server) (rate(traces_service_graph_request_failed_total{k8s_cluster_name=~"$cluster|^$",client=~"$service"}[5m]) or rate(traces_service_graph_request_failed_total{k8s_cluster_name=~"$cluster|^$",server=~"$service"}[5m]))', legend="{{client}} -> {{server}} err/s"),
                 _prom_target("C", 'histogram_quantile(0.95, sum by (client, server, le) (rate(traces_service_graph_request_server_seconds_bucket{k8s_cluster_name=~"$cluster|^$",client=~"$service"}[5m]) or rate(traces_service_graph_request_server_seconds_bucket{k8s_cluster_name=~"$cluster|^$",server=~"$service"}[5m])))', legend="{{client}} -> {{server}} P95 (s)"),
             ],
-            {"h": 7, "w": 12, "x": 0, "y": 15},
+            {"h": 7, "w": 12, "x": 12, "y": 35},
             unit="reqps",
             overrides=[
                 {
@@ -1013,7 +1076,7 @@ def build_app_performance() -> dict:
             "title": "Recent Slow & Error Traces",
             "type": "table",
             "datasource": TEMPO_DS,
-            "gridPos": {"h": 7, "w": 12, "x": 12, "y": 15},
+            "gridPos": {"h": 8, "w": 12, "x": 0, "y": 42},
             "targets": [_tempo_traceql_target("A", '{ resource.service.name =~ "$service" && resource.k8s.cluster.name =~ "$cluster" && (duration > 500ms || status = error) }')],
             "fieldConfig": {"defaults": {}, "overrides": _tempo_explore_override()},
         },
@@ -1022,21 +1085,21 @@ def build_app_performance() -> dict:
             "title": "Structured Application Error Logs",
             "type": "logs",
             "datasource": LOKI_DS,
-            "gridPos": {"h": 8, "w": 24, "x": 0, "y": 22},
+            "gridPos": {"h": 8, "w": 12, "x": 12, "y": 42},
             "targets": [_loki_target("A", '{k8s_cluster_name=~"$cluster", service_name=~"$service"} | json | detected_level=~"(?i)error" or severity_text=~"(?i)error"')],
             "options": {"showTime": True, "wrapLogMessage": True, "enableLogDetails": True},
         },
         _row(
             450,
             "Trace ID Lookup (Optional)",
-            30,
+            50,
             [
                 {
                     "id": 451,
                     "title": "Lookup Trace by $trace_id",
                     "type": "table",
                     "datasource": TEMPO_DS,
-                    "gridPos": {"h": 7, "w": 24, "x": 0, "y": 31},
+                    "gridPos": {"h": 7, "w": 24, "x": 0, "y": 51},
                     "description": "Enter a Trace ID in the top $trace_id textbox, then open it in Tempo Explore Waterfall.",
                     "targets": [_tempo_traceql_target("A", '{ trace:id = "$trace_id" }')],
                     "fieldConfig": {"defaults": {}, "overrides": _tempo_explore_override()},
@@ -1137,18 +1200,21 @@ def build_pipeline_storage() -> dict:
                 {"matcher": {"id": "byRegexp", "options": ".*cpu cores.*"}, "properties": [{"id": "custom.axisPlacement", "value": "right"}, {"id": "unit", "value": "short"}]}
             ],
         ),
-        _ts_panel(
-            502,
-            "OTLP Transport / Enqueue Errors",
-            [
-                _prom_target("A", 'sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_spans_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_spans{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}}/{{exporter}} enqueue spans"),
-                _prom_target("B", 'sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_metric_points_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_metric_points{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}}/{{exporter}} enqueue metrics"),
-                _prom_target("C", 'sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_log_records_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_log_records{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}}/{{exporter}} enqueue logs"),
-                _prom_target("D", 'sum by (k8s_cluster_name) (rate(otelcol_processor_memory_limiter_refused_spans_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_processor_memory_limiter_refused_spans{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} mem_limiter"),
-            ],
-            {"h": 7, "w": 12, "x": 12, "y": 12},
-            unit="ops",
-        ),
+        {
+            **_ts_panel(
+                502,
+                "OTLP Transport / Enqueue Errors",
+                [
+                    _prom_target("A", 'sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_spans_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_spans{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}}/{{exporter}} enqueue spans"),
+                    _prom_target("B", 'sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_metric_points_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_metric_points{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}}/{{exporter}} enqueue metrics"),
+                    _prom_target("C", 'sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_log_records_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name, exporter) (rate(otelcol_exporter_enqueue_failed_log_records{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}}/{{exporter}} enqueue logs"),
+                    _prom_target("D", 'sum by (k8s_cluster_name) (rate(otelcol_processor_memory_limiter_refused_spans_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_processor_memory_limiter_refused_spans{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} mem_limiter"),
+                ],
+                {"h": 7, "w": 12, "x": 12, "y": 12},
+                unit="ops",
+            ),
+            "fieldConfig": {"defaults": {"unit": "ops", "custom": {"drawStyle": "line", "lineInterpolation": "linear", "lineWidth": 2, "fillOpacity": 10}, "noValue": "0 errors (lazy counter — emitted on first failure)"}, "overrides": []},
+        },
         _row(510, "Hub Storage & Query Backends", 19, [], collapsed=False),
         _ts_panel(
             504,
@@ -1211,7 +1277,7 @@ def build_incident_investigation() -> dict:
             "type": "logs",
             "datasource": LOKI_DS,
             "gridPos": {"h": 6, "w": 24, "x": 0, "y": 0},
-            "targets": [_loki_target("A", '{job="alertmanager-history", k8s_cluster_name=~"$cluster"} | json')],
+            "targets": [_loki_target("A", '{job="alertmanager-history"} | json')],
             "options": {"showTime": True, "wrapLogMessage": True, "enableLogDetails": True},
         },
         _ts_panel(
@@ -1259,6 +1325,7 @@ def build_incident_investigation() -> dict:
             "type": "logs",
             "datasource": LOKI_DS,
             "gridPos": {"h": 8, "w": 6, "x": 6, "y": 13},
+            "description": "No data = no OOM events in range (if Loki ingestion is healthy).",
             "targets": [_loki_target("A", '{k8s_cluster_name=~"$cluster", service_name="otel-collector-spoke"} | json | object_reason=~"(?i)OOMKill(ing|ed)" | object_involvedObject_namespace=~"$namespace" | object_involvedObject_name=~"$pod"')],
             "options": {"showTime": True, "wrapLogMessage": True, "enableLogDetails": True},
         },

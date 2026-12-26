@@ -88,6 +88,9 @@ Hop dong du lieu Resource chuan cho toan bo Traces, Logs, Metrics giua Spoke va 
 | `otelcol_exporter_send_failed_spans` | `counter` | `{span}` | So span gui that bai tu exporter cua OTel Collector Spoke. |
 | `otelcol_process_runtime_heap_alloc_bytes` | `gauge` | `By` | Bo nho Go heap dang cap phat (bytes) cua OTel Collector Spoke. |
 | `otelcol_process_runtime_total_sys_memory_bytes` | `gauge` | `By` | Tong bo nho he thong (bytes) cap cho Go runtime cua OTel Collector Spoke. |
+| `otelcol_receiver_accepted_log_records` | `counter` | `{log_record}` | So log record duoc receiver tiep nhan thanh cong tren OTel Collector. |
+| `otelcol_receiver_accepted_metric_points` | `counter` | `{metric_point}` | So metric point duoc receiver tiep nhan thanh cong tren OTel Collector. |
+| `otelcol_receiver_accepted_spans` | `counter` | `{span}` | So span duoc receiver tiep nhan thanh cong tren OTel Collector. |
 | `otelcol_receiver_refused_log_records` | `counter` | `{log_record}` | So log record bi receiver tu choi tren OTel Collector Spoke. |
 | `otelcol_receiver_refused_metric_points` | `counter` | `{metric_point}` | So metric point bi receiver tu choi tren OTel Collector Spoke. |
 | `otelcol_receiver_refused_spans` | `counter` | `{span}` | So span bi receiver tu choi tren OTel Collector Spoke. |
@@ -381,6 +384,36 @@ Hop dong du lieu Resource chuan cho toan bo Traces, Logs, Metrics giua Spoke va 
 | :--- | :--- | :--- | :--- |
 | `instance` | `string` | recommended | Dia chi target scrape cua OTel Collector. |
 | `job` | `string` | recommended | Ten Prometheus scrape job cho metric noi bo cua OTel Collector. |
+
+
+#### `otelcol_receiver_accepted_log_records`
+- **Instrument:** `counter` | **Unit:** `{log_record}`
+
+| Tên Attribute | Kiểu dữ liệu | Mức độ bắt buộc | Mô tả |
+| :--- | :--- | :--- | :--- |
+| `instance` | `string` | recommended | Dia chi target scrape cua OTel Collector. |
+| `job` | `string` | recommended | Ten Prometheus scrape job cho metric noi bo cua OTel Collector. |
+| `receiver` | `string` | recommended | Ten receiver trong metric noi bo cua OTel Collector. |
+
+
+#### `otelcol_receiver_accepted_metric_points`
+- **Instrument:** `counter` | **Unit:** `{metric_point}`
+
+| Tên Attribute | Kiểu dữ liệu | Mức độ bắt buộc | Mô tả |
+| :--- | :--- | :--- | :--- |
+| `instance` | `string` | recommended | Dia chi target scrape cua OTel Collector. |
+| `job` | `string` | recommended | Ten Prometheus scrape job cho metric noi bo cua OTel Collector. |
+| `receiver` | `string` | recommended | Ten receiver trong metric noi bo cua OTel Collector. |
+
+
+#### `otelcol_receiver_accepted_spans`
+- **Instrument:** `counter` | **Unit:** `{span}`
+
+| Tên Attribute | Kiểu dữ liệu | Mức độ bắt buộc | Mô tả |
+| :--- | :--- | :--- | :--- |
+| `instance` | `string` | recommended | Dia chi target scrape cua OTel Collector. |
+| `job` | `string` | recommended | Ten Prometheus scrape job cho metric noi bo cua OTel Collector. |
+| `receiver` | `string` | recommended | Ten receiver trong metric noi bo cua OTel Collector. |
 
 
 #### `otelcol_receiver_refused_log_records`
