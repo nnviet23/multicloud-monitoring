@@ -122,7 +122,7 @@ customPlaybooks:
       - template_enricher:
           template: |
             *Target:* `${k8s_cluster_name}` / `${k8s_namespace_name}` / `${service_name}`
-            *Query:* `{k8s_cluster_name="${k8s_cluster_name}", service_name="otel-collector-spoke"} | json | object_reason=~"(?i)OOMKill(ing|ed)"`
+            *Query:* `Hub KSM: kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} | Spoke Loki: {service_name="otel-collector-spoke"} | json | object_reason=~"(?i)OOMKill(ing|ed)"`
             *Runbook:* `RB-08` | *Dashboard:* `D02 / D06`
             *Action (HITL):* Run `.github/workflows/remediate.yml` (`workflow_dispatch`)
 

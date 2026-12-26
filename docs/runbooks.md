@@ -1,27 +1,30 @@
 # Operational Runbooks (`v4.0`)
 
 Hướng dẫn xử lý sự cố hợp nhất cho nền tảng `multicloud-monitoring` (`hub-k3d`, `aws-k3d`, `azure-k3d` trên trần `4 vCPU / 20 GB RAM` WSL2).
-Hệ thống trực quan hóa sử dụng **3 Grafana Dashboards** theo vai trò (`deploy/platform/observability/grafana/dashboards/`):
+Hệ thống trực quan hóa sử dụng **6 Grafana Dashboards** theo vai trò (`deploy/platform/observability/grafana/dashboards/`):
 - **D01 (`01-command-center.json`):** Executive & SLO Command Center.
-- **D02 (`02-observability-infra.json`):** Observability & Infra Deep-Dive (Row 100, Row 200, Row 250 `collapsed: true`).
-- **D03 (`03-devsecops-governance.json`):** DevSecOps & SOAR Governance (SARIF, Alert History, Row 350 `collapsed: true`).
+- **D02 (`02-observability-infra.json`):** Infrastructure & Kubernetes Deep-Dive.
+- **D03 (`03-devsecops-governance.json`):** DevSecOps & SOAR Governance (SARIF, Alert History, SOAR Audit).
+- **D04 (`04-app-performance.json`):** Application Performance & Distributed Tracing (RED, Tempo ServiceMap, TraceQL).
+- **D05 (`05-pipeline-storage.json`):** Observability Pipeline & Storage (OTel 3-signal, Thanos, Loki/Tempo/MinIO PVC).
+- **D06 (`06-incident-investigation.json`):** Incident Investigation (điểm vào deep-link từ Robusta/Telegram).
 
 Toàn bộ lịch sử cảnh báo (`firing` và `resolved`) được lưu trữ trong Loki dưới nhãn `job="alertmanager-history"` (`90d` retention) qua `alertmanager-loki-bridge`.
 
 ## Alert-to-Runbook Routing Matrix
 
-| ID | Active Paging Alert | Severity | Runbook Section | Primary Dashboard Row |
+| ID | Active Alert (Legacy Alias) | Severity | Runbook Section | Primary Dashboard |
 | :--- | :--- | :--- | :--- | :--- |
-| RB-01 | `SpokeClusterHeartbeatAbsent` | `critical` | [Spoke Cluster Heartbeat Absent](#rb-01-spoke-cluster-heartbeat-absent) | D01 (`Cluster Health`) & D02 Row 200 (`Node CPU / Net`) |
-| RB-02 | `MySQLDown` | `critical` | [MySQL Down & Database Latency](#rb-02-mysql-down--database-latency) | D01 (`Active Firing Alerts`) & D02 Row 200 (`MySQL Ops & Locks`) |
-| RB-03 | `TeaStoreHighErrorRate` | `critical` | [TeaStore High Error Rate / Latency](#rb-03-teastore-high-error-rate--latency) | D01 (`Traffic & Errors`) & D02 Row 100 (`Service Topology / Traces`) |
-| RB-04 | `TeaStoreHighLatency` | `critical` | [TeaStore High Error Rate / Latency](#rb-03-teastore-high-error-rate--latency) | D01 (`P95 Latency`) & D02 Row 100 (`Slow & Error Traces`) |
-| RB-05 | `HubGatewayDroppedSpansHigh` | `critical` | [OTel Collector Memory & Dropped Spans](#rb-04-otel-collector-memory--dropped-spans) | D02 Row 200 (`OTel Dropped & Refused`) |
-| RB-06 | `PrometheusTargetDown` | `critical` | [Prometheus Target Down](#rb-05-prometheus-target-down) | D02 Row 200 (`OTel Pipeline`) |
-| RB-07 | `ThanosSidecarUploadFailed` | `critical` | [Thanos Sidecar Upload Failed & Compact Halted](#rb-06-thanos-sidecar-upload-failed--compact-halted) | D02 Row 250 (`Thanos Sidecar Upload Failures`) |
-| RB-08 | `ThanosCompactHalted` | `critical` | [Thanos Sidecar Upload Failed & Compact Halted](#rb-06-thanos-sidecar-upload-failed--compact-halted) | D02 Row 250 (`Pod Restarts / Storage`) |
-| RB-09 | `CertManagerCertExpirySoon` | `critical` | [mTLS Certificate Expiry Soon](#rb-07-mtls-certificate-expiry-soon) | D03 (`Spoke mTLS Cert Expiry`) |
-| RB-10 | `PodOOMKilled` | `critical` | [Pod OOMKilled & ChatOps Remediation](#rb-08-pod-oomkilled--chatops-remediation) | D01 (`RAM / 20GB`), D02 Row 200 (`JVM Heap Usage`) & Row 250 (`Spoke OOM Events`) |
+| RB-01 | `CrossClusterReachabilityDown` (`SpokeClusterHeartbeatAbsent`) | `critical` | [Spoke Cluster Heartbeat Absent](#rb-01-spoke-cluster-heartbeat-absent) | D01 (`Cluster Health`) & D06 |
+| RB-02 | `MySQLDown` | `critical` | [MySQL Down & Database Latency](#rb-02-mysql-down--database-latency) | D02 (`MySQL Ops & Waited Locks`) & D06 |
+| RB-03 | `ErrorBudgetBurn` (`TeaStoreHighErrorRate`) | `critical` | [TeaStore High Error Rate / Latency](#rb-03-teastore-high-error-rate--latency) | D01 (`Pyrra Burn Rate`) & D04 (`RED / Traces`) |
+| RB-04 | `ErrorBudgetBurn` (`TeaStoreHighLatency`) | `critical` | [TeaStore High Error Rate / Latency](#rb-03-teastore-high-error-rate--latency) | D04 (`Latency P50/P95/P99 & Slow Traces`) |
+| RB-05 | `OTelCollectorDown`, `HubGatewayDroppedSpansHigh` | `critical` | [OTel Collector Memory & Dropped Spans](#rb-04-otel-collector-memory--dropped-spans) | D05 (`OTel Collector Failed & Refused / Queue`) |
+| RB-06 | `PrometheusTargetDown` | `critical` | [Prometheus Target Down](#rb-05-prometheus-target-down) | D05 (`Backend Targets Up`) |
+| RB-07 | `ThanosSidecarUploadFailed` (`ThanosCompactHalted`) | `critical` | [Thanos Sidecar Upload Failed & Compact Halted](#rb-06-thanos-sidecar-upload-failed--compact-halted) | D05 (`Thanos Upload Failures & Storage PVC`) |
+| RB-08 | `CertificateExpiringSoon` (`CertManagerCertExpirySoon`) | `critical` | [mTLS Certificate Expiry Soon](#rb-07-mtls-certificate-expiry-soon) | D03 (`mTLS Cert Expiry (Spoke vs Hub)`) |
+| RB-09 | `HubPodOOMKilled`, `SpokePodOOMKilled` (`PodOOMKilled`) | `critical` | [Pod OOMKilled & ChatOps Remediation](#rb-08-pod-oomkilled--chatops-remediation) | D02 (`JVM / Spoke OOM Events`) & D06 |
+| RB-10 | `TeaStoreOffHoursSensitiveAccess`, `TeaStoreAuthErrorSpike`, `TeaStoreSuspiciousClientIPBurst`, `TeaStoreDistributedAuthBurst` | `critical` | [Pod OOMKilled & ChatOps Remediation](#rb-08-pod-oomkilled--chatops-remediation) | D03 (`SOAR Audit / Client IPs`) & D06 |
 
 ## Quick Lifecycle Commands
 
@@ -256,7 +259,7 @@ Một container vượt quá giới hạn RAM (thường gặp trên các pod JV
 
 ### How to confirm
 1. Kiểm tra lý do dừng container: `kubectl --context k3d-<cluster> -n <ns> get pods -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.containerStatuses[*].lastState.terminated.reason}{"\n"}{end}'`.
-2. Mở **D02 Row 200** (`JVM Heap Usage` hiển thị cả `used` và `limit`) và **D02 Row 250** (`Spoke OOM Events (F1)`).
+2. Mở **D02** (`JVM Heap Usage vs Limit` và `Spoke OOM Events (F1)`) hoặc bấm deep-link sang **D06 (`06-incident-investigation.json`)** từ thông báo Robusta/Telegram.
 3. Xem thông báo từ playbook Robusta **`OomEventAlertEnrichment`** (chỉ đọc) với 2 truy vấn tách bạch: sự kiện OOM trên `otel-collector-spoke` và log ứng dụng trước khi chết theo `k8s_namespace_name`.
 
 ### First mitigations
@@ -311,7 +314,7 @@ Chạy tuần tự các lệnh kiểm tra cục bộ (sử dụng `.venv` nếu 
 3. `yamllint deploy/ .github/workflows/`
 4. `python3 infra/scripts/generate_command_center_dashboard.py --check`
 5. `pytest tests/unit/ tests/scripts/ -q`
-6. `make validate` (render 9 Helm charts + 23 Kustomize targets + `kubeconform` + `kyverno-cli`).
+6. `make validate` (render 9 Helm charts + 25 Kustomize targets + `kubeconform` + `kyverno-cli`).
 
 ### Giai đoạn 4: Kiểm kê `.cache/` và `.out/`
 - Liệt kê các tệp trong `.cache/charts/` và đối chiếu với 9 chart trong `infra/versions.yaml`; chỉ xóa các tệp `.tgz` dư thừa/lỗi thời (orphan).
@@ -323,4 +326,45 @@ Chạy tuần tự các lệnh kiểm tra cục bộ (sử dụng `.venv` nếu 
 - Chỉ khi người dùng xác nhận "Tiếp tục Giai đoạn 5", mới chạy tuần tự:
   1. `make up`
   2. `make status` (kiểm tra toàn bộ pod Ready và hạn chứng chỉ x509)
-  3. Chạy vòng xác minh live (RBAC `teastore-data` 403, `mc ilm rule ls local/raw`, `teastore-registry` FQDN, và benchmark `wan_netem.py` + `run_ablation_benchmark.py`).
+  3. **Kiểm chứng Live Metrics (`F-03`–`F-08`) qua Thanos Query & Loki:**
+     Mở `port-forward` chạy nền (`thanos-query:9090`, `loki:3100`), chạy 6 truy vấn sau và báo cáo kết quả thực tế trước khi tắt `port-forward`:
+     ```bash
+     kubectl --context k3d-hub-k3d -n monitoring port-forward svc/thanos-query 9090:9090 >/tmp/pf-thanos.log 2>&1 &
+     PF_THANOS=$!
+     kubectl --context k3d-hub-k3d -n monitoring port-forward svc/loki 3100:3100 >/tmp/pf-loki.log 2>&1 &
+     PF_LOKI=$!
+     sleep 3
+
+     # F-05 & F-07: MySQL metric names & locks label
+     curl -sG 'http://localhost:9090/api/v1/label/__name__/values' | grep -E 'mysql_(operations|commands|locks)'
+     curl -sG 'http://localhost:9090/api/v1/query' --data-urlencode 'query=mysql_locks_total'
+
+     # F-03 & F-04: Node CPU utilization & memory availability across 3 clusters
+     curl -sG 'http://localhost:9090/api/v1/query' --data-urlencode 'query=count by (k8s_cluster_name) (k8s_node_cpu_utilization)'
+     curl -sG 'http://localhost:9090/api/v1/query' --data-urlencode 'query=count by (k8s_cluster_name) (k8s_node_memory_available_bytes)'
+
+     # F-08: Pyrra recording rules
+     curl -sG 'http://localhost:9090/api/v1/label/__name__/values' | grep -E 'pyrra_|burnrate'
+
+     # F-06: Hub Gateway dual-export duplication check
+     curl -sG 'http://localhost:9090/api/v1/query' --data-urlencode 'query=count by (job, k8s_cluster_name) (traces_spanmetrics_calls_total)'
+
+     # Backend ServiceMonitors (Loki, Tempo, MinIO) scraped as up == 1
+     curl -sG 'http://localhost:9090/api/v1/query' --data-urlencode 'query=up{job=~".*(loki|tempo|minio).*"}'
+
+     # OTel Collector 0.166.0 exact metric suffixes (metric_points / log_records)
+     curl -sG 'http://localhost:9090/api/v1/label/__name__/values' | grep -E 'otelcol_exporter_send_failed'
+
+     # All 6 dashboards provisioned in Grafana
+     kubectl --context k3d-hub-k3d -n monitoring get cm -l grafana_dashboard=1
+
+     kill "$PF_THANOS" "$PF_LOKI" 2>/dev/null || true
+     ```
+  4. **Kiểm chứng Robusta Runner Read-Only RBAC:**
+     ```bash
+     kubectl --context k3d-hub-k3d auth can-i --as=system:serviceaccount:monitoring:robusta-runner-service-account get pods -n teastore        # expect: yes
+     kubectl --context k3d-hub-k3d auth can-i --as=system:serviceaccount:monitoring:robusta-runner-service-account get secrets -n monitoring   # expect: no
+     kubectl --context k3d-hub-k3d auth can-i --as=system:serviceaccount:monitoring:robusta-runner-service-account patch pods -n teastore      # expect: no
+     kubectl --context k3d-hub-k3d auth can-i --as=system:serviceaccount:monitoring:robusta-runner-service-account create pods/exec -n teastore # expect: no
+     ```
+  5. Chạy vòng xác minh live còn lại (RBAC `teastore-data` 403, `mc ilm rule ls local/raw`, `teastore-registry` FQDN, và benchmark `wan_netem.py` + `run_ablation_benchmark.py`).

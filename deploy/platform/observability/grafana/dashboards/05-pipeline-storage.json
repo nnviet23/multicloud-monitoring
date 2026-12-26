@@ -135,7 +135,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_metric_points{k8s_cluster_name=~\"$cluster\"}[5m])) or vector(0)",
+          "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_metric_points_total{k8s_cluster_name=~\"$cluster\"}[5m])) or vector(0)",
           "legendFormat": "{{k8s_cluster_name}} failed metrics",
           "instant": false,
           "format": "time_series"
@@ -146,7 +146,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_log_records{k8s_cluster_name=~\"$cluster\"}[5m])) or vector(0)",
+          "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_log_records_total{k8s_cluster_name=~\"$cluster\"}[5m])) or vector(0)",
           "legendFormat": "{{k8s_cluster_name}} failed logs",
           "instant": false,
           "format": "time_series"
@@ -453,6 +453,59 @@
       "fieldConfig": {
         "defaults": {
           "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 507,
+      "title": "Backend Targets Up (Loki / Tempo / MinIO)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "up{job=~\".*(loki|tempo|minio).*\"}",
+          "legendFormat": "{{job}}",
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
           "custom": {
             "drawStyle": "line",
             "lineInterpolation": "linear",

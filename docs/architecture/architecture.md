@@ -153,7 +153,9 @@ Luồng đọc tổng thể trên Hình 1:
 | `otelcol_exporter_queue_capacity` | OTel internal (`:8888`) | Exporter queue capacity |
 | `otelcol_exporter_queue_size` | OTel internal (`:8888`) | Exporter queue depth |
 | `otelcol_exporter_send_failed_log_records` | OTel internal (`:8888`) | Failed log exports |
+| `otelcol_exporter_send_failed_log_records_total` | OTel internal (`:8888`) | Failed log exports (Prometheus `_total`) |
 | `otelcol_exporter_send_failed_metric_points` | OTel internal (`:8888`) | Failed metric exports |
+| `otelcol_exporter_send_failed_metric_points_total` | OTel internal (`:8888`) | Failed metric exports (Prometheus `_total`) |
 | `otelcol_exporter_send_failed_spans` | OTel internal (`:8888`) | Failed span exports (legacy name) |
 | `otelcol_exporter_send_failed_spans_total` | OTel internal (`:8888`) | `HubGatewayDroppedSpansHigh` |
 | `otelcol_process_runtime_heap_alloc_bytes` | OTel internal (`:8888`) | Collector heap allocation |

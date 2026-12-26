@@ -49,13 +49,19 @@ data:
 
     def _build_d06_url(base_url: str, labels: dict[str, str], lookback_minutes: int) -> str:
         params: dict[str, str] = {
-            "var-cluster": labels.get("k8s_cluster_name", ""),
-            "var-namespace": labels.get("k8s_namespace_name") or labels.get("namespace", ""),
-            "var-service": labels.get("service_name") or labels.get("app", ""),
             "from": f"now-{lookback_minutes}m",
             "to": "now",
         }
+        cluster = labels.get("k8s_cluster_name", "")
+        namespace = labels.get("k8s_namespace_name") or labels.get("namespace", "")
+        service = labels.get("service_name") or labels.get("app", "")
         pod = labels.get("k8s_pod_name") or labels.get("pod", "")
+        if cluster:
+            params["var-cluster"] = cluster
+        if namespace:
+            params["var-namespace"] = namespace
+        if service:
+            params["var-service"] = service
         if pod:
             params["var-pod"] = pod
         return (
@@ -178,7 +184,13 @@ data:
                     app_text = "\n".join(app_lines) if app_lines else f"(status={app_status})"
 
                 ev_text = "\n".join(ev_lines) if ev_lines else f"(status={ev_status})"
+                d06_url = _build_d06_url(
+                    os.environ.get("GRAFANA_EXTERNAL_URL", "http://localhost:3000"),
+                    labels,
+                    params.lookback_minutes,
+                )
                 body = (
+                    f"Dashboard (D06): {d06_url}\n\n"
                     "=== K8s OOM Events (up to 10) ===\n"
                     f"Status: {ev_status}\n"
                     f"Query: {ev_query}\n"

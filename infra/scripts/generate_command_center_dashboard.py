@@ -118,6 +118,7 @@ def _ts_panel(
     time_from: str | None = None,
     fill_opacity: int = 8,
     min_val: float | None = 0,
+    overrides: list[dict] | None = None,
 ) -> dict:
     defaults: dict = {
         "unit": unit,
@@ -139,7 +140,7 @@ def _ts_panel(
         "datasource": ds,
         "gridPos": grid,
         "targets": targets,
-        "fieldConfig": {"defaults": defaults, "overrides": []},
+        "fieldConfig": {"defaults": defaults, "overrides": overrides or []},
         "options": {
             "legend": {"displayMode": "list", "placement": "bottom"},
             "tooltip": {"mode": "multi", "sort": "desc"},
@@ -457,7 +458,10 @@ def build_observability_infra() -> dict:
                 _ts_panel(
                     202,
                     "Spoke Pod Phases",
-                    [_prom_target("A", 'sum by (k8s_cluster_name, k8s_pod_phase) (k8s_pod_phase{k8s_cluster_name=~"$cluster"})', legend="{{k8s_cluster_name}} phase")],
+                    [
+                        _prom_target("A", 'count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~"$cluster"} == 2)', legend="{{k8s_cluster_name}} running"),
+                        _prom_target("B", 'count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~"$cluster"} != 2)', legend="{{k8s_cluster_name}} non-running"),
+                    ],
                     {"h": 7, "w": 8, "x": 8, "y": 9},
                     unit="short",
                 ),
@@ -479,7 +483,16 @@ def build_observability_infra() -> dict:
                         _prom_target("B", 'sum by (service_name) (jvm_thread_count{k8s_cluster_name=~"$cluster",service_name=~"$service"})', legend="{{service_name}} threads"),
                     ],
                     {"h": 7, "w": 12, "x": 0, "y": 16},
-                    unit="short",
+                    unit="s",
+                    overrides=[
+                        {
+                            "matcher": {"id": "byRegexp", "options": ".*threads.*"},
+                            "properties": [
+                                {"id": "custom.axisPlacement", "value": "right"},
+                                {"id": "unit", "value": "short"},
+                            ],
+                        }
+                    ],
                 ),
                 _ts_panel(
                     205,
@@ -537,7 +550,7 @@ def build_devsecops_governance() -> dict:
             301,
             "SARIF Open Findings",
             'count(sum by (tool_name, fingerprint) (count_over_time({job="cicd-security",branch="main"} | json [7d])))',
-            {"h": 4, "w": 6, "x": 0, "y": 0},
+            {"h": 4, "w": 12, "x": 0, "y": 0},
             ds=LOKI_DS,
             is_loki=True,
             time_from="7d",
@@ -548,7 +561,7 @@ def build_devsecops_governance() -> dict:
             "title": "mTLS Cert Expiry (Spoke vs Hub)",
             "type": "stat",
             "datasource": PROM_DS,
-            "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+            "gridPos": {"h": 4, "w": 12, "x": 12, "y": 0},
             "targets": [
                 _prom_target("A", '(certmanager_certificate_expiration_timestamp_seconds{name=~".*spoke.*"} - time()) / 86400', legend="Spoke {{name}}", instant=True),
                 _prom_target("B", '(certmanager_certificate_expiration_timestamp_seconds{name=~".*hub-otel.*"} - time()) / 86400', legend="Hub {{name}}", instant=True),
@@ -680,7 +693,16 @@ def build_app_performance() -> dict:
                 _prom_target("C", 'histogram_quantile(0.95, sum by (le) (rate(traces_service_graph_request_server_seconds_bucket{k8s_cluster_name=~"$cluster"}[5m])))', legend="edge P95 (s)"),
             ],
             {"h": 8, "w": 12, "x": 12, "y": 7},
-            unit="short",
+            unit="reqps",
+            overrides=[
+                {
+                    "matcher": {"id": "byName", "options": "edge P95 (s)"},
+                    "properties": [
+                        {"id": "custom.axisPlacement", "value": "right"},
+                        {"id": "unit", "value": "s"},
+                    ],
+                }
+            ],
         ),
         {
             "id": 406,
@@ -725,8 +747,9 @@ def build_pipeline_storage() -> dict:
             [
                 _prom_target("A", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total{k8s_cluster_name=~"$cluster"}[5m])) or vector(0)', legend="{{k8s_cluster_name}} failed spans"),
                 _prom_target("B", 'sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total{k8s_cluster_name=~"$cluster"}[5m])) or vector(0)', legend="{{k8s_cluster_name}} refused spans"),
-                _prom_target("C", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_metric_points{k8s_cluster_name=~"$cluster"}[5m])) or vector(0)', legend="{{k8s_cluster_name}} failed metrics"),
-                _prom_target("D", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_log_records{k8s_cluster_name=~"$cluster"}[5m])) or vector(0)', legend="{{k8s_cluster_name}} failed logs"),
+                # TODO(runtime-verify): confirm OTel 0.166.0 _total suffixes for metric_points & log_records
+                _prom_target("C", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_metric_points_total{k8s_cluster_name=~"$cluster"}[5m])) or vector(0)', legend="{{k8s_cluster_name}} failed metrics"),
+                _prom_target("D", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_log_records_total{k8s_cluster_name=~"$cluster"}[5m])) or vector(0)', legend="{{k8s_cluster_name}} failed logs"),
             ],
             {"h": 7, "w": 8, "x": 0, "y": 0},
             unit="ops",
@@ -775,6 +798,13 @@ def build_pipeline_storage() -> dict:
             {"h": 7, "w": 8, "x": 16, "y": 7},
             unit="bytes",
         ),
+        _ts_panel(
+            507,
+            "Backend Targets Up (Loki / Tempo / MinIO)",
+            [_prom_target("A", 'up{job=~".*(loki|tempo|minio).*"}', legend="{{job}}")],
+            {"h": 7, "w": 24, "x": 0, "y": 14},
+            unit="short",
+        ),
     ]
 
     return {
@@ -812,7 +842,16 @@ def build_incident_investigation() -> dict:
                 _prom_target("B", 'sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",status_code="STATUS_CODE_ERROR"}[5m]))', legend="error/s"),
             ],
             {"h": 7, "w": 12, "x": 0, "y": 6},
-            unit="short",
+            unit="ms",
+            overrides=[
+                {
+                    "matcher": {"id": "byName", "options": "error/s"},
+                    "properties": [
+                        {"id": "custom.axisPlacement", "value": "right"},
+                        {"id": "unit", "value": "reqps"},
+                    ],
+                }
+            ],
         ),
         _ts_panel(
             603,
@@ -823,6 +862,15 @@ def build_incident_investigation() -> dict:
             ],
             {"h": 7, "w": 12, "x": 12, "y": 6},
             unit="short",
+            overrides=[
+                {
+                    "matcher": {"id": "byRegexp", "options": ".*mem.*"},
+                    "properties": [
+                        {"id": "custom.axisPlacement", "value": "right"},
+                        {"id": "unit", "value": "bytes"},
+                    ],
+                }
+            ],
         ),
         {
             "id": 604,
