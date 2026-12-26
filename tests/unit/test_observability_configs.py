@@ -188,8 +188,22 @@ def test_robusta_oom_enrichment_and_url_separation() -> None:
     robusta = yaml.safe_load((REPO_ROOT / "deploy/platform/alerting/robusta/values.yaml").read_text(encoding="utf-8"))
     assert robusta["globalConfig"]["prometheus_url"] == "http://thanos-query.monitoring.svc.cluster.local:9090"
     assert robusta["globalConfig"]["loki_url"] == "http://loki.monitoring.svc.cluster.local:3100"
-    assert robusta["globalConfig"]["grafana_url"] == "http://localhost:3000"
+    assert robusta["globalConfig"]["grafana_url"] == "http://127.0.0.1:3000"
     assert robusta["playbookRepos"]["multicloud_playbooks"]["pip_install"] is False
+
+    kust = yaml.safe_load(
+        (REPO_ROOT / "deploy/platform/alerting/robusta/kustomization.yaml").read_text(encoding="utf-8")
+    )
+    assert kust["namespace"] == "monitoring"
+    assert "01-configmap-scheduled-jobs.yaml" in kust["resources"]
+    assert kust["generatorOptions"]["disableNameSuffixHash"] is True
+    cm_gen = next(g for g in kust["configMapGenerator"] if g["name"] == "robusta-custom-playbooks")
+    assert cm_gen["files"] == [
+        "playbooks/__init__.py",
+        "playbooks/grafana_links.py",
+        "playbooks/loki_logs.py",
+    ]
+    assert not (REPO_ROOT / "deploy/platform/alerting/robusta/02-configmap-custom-playbooks.yaml").exists()
 
     pb_map = {p["name"]: p for p in robusta["customPlaybooks"]}
     core_triggers = [t["on_prometheus_alert"]["alert_name"] for t in pb_map["CorePagingAlertEnrichment"]["triggers"]]
@@ -204,6 +218,7 @@ def test_robusta_oom_enrichment_and_url_separation() -> None:
         "ThanosSidecarUploadFailed",
         "CertificateExpiringSoon",
         "CrossClusterReachabilityDown",
+        "TeaStorePersistenceDown",
     ):
         assert required_alert in core_triggers
 
@@ -212,10 +227,14 @@ def test_robusta_oom_enrichment_and_url_separation() -> None:
     oom_triggers = [t["on_prometheus_alert"]["alert_name"] for t in oom_pb["triggers"]]
     assert oom_triggers == ["HubPodOOMKilled", "SpokePodOOMKilled"]
 
-    env_names = {e["name"] for e in robusta["runner"]["additional_env_vars"]}
-    assert "GITHUB_PAT" not in env_names
-    assert "GITHUB_REPO" not in env_names
-    assert "GRAFANA_EXTERNAL_URL" in env_names
+    env_map = {e["name"]: e for e in robusta["runner"]["additional_env_vars"]}
+    assert "GITHUB_PAT" not in env_map
+    assert "GITHUB_REPO" not in env_map
+    assert env_map["GRAFANA_EXTERNAL_URL"]["valueFrom"]["secretKeyRef"] == {
+        "name": "robusta-secrets",
+        "key": "GRAFANA_EXTERNAL_URL",
+        "optional": True,
+    }
     assert robusta["runner"]["securityContext"]["container"]["readOnlyRootFilesystem"] is True
 
     for promql_pb in ("PyrraErrorBudgetBurnEnrichment", "CorePagingAlertEnrichment"):
@@ -228,31 +247,28 @@ def test_robusta_oom_enrichment_and_url_separation() -> None:
 
     for pb in robusta["customPlaybooks"]:
         actions = pb["actions"]
-        assert any("loki_logs_enricher" in a for a in actions)
-        assert sum(1 for a in actions if "button_enricher" in a) <= 1
-        btn = next(a["button_enricher"] for a in actions if "button_enricher" in a)
-        assert "multicloud-incident-investigation" in btn["button_url"]
-        tpl = next(a["template_enricher"]["template"] for a in actions if "template_enricher" in a)
-        assert "TELEGRAM_ALLOWED_USER_IDS" not in tpl
+        assert any("incident_enrichment_action" in a for a in actions)
+        assert not any("button_enricher" in a for a in actions)
+        assert not any("template_enricher" in a for a in actions)
 
-    oom_loki = next(a["loki_logs_enricher"] for a in oom_pb["actions"] if "loki_logs_enricher" in a)
-    assert oom_loki["mode"] == "oom"
+    oom_action = next(a["incident_enrichment_action"] for a in oom_pb["actions"] if "incident_enrichment_action" in a)
+    assert oom_action["mode"] == "oom"
 
-    cm_text = (REPO_ROOT / "deploy/platform/alerting/robusta/02-configmap-custom-playbooks.yaml").read_text(
-        encoding="utf-8"
-    )
+    playbooks_dir = REPO_ROOT / "deploy/platform/alerting/robusta/playbooks"
+    gl_text = (playbooks_dir / "grafana_links.py").read_text(encoding="utf-8")
+    ll_text = (playbooks_dir / "loki_logs.py").read_text(encoding="utf-8")
+    for token in ("def extract_promql_from_generator_url", "def resolve_time_window", "def build_explore_url", "def build_d06_url"):
+        assert token in gl_text
     for token in (
-        "def loki_logs_enricher",
+        "def incident_enrichment_action",
         "def _redact_line",
-        "def _build_d06_url",
-        "urllib.parse",
-        "Insufficient labels for scoped log query.",
-        'service_name=~".+"' not in cm_text and "object_reason" or "INVALID",
+        "def _strip_alert_labels_enrichment",
+        "from .grafana_links import",
         'service_name="otel-collector-spoke"',
         "oom-diagnostics.txt",
         "recent-error-logs.txt",
     ):
-        assert token in cm_text
+        assert token in ll_text
 
 
 def test_minio_init_job_enables_raw_versioning_and_tempo_ilm_only() -> None:
