@@ -84,14 +84,14 @@ jobs:
       - name: Install PyYAML
         run: pip install --no-cache-dir pyyaml
 
-      - name: Render 23 Kustomize targets from infra/versions.yaml
+      - name: Render 25 Kustomize targets from infra/versions.yaml
         run: |
           mkdir -p .out/kustomize
           python - <<'PY'
           import subprocess, yaml
           from pathlib import Path
           targets = yaml.safe_load(open("infra/versions.yaml"))["kustomize_targets"]
-          assert len(targets) == 23, f"Expected 23 targets, got {len(targets)}"
+          assert len(targets) == 25, f"Expected 25 targets, got {len(targets)}"
           for name, path in targets.items():
               out = subprocess.check_output(["kubectl", "kustomize", path], text=True)
               Path(f".out/kustomize/{name}.yaml").write_text(out, encoding="utf-8")
