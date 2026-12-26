@@ -172,13 +172,17 @@ def _cluster_var() -> dict:
     return {
         "name": "cluster",
         "label": "Cluster",
-        "type": "query",
-        "datasource": PROM_DS,
-        "query": {"query": 'label_values(up{k8s_cluster_name!=""}, k8s_cluster_name)', "refId": "StandardVariableQuery"},
+        "type": "custom",
+        "query": "aws-k3d,azure-k3d,hub-k3d",
+        "options": [
+            {"selected": True, "text": "All", "value": "$__all"},
+            {"selected": False, "text": "aws-k3d", "value": "aws-k3d"},
+            {"selected": False, "text": "azure-k3d", "value": "azure-k3d"},
+            {"selected": False, "text": "hub-k3d", "value": "hub-k3d"},
+        ],
         "includeAll": True,
         "multi": True,
         "current": {"text": "All", "value": "$__all"},
-        "refresh": 2,
     }
 
 
@@ -206,9 +210,10 @@ def _namespace_var() -> dict:
         "type": "query",
         "datasource": PROM_DS,
         "query": {
-            "query": 'label_values(k8s_pod_phase{k8s_cluster_name=~"$cluster"}, k8s_namespace_name)',
+            "query": 'query_result(count by (ns) (label_replace(kube_pod_info{k8s_cluster_name=~"$cluster"}, "ns", "$1", "namespace", "(.*)") or label_replace(k8s_pod_phase{k8s_cluster_name=~"$cluster"}, "ns", "$1", "k8s_namespace_name", "(.*)")))',
             "refId": "StandardVariableQuery",
         },
+        "regex": '/ns="([^"]+)"/',
         "includeAll": True,
         "multi": True,
         "current": {"text": "All", "value": "$__all"},
@@ -223,9 +228,10 @@ def _pod_var() -> dict:
         "type": "query",
         "datasource": PROM_DS,
         "query": {
-            "query": 'label_values(k8s_pod_phase{k8s_cluster_name=~"$cluster",k8s_namespace_name=~"$namespace"}, k8s_pod_name)',
+            "query": 'query_result(count by (p) (label_replace(kube_pod_info{k8s_cluster_name=~"$cluster",namespace=~"$namespace"}, "p", "$1", "pod", "(.*)") or label_replace(k8s_pod_phase{k8s_cluster_name=~"$cluster",k8s_namespace_name=~"$namespace"}, "p", "$1", "k8s_pod_name", "(.*)")))',
             "refId": "StandardVariableQuery",
         },
+        "regex": '/p="([^"]+)"/',
         "includeAll": True,
         "multi": False,
         "current": {"text": "All", "value": "$__all"},
@@ -238,10 +244,11 @@ def build_command_center() -> dict:
     panels = [
         _stat_panel(
             1,
-            "Clusters Reporting",
-            'count(count by (k8s_cluster_name) (up{k8s_cluster_name=~"$cluster"} == 1))',
+            "Clusters Reporting (All 3)",
+            'count(count by (k8s_cluster_name) (kube_node_status_condition{k8s_cluster_name=~"aws-k3d|azure-k3d|hub-k3d",condition="Ready",status="true"} == 1) or count by (k8s_cluster_name) (k8s_node_condition_ready{k8s_cluster_name=~"aws-k3d|azure-k3d|hub-k3d"} == 1)) or vector(0)',
             {"h": 4, "w": 3, "x": 0, "y": 0},
-            steps=[{"color": "red", "value": None}, {"color": "yellow", "value": 2}, {"color": "green", "value": 3}],
+            steps=[{"color": "red", "value": None}, {"color": "green", "value": 3}],
+            description="Counts Ready clusters across fixed expected list (aws-k3d, azure-k3d, hub-k3d). Ignores $cluster; red below 3.",
         ),
         _stat_panel(
             2,
@@ -746,6 +753,9 @@ def build_pipeline_storage() -> dict:
                 _prom_target("E", 'sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_spans_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_spans{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} rx refused spans"),
                 _prom_target("F", 'sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_metric_points_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_metric_points{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} rx refused metrics"),
                 _prom_target("G", 'sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_log_records_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_log_records{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} rx refused logs"),
+                _prom_target("H", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_enqueue_failed_spans_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_exporter_enqueue_failed_spans{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} enqueue failed spans"),
+                _prom_target("I", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_enqueue_failed_metric_points_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_exporter_enqueue_failed_metric_points{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} enqueue failed metrics"),
+                _prom_target("J", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_enqueue_failed_log_records_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_exporter_enqueue_failed_log_records{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} enqueue failed logs"),
             ],
             {"h": 7, "w": 8, "x": 0, "y": 0},
             unit="ops",
@@ -866,8 +876,8 @@ def build_incident_investigation() -> dict:
             603,
             "Targeted Pod Restarts & Memory",
             [
-                _prom_target("A", 'sum by (pod) (increase(kube_pod_container_status_restarts_total{k8s_cluster_name=~"$cluster",namespace=~"$namespace",pod=~"$pod"}[15m]))', legend="{{pod}} restarts"),
-                _prom_target("B", 'sum by (k8s_pod_name) (k8s_pod_memory_working_set_bytes{k8s_cluster_name=~"$cluster",k8s_namespace_name=~"$namespace",k8s_pod_name=~"$pod"})', legend="{{k8s_pod_name}} mem"),
+                _prom_target("A", 'sum by (pod) (increase(kube_pod_container_status_restarts_total{k8s_cluster_name=~"$cluster",namespace=~"$namespace",pod=~"$pod",container!=""}[15m])) or sum by (pod) (label_replace(clamp_min(delta(k8s_container_restarts{k8s_cluster_name=~"$cluster",k8s_namespace_name=~"$namespace",k8s_pod_name=~"$pod"}[15m]), 0), "pod", "$1", "k8s_pod_name", "(.*)"))', legend="{{pod}} restarts"),
+                _prom_target("B", 'sum by (pod) (container_memory_working_set_bytes{k8s_cluster_name=~"$cluster",namespace=~"$namespace",pod=~"$pod",container!=""}) or sum by (pod) (label_replace(k8s_pod_memory_working_set_bytes{k8s_cluster_name=~"$cluster",k8s_namespace_name=~"$namespace",k8s_pod_name=~"$pod"}, "pod", "$1", "k8s_pod_name", "(.*)"))', legend="{{pod}} mem"),
             ],
             {"h": 7, "w": 12, "x": 12, "y": 6},
             unit="short",

@@ -166,6 +166,9 @@ Luồng đọc tổng thể trên Hình 1:
 | `otelcol_receiver_refused_spans` / `otelcol_receiver_refused_spans_total` | OTel internal (`:8888`) | Receiver refused spans (Hub / Spoke OTLP) |
 | `otelcol_receiver_refused_metric_points_total` / `otelcol_receiver_refused_log_records_total` | OTel internal (`:8888` OTLP) | Receiver refused metrics & logs (Spoke OTLP) |
 | `otelcol_processor_memory_limiter_refused_spans` / `otelcol_processor_memory_limiter_refused_spans_total` | OTel internal (`:8888`) | Memory limiter refused spans (Hub / Spoke OTLP) |
+| `otelcol_exporter_enqueue_failed_spans` / `otelcol_exporter_enqueue_failed_spans_total` | OTel internal (`:8888`) | Exporter enqueue failed spans (Hub / Spoke OTLP) |
+| `otelcol_exporter_enqueue_failed_metric_points` / `otelcol_exporter_enqueue_failed_metric_points_total` | OTel internal (`:8888`) | Exporter enqueue failed metrics (Hub / Spoke OTLP) |
+| `otelcol_exporter_enqueue_failed_log_records` / `otelcol_exporter_enqueue_failed_log_records_total` | OTel internal (`:8888`) | Exporter enqueue failed logs (Hub / Spoke OTLP) |
 | `http_server_request_duration_seconds_sum` | OTel Java Agent | Sum of HTTP server request durations (Little's Law concurrency) |
 | `pyrra_availability` | Pyrra recording rules | SLO availability |
 | `pyrra_errors:rate5m` | Pyrra recording rules | SLO 5m error rate |

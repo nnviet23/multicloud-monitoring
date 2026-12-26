@@ -71,22 +71,36 @@
       {
         "name": "cluster",
         "label": "Cluster",
-        "type": "query",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "query": {
-          "query": "label_values(up{k8s_cluster_name!=\"\"}, k8s_cluster_name)",
-          "refId": "StandardVariableQuery"
-        },
+        "type": "custom",
+        "query": "aws-k3d,azure-k3d,hub-k3d",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "aws-k3d",
+            "value": "aws-k3d"
+          },
+          {
+            "selected": false,
+            "text": "azure-k3d",
+            "value": "azure-k3d"
+          },
+          {
+            "selected": false,
+            "text": "hub-k3d",
+            "value": "hub-k3d"
+          }
+        ],
         "includeAll": true,
         "multi": true,
         "current": {
           "text": "All",
           "value": "$__all"
-        },
-        "refresh": 2
+        }
       },
       {
         "name": "service",

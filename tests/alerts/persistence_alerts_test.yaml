@@ -1,0 +1,95 @@
+rule_files:
+  - persistence_alerts_rule.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'k8s_container_ready{k8s_cluster_name="azure-k3d",k8s_namespace_name="teastore",k8s_pod_name="teastore-persistence-0"}'
+        values: "0 0 0"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: TeaStorePersistenceDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              tier: paging
+              service_name: teastore-persistence
+              k8s_cluster_name: azure-k3d
+            exp_annotations:
+              summary: "TeaStore Persistence has 0 ready containers on azure-k3d"
+              description: "k8s_container_ready for teastore-persistence on azure-k3d is 0 or absent for >1m."
+
+  - interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: TeaStorePersistenceDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              tier: paging
+              service_name: teastore-persistence
+              k8s_cluster_name: azure-k3d
+              k8s_namespace_name: teastore
+            exp_annotations:
+              summary: "TeaStore Persistence has 0 ready containers on azure-k3d"
+              description: "k8s_container_ready for teastore-persistence on azure-k3d is 0 or absent for >1m."
+
+  - interval: 1m
+    input_series:
+      - series: 'k8s_container_ready{k8s_cluster_name="azure-k3d",k8s_namespace_name="teastore",k8s_pod_name="teastore-persistence-abc"}'
+        values: "1 0 0 0"
+      - series: 'traces_spanmetrics_calls_total{k8s_cluster_name="azure-k3d",service_name="teastore-persistence",span_kind="SPAN_KIND_SERVER"}'
+        values: "0+60x5"
+      - series: 'traces_spanmetrics_calls_total{k8s_cluster_name="azure-k3d",service_name="teastore-persistence",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}'
+        values: "0+12x5"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: TeaStorePersistenceDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              tier: paging
+              service_name: teastore-persistence
+              k8s_cluster_name: azure-k3d
+            exp_annotations:
+              summary: "TeaStore Persistence has 0 ready containers on azure-k3d"
+              description: "k8s_container_ready for teastore-persistence on azure-k3d is 0 or absent for >1m."
+      - eval_time: 3m
+        alertname: TeaStorePersistenceHighErrorRate
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              tier: paging
+              service_name: teastore-persistence
+              k8s_cluster_name: azure-k3d
+            exp_annotations:
+              summary: "TeaStore Persistence 5xx error rate > 5% on azure-k3d"
+              description: "Server-side error ratio on teastore-persistence exceeded 5% with traffic > 0.1 req/s for >2m."
+
+  - interval: 1m
+    input_series:
+      - series: 'k8s_container_ready{k8s_cluster_name="azure-k3d",k8s_namespace_name="teastore",k8s_pod_name="teastore-persistence-ok"}'
+        values: "1 1 1 1"
+      - series: 'traces_spanmetrics_calls_total{k8s_cluster_name="azure-k3d",service_name="teastore-persistence",span_kind="SPAN_KIND_SERVER"}'
+        values: "0+60x5"
+      - series: 'traces_spanmetrics_calls_total{k8s_cluster_name="azure-k3d",service_name="teastore-persistence",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}'
+        values: "0 0 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: TeaStorePersistenceDown
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: TeaStorePersistenceHighErrorRate
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'k8s_container_ready{k8s_cluster_name="azure-k3d",k8s_namespace_name="teastore",k8s_pod_name="teastore-persistence-flap"}'
+        values: "1 0 1 0 1 0"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: TeaStorePersistenceDown
+        exp_alerts: []
