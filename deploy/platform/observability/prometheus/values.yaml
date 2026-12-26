@@ -106,6 +106,8 @@ prometheus:
   # Expose kube-prometheus-stack-thanos-discovery for Thanos Querier ([1.2])
   thanosService:
     enabled: true
+  thanosServiceMonitor:
+    enabled: true
 
   serviceMonitor:
     metricRelabelings:

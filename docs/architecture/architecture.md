@@ -181,7 +181,7 @@ Luồng đọc tổng thể trên Hình 1:
 | `thanos_compact_group_compactions_total` | Thanos Compactor | Compaction count |
 | `thanos_objstore_bucket_operation_failures_total` | Thanos components | Object store failures |
 | `thanos_objstore_bucket_operations_total` | Thanos components | Object store ops |
-| `thanos_query_gate_queries_in_flight` | Thanos Query | In-flight queries |
+| `thanos_query_concurrent_gate_queries_in_flight` | Thanos Query | In-flight queries |
 | `thanos_shipper_upload_failures_total` | Thanos Sidecar | `ThanosSidecarUploadFailed` |
 | `traces_service_graph_dropped_spans_total` | Hub `servicegraph` connector | Dropped servicegraph spans |
 | `traces_service_graph_request_failed_total` | Hub `servicegraph` connector | Service edge failures |

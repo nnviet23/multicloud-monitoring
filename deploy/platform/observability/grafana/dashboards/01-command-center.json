@@ -112,7 +112,7 @@
   "panels": [
     {
       "id": 1,
-      "title": "Cluster Health",
+      "title": "Clusters Reporting",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -173,7 +173,7 @@
     },
     {
       "id": 2,
-      "title": "SLO Error Budget",
+      "title": "SLO Budget (28d)",
       "type": "stat",
       "datasource": {
         "type": "prometheus",

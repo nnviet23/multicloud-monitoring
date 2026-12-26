@@ -380,7 +380,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(thanos_query_gate_queries_in_flight)",
+          "expr": "sum(thanos_query_concurrent_gate_queries_in_flight)",
           "legendFormat": "queries in flight",
           "instant": false,
           "format": "time_series"
@@ -486,7 +486,7 @@
       },
       "gridPos": {
         "h": 7,
-        "w": 24,
+        "w": 12,
         "x": 0,
         "y": 14
       },
@@ -506,6 +506,59 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 508,
+      "title": "OTel Exporter Queue Utilization (%)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * sum by (k8s_cluster_name) (otelcol_exporter_queue_size{k8s_cluster_name=~\"$cluster\"}) / clamp_min(sum by (k8s_cluster_name) (otelcol_exporter_queue_capacity{k8s_cluster_name=~\"$cluster\"}), 1)",
+          "legendFormat": "{{k8s_cluster_name}} queue %",
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
           "custom": {
             "drawStyle": "line",
             "lineInterpolation": "linear",

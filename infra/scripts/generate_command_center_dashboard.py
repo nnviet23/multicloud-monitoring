@@ -232,14 +232,14 @@ def build_command_center() -> dict:
     panels = [
         _stat_panel(
             1,
-            "Cluster Health",
+            "Clusters Reporting",
             'count(count by (k8s_cluster_name) (up{k8s_cluster_name=~"$cluster"} == 1))',
             {"h": 4, "w": 3, "x": 0, "y": 0},
             steps=[{"color": "red", "value": None}, {"color": "yellow", "value": 2}, {"color": "green", "value": 3}],
         ),
         _stat_panel(
             2,
-            "SLO Error Budget",
+            "SLO Budget (28d)",
             # TODO(runtime-verify): F-08 — confirm live pyrra_availability & pyrra_objective series
             '100 * (1 - ((1 - pyrra_availability{slo="teastore-webui-availability"}) / (1 - pyrra_objective{slo="teastore-webui-availability"})))',
             {"h": 4, "w": 3, "x": 3, "y": 0},
@@ -531,7 +531,7 @@ def build_devsecops_governance() -> dict:
     panels = [
         _stat_panel(
             301,
-            "SARIF Open Findings",
+            "SARIF Findings Observed (7d)",
             'count(sum by (tool_name, fingerprint) (count_over_time({job="cicd-security",branch="main"} | json [7d])))',
             {"h": 4, "w": 12, "x": 0, "y": 0},
             ds=LOKI_DS,
@@ -767,7 +767,7 @@ def build_pipeline_storage() -> dict:
         _ts_panel(
             505,
             "Thanos Query In-Flight",
-            [_prom_target("A", 'sum(thanos_query_gate_queries_in_flight)', legend="queries in flight")],
+            [_prom_target("A", 'sum(thanos_query_concurrent_gate_queries_in_flight)', legend="queries in flight")],
             {"h": 7, "w": 8, "x": 8, "y": 7},
             unit="short",
         ),
@@ -785,8 +785,21 @@ def build_pipeline_storage() -> dict:
             507,
             "Backend Targets Up (Loki / Tempo / MinIO)",
             [_prom_target("A", 'up{job=~".*(loki|tempo|minio).*"}', legend="{{job}}")],
-            {"h": 7, "w": 24, "x": 0, "y": 14},
+            {"h": 7, "w": 12, "x": 0, "y": 14},
             unit="short",
+        ),
+        _ts_panel(
+            508,
+            "OTel Exporter Queue Utilization (%)",
+            [
+                _prom_target(
+                    "A",
+                    '100 * sum by (k8s_cluster_name) (otelcol_exporter_queue_size{k8s_cluster_name=~"$cluster"}) / clamp_min(sum by (k8s_cluster_name) (otelcol_exporter_queue_capacity{k8s_cluster_name=~"$cluster"}), 1)',
+                    legend="{{k8s_cluster_name}} queue %",
+                )
+            ],
+            {"h": 7, "w": 12, "x": 12, "y": 14},
+            unit="percent",
         ),
     ]
 

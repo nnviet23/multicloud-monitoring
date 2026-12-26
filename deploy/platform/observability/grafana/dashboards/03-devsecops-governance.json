@@ -93,7 +93,7 @@
   "panels": [
     {
       "id": 301,
-      "title": "SARIF Open Findings",
+      "title": "SARIF Findings Observed (7d)",
       "type": "stat",
       "datasource": {
         "type": "loki",
