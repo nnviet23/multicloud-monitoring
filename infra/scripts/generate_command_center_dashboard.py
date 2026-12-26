@@ -81,6 +81,7 @@ def _stat_panel(
     steps: list[dict] | None = None,
     time_from: str | None = None,
     is_loki: bool = False,
+    description: str | None = None,
 ) -> dict:
     target = _loki_target("A", expr) if is_loki else _prom_target("A", expr, instant=True)
     if is_loki:
@@ -104,6 +105,8 @@ def _stat_panel(
     }
     if time_from:
         panel["timeFrom"] = time_from
+    if description:
+        panel["description"] = description
     return panel
 
 
@@ -119,6 +122,7 @@ def _ts_panel(
     fill_opacity: int = 8,
     min_val: float | None = 0,
     overrides: list[dict] | None = None,
+    description: str | None = None,
 ) -> dict:
     defaults: dict = {
         "unit": unit,
@@ -148,6 +152,8 @@ def _ts_panel(
     }
     if time_from:
         panel["timeFrom"] = time_from
+    if description:
+        panel["description"] = description
     return panel
 
 
@@ -246,6 +252,7 @@ def build_command_center() -> dict:
             unit="percent",
             time_from="28d",
             steps=[{"color": "red", "value": None}, {"color": "yellow", "value": 25}, {"color": "green", "value": 50}],
+            description="Note: Pyrra PrometheusRules are evaluated by local Prometheus (24h local TSDB retention). Until Thanos Ruler or longer retention is enabled, 28d budget reflects <=24h of local TSDB history.",
         ),
         _stat_panel(
             3,
@@ -265,11 +272,12 @@ def build_command_center() -> dict:
         ),
         _stat_panel(
             5,
-            "Concurrent Active Requests",
-            'sum(http_server_active_requests{k8s_cluster_name=~"$cluster",service_name=~"$service"})',
+            "Avg Concurrent Requests",
+            'sum(rate(http_server_request_duration_seconds_sum{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m]))',
             {"h": 4, "w": 3, "x": 12, "y": 0},
             unit="short",
             steps=[{"color": "green", "value": None}, {"color": "yellow", "value": 200}, {"color": "red", "value": 400}],
+            description="Average in-flight HTTP requests via Little's Law: sum(rate(http_server_request_duration_seconds_sum[5m])).",
         ),
         {
             "id": 6,
@@ -347,6 +355,7 @@ def build_command_center() -> dict:
             ],
             {"h": 8, "w": 8, "x": 0, "y": 12},
             unit="short",
+            description="Note: Pyrra PrometheusRules are evaluated by local Prometheus (24h local TSDB retention). Until Thanos Ruler or longer retention is enabled, 28d burn rate reflects <=24h of local TSDB history.",
         ),
         {
             "id": 11,
@@ -730,11 +739,13 @@ def build_pipeline_storage() -> dict:
             501,
             "OTel Collector Failed & Refused (3 Signals)",
             [
-                _prom_target("A", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} failed spans"),
-                _prom_target("B", 'sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} refused spans"),
-                # TODO(runtime-verify): confirm OTel 0.166.0 _total suffixes for metric_points & log_records
-                _prom_target("C", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_metric_points_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} failed metrics"),
-                _prom_target("D", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_log_records_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} failed logs"),
+                _prom_target("A", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} failed spans"),
+                _prom_target("B", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_metric_points_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_metric_points{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} failed metrics"),
+                _prom_target("C", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_log_records_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_log_records{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} failed logs"),
+                _prom_target("D", 'sum by (k8s_cluster_name) (rate(otelcol_processor_memory_limiter_refused_spans_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_processor_memory_limiter_refused_spans{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} mem_limiter refused"),
+                _prom_target("E", 'sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_spans_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_spans{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} rx refused spans"),
+                _prom_target("F", 'sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_metric_points_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_metric_points{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} rx refused metrics"),
+                _prom_target("G", 'sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_log_records_total{k8s_cluster_name=~"$cluster"}[5m])) or sum by (k8s_cluster_name) (rate(otelcol_receiver_refused_log_records{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} rx refused logs"),
             ],
             {"h": 7, "w": 8, "x": 0, "y": 0},
             unit="ops",

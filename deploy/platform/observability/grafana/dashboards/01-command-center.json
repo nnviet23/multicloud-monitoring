@@ -231,7 +231,8 @@
         },
         "colorMode": "value"
       },
-      "timeFrom": "28d"
+      "timeFrom": "28d",
+      "description": "Note: Pyrra PrometheusRules are evaluated by local Prometheus (24h local TSDB retention). Until Thanos Ruler or longer retention is enabled, 28d budget reflects <=24h of local TSDB history."
     },
     {
       "id": 3,
@@ -357,7 +358,7 @@
     },
     {
       "id": 5,
-      "title": "Concurrent Active Requests",
+      "title": "Avg Concurrent Requests",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -376,7 +377,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(http_server_active_requests{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"})",
+          "expr": "sum(rate(http_server_request_duration_seconds_sum{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m]))",
           "legendFormat": "",
           "instant": true,
           "format": "time_series"
@@ -414,7 +415,8 @@
           "values": false
         },
         "colorMode": "value"
-      }
+      },
+      "description": "Average in-flight HTTP requests via Little's Law: sum(rate(http_server_request_duration_seconds_sum[5m]))."
     },
     {
       "id": 6,
@@ -768,7 +770,8 @@
           "mode": "multi",
           "sort": "desc"
         }
-      }
+      },
+      "description": "Note: Pyrra PrometheusRules are evaluated by local Prometheus (24h local TSDB retention). Until Thanos Ruler or longer retention is enabled, 28d burn rate reflects <=24h of local TSDB history."
     },
     {
       "id": 11,

@@ -163,7 +163,10 @@ Luồng đọc tổng thể trên Hình 1:
 | `otelcol_processor_refused_spans_total` | OTel internal (`:8888`) | Collector refused spans |
 | `otelcol_receiver_refused_log_records` | OTel internal (`:8888`) | Receiver refused logs |
 | `otelcol_receiver_refused_metric_points` | OTel internal (`:8888`) | Receiver refused metrics |
-| `otelcol_receiver_refused_spans` | OTel internal (`:8888`) | Receiver refused spans |
+| `otelcol_receiver_refused_spans` / `otelcol_receiver_refused_spans_total` | OTel internal (`:8888`) | Receiver refused spans (Hub / Spoke OTLP) |
+| `otelcol_receiver_refused_metric_points_total` / `otelcol_receiver_refused_log_records_total` | OTel internal (`:8888` OTLP) | Receiver refused metrics & logs (Spoke OTLP) |
+| `otelcol_processor_memory_limiter_refused_spans` / `otelcol_processor_memory_limiter_refused_spans_total` | OTel internal (`:8888`) | Memory limiter refused spans (Hub / Spoke OTLP) |
+| `http_server_request_duration_seconds_sum` | OTel Java Agent | Sum of HTTP server request durations (Little's Law concurrency) |
 | `pyrra_availability` | Pyrra recording rules | SLO availability |
 | `pyrra_errors:rate5m` | Pyrra recording rules | SLO 5m error rate |
 | `pyrra_objective` | Pyrra recording rules | SLO target objective |
