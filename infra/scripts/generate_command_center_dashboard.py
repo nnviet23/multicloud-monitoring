@@ -239,7 +239,7 @@ def build_command_center() -> dict:
         ),
         _stat_panel(
             2,
-            "SLO Budget (28d)",
+            "SLO Budget (28d, WebUI AWS)",
             # TODO(runtime-verify): F-08 — confirm live pyrra_availability & pyrra_objective series
             '100 * (1 - ((1 - pyrra_availability{slo="teastore-webui-availability"}) / (1 - pyrra_objective{slo="teastore-webui-availability"})))',
             {"h": 4, "w": 3, "x": 3, "y": 0},
@@ -250,7 +250,7 @@ def build_command_center() -> dict:
         _stat_panel(
             3,
             "Error Ratio",
-            '100 * sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",status_code="STATUS_CODE_ERROR"}[5m])) / clamp_min(sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m])), 1e-6)',
+            '100 * (sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[5m])) or 0 * sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m]))) / sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m]))',
             {"h": 4, "w": 3, "x": 6, "y": 0},
             unit="percent",
             steps=[{"color": "green", "value": None}, {"color": "yellow", "value": 0.5}, {"color": "red", "value": 1}],
@@ -258,7 +258,7 @@ def build_command_center() -> dict:
         _stat_panel(
             4,
             "P95 Latency",
-            'histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m])))',
+            'histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m])))',
             {"h": 4, "w": 3, "x": 9, "y": 0},
             unit="ms",
             steps=[{"color": "green", "value": None}, {"color": "yellow", "value": 350}, {"color": "red", "value": 500}],
@@ -266,7 +266,7 @@ def build_command_center() -> dict:
         _stat_panel(
             5,
             "Concurrent Active Requests",
-            'sum(http_server_active_requests{k8s_cluster_name=~"$cluster",service_name=~"$service"}) or vector(0)',
+            'sum(http_server_active_requests{k8s_cluster_name=~"$cluster",service_name=~"$service"})',
             {"h": 4, "w": 3, "x": 12, "y": 0},
             unit="short",
             steps=[{"color": "green", "value": None}, {"color": "yellow", "value": 200}, {"color": "red", "value": 400}],
@@ -312,12 +312,12 @@ def build_command_center() -> dict:
             [
                 _prom_target(
                     "A",
-                    'sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m]))',
+                    'sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m]))',
                     legend="{{k8s_cluster_name}} / {{service_name}}",
                 ),
                 _prom_target(
                     "B",
-                    'sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",status_code="STATUS_CODE_ERROR"}[5m]))',
+                    'sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[5m]))',
                     legend="{{k8s_cluster_name}} / {{service_name}} error",
                 ),
             ],
@@ -328,22 +328,21 @@ def build_command_center() -> dict:
             9,
             "Latency P50/P95/P99",
             [
-                _prom_target("A", 'histogram_quantile(0.50, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m])))', legend="P50"),
-                _prom_target("B", 'histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m])))', legend="P95"),
-                _prom_target("C", 'histogram_quantile(0.99, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m])))', legend="P99"),
+                _prom_target("A", 'histogram_quantile(0.50, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m])))', legend="P50"),
+                _prom_target("B", 'histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m])))', legend="P95"),
+                _prom_target("C", 'histogram_quantile(0.99, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m])))', legend="P99"),
             ],
             {"h": 8, "w": 12, "x": 12, "y": 4},
             unit="ms",
         ),
         _ts_panel(
             10,
-            "Pyrra Burn Rate",
+            "Pyrra Burn Rate (All Clusters)",
             [
-                # TODO(runtime-verify): F-08 — confirm live pyrra_objective & burnrate* series names
-                _prom_target("A", 'traces_spanmetrics_calls:burnrate5m{slo="teastore-webui-availability"} / clamp_min(1 - pyrra_objective{slo="teastore-webui-availability"}, 1e-6)', legend="webui avail 5m"),
-                _prom_target("B", 'traces_spanmetrics_calls:burnrate1h{slo="teastore-webui-availability"} / clamp_min(1 - pyrra_objective{slo="teastore-webui-availability"}, 1e-6)', legend="webui avail 1h"),
+                _prom_target("A", 'traces_spanmetrics_calls:burnrate5m{slo="teastore-webui-availability"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo="teastore-webui-availability"}, 1e-6)', legend="webui avail 5m"),
+                _prom_target("B", 'traces_spanmetrics_calls:burnrate1h{slo="teastore-webui-availability"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo="teastore-webui-availability"}, 1e-6)', legend="webui avail 1h"),
                 _prom_target("C", '(pyrra_errors:rate5m{slo="teastore-webui-latency"} / clamp_min(pyrra_requests:rate5m{slo="teastore-webui-latency"}, 1e-6)) / clamp_min(1 - pyrra_objective{slo="teastore-webui-latency"}, 1e-6)', legend="webui latency 5m"),
-                _prom_target("D", 'traces_spanmetrics_calls:burnrate5m{slo="teastore-persistence-azure-availability"} / clamp_min(1 - pyrra_objective{slo="teastore-persistence-azure-availability"}, 1e-6)', legend="azure avail 5m"),
+                _prom_target("D", 'traces_spanmetrics_calls:burnrate5m{slo="teastore-persistence-azure-availability"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo="teastore-persistence-azure-availability"}, 1e-6)', legend="azure avail 5m"),
                 _prom_target("E", '(pyrra_errors:rate5m{slo="teastore-persistence-azure-latency"} / clamp_min(pyrra_requests:rate5m{slo="teastore-persistence-azure-latency"}, 1e-6)) / clamp_min(1 - pyrra_objective{slo="teastore-persistence-azure-latency"}, 1e-6)', legend="azure latency 5m"),
             ],
             {"h": 8, "w": 8, "x": 0, "y": 12},
@@ -437,7 +436,7 @@ def build_observability_infra() -> dict:
             "Pod Restarts (Hub KSM + Spoke k8s_cluster)",
             [
                 _prom_target("A", 'sum by (k8s_cluster_name, container) (increase(kube_pod_container_status_restarts_total{k8s_cluster_name=~"$cluster"}[15m]))', legend="{{k8s_cluster_name}} hub {{container}}"),
-                _prom_target("B", 'sum by (k8s_cluster_name) (increase(k8s_container_restarts{k8s_cluster_name=~"$cluster"}[15m]))', legend="{{k8s_cluster_name}} spoke restarts"),
+                _prom_target("B", 'sum by (k8s_cluster_name) (clamp_min(delta(k8s_container_restarts{k8s_cluster_name=~"$cluster"}[15m]), 0))', legend="{{k8s_cluster_name}} spoke restarts"),
             ],
             {"h": 7, "w": 8, "x": 0, "y": 9},
             unit="short",
@@ -447,7 +446,10 @@ def build_observability_infra() -> dict:
             "Spoke Pod Phases",
             [
                 _prom_target("A", 'count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~"$cluster"} == 2)', legend="{{k8s_cluster_name}} running"),
-                _prom_target("B", 'count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~"$cluster"} != 2)', legend="{{k8s_cluster_name}} non-running"),
+                _prom_target("B", 'count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~"$cluster"} == 1)', legend="{{k8s_cluster_name}} pending"),
+                _prom_target("C", 'count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~"$cluster"} == 3)', legend="{{k8s_cluster_name}} succeeded"),
+                _prom_target("D", 'count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~"$cluster"} == 4)', legend="{{k8s_cluster_name}} failed"),
+                _prom_target("E", 'count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~"$cluster"} == 5)', legend="{{k8s_cluster_name}} unknown"),
             ],
             {"h": 7, "w": 8, "x": 8, "y": 9},
             unit="short",
@@ -464,22 +466,21 @@ def build_observability_infra() -> dict:
         ),
         _ts_panel(
             204,
-            "JVM GC Duration & Threads",
+            "JVM GC Duration",
             [
                 _prom_target("A", 'sum by (service_name) (rate(jvm_gc_duration_seconds_sum{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m]))', legend="{{service_name}} gc s/s"),
-                _prom_target("B", 'sum by (service_name) (jvm_thread_count{k8s_cluster_name=~"$cluster",service_name=~"$service"})', legend="{{service_name}} threads"),
             ],
-            {"h": 7, "w": 12, "x": 0, "y": 16},
+            {"h": 7, "w": 8, "x": 0, "y": 16},
             unit="s",
-            overrides=[
-                {
-                    "matcher": {"id": "byRegexp", "options": ".*threads.*"},
-                    "properties": [
-                        {"id": "custom.axisPlacement", "value": "right"},
-                        {"id": "unit", "value": "short"},
-                    ],
-                }
+        ),
+        _ts_panel(
+            206,
+            "JVM Thread Count",
+            [
+                _prom_target("A", 'sum by (service_name) (jvm_thread_count{k8s_cluster_name=~"$cluster",service_name=~"$service"})', legend="{{service_name}} threads"),
             ],
+            {"h": 7, "w": 8, "x": 8, "y": 16},
+            unit="short",
         ),
         _ts_panel(
             205,
@@ -489,7 +490,7 @@ def build_observability_infra() -> dict:
                 # TODO(runtime-verify): F-07 — confirm live kind="waited" label on mysql_locks_total
                 _prom_target("B", 'sum(rate(mysql_locks_total{k8s_cluster_name=~"$cluster",kind="waited"}[5m]))', legend="waited locks/s"),
             ],
-            {"h": 7, "w": 12, "x": 12, "y": 16},
+            {"h": 7, "w": 8, "x": 16, "y": 16},
             unit="ops",
         ),
         _row(
@@ -531,7 +532,7 @@ def build_devsecops_governance() -> dict:
     panels = [
         _stat_panel(
             301,
-            "SARIF Findings Observed (7d)",
+            "SARIF Findings Observed (7d, All Clusters)",
             'count(sum by (tool_name, fingerprint) (count_over_time({job="cicd-security",branch="main"} | json [7d])))',
             {"h": 4, "w": 12, "x": 0, "y": 0},
             ds=LOKI_DS,
@@ -541,7 +542,7 @@ def build_devsecops_governance() -> dict:
         ),
         {
             "id": 302,
-            "title": "mTLS Cert Expiry (Spoke vs Hub)",
+            "title": "mTLS Cert Expiry (Hub PKI — Spoke & Hub)",
             "type": "stat",
             "datasource": PROM_DS,
             "gridPos": {"h": 4, "w": 12, "x": 12, "y": 0},
@@ -560,19 +561,20 @@ def build_devsecops_governance() -> dict:
         },
         {
             "id": 303,
-            "title": "SARIF Security Findings",
+            "title": "SARIF Security Findings (All Clusters)",
             "type": "table",
             "datasource": LOKI_DS,
             "gridPos": {"h": 10, "w": 12, "x": 0, "y": 4},
             "timeFrom": "7d",
             "targets": [_loki_target("A", '{job="cicd-security",branch="main"} | json')],
             "transformations": [
+                {"id": "extractFields", "options": {"source": "Line", "format": "json", "replace": False}},
                 {
                     "id": "organize",
                     "options": {
                         "includeByName": {"run_id": True, "tool_name": True, "severity": True, "rule_id": True, "file_path": True, "line": True}
                     },
-                }
+                },
             ],
         },
         {
@@ -637,14 +639,14 @@ def build_app_performance() -> dict:
         _ts_panel(
             401,
             "RED Request Rate",
-            [_prom_target("A", 'sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m]))', legend="{{k8s_cluster_name}}/{{service_name}}")],
+            [_prom_target("A", 'sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m]))', legend="{{k8s_cluster_name}}/{{service_name}}")],
             {"h": 7, "w": 8, "x": 0, "y": 0},
             unit="reqps",
         ),
         _ts_panel(
             402,
             "RED Error Ratio %",
-            [_prom_target("A", '100 * sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",status_code="STATUS_CODE_ERROR"}[5m])) / clamp_min(sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m])), 1e-6)', legend="{{k8s_cluster_name}}/{{service_name}}")],
+            [_prom_target("A", '100 * (sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[5m])) or 0 * sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m]))) / sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m]))', legend="{{k8s_cluster_name}}/{{service_name}}")],
             {"h": 7, "w": 8, "x": 8, "y": 0},
             unit="percent",
         ),
@@ -652,16 +654,16 @@ def build_app_performance() -> dict:
             403,
             "RED Latency P50/P95/P99 (ms)",
             [
-                _prom_target("A", 'histogram_quantile(0.50, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m])))', legend="P50"),
-                _prom_target("B", 'histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m])))', legend="P95"),
-                _prom_target("C", 'histogram_quantile(0.99, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m])))', legend="P99"),
+                _prom_target("A", 'histogram_quantile(0.50, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m])))', legend="P50"),
+                _prom_target("B", 'histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m])))', legend="P95"),
+                _prom_target("C", 'histogram_quantile(0.99, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m])))', legend="P99"),
             ],
             {"h": 7, "w": 8, "x": 16, "y": 0},
             unit="ms",
         ),
         {
             "id": 404,
-            "title": "Service Topology (Tempo ServiceMap)",
+            "title": "Service Topology (Tempo ServiceMap — All Clusters)",
             "type": "nodeGraph",
             "datasource": TEMPO_DS,
             "gridPos": {"h": 8, "w": 12, "x": 0, "y": 7},
@@ -669,7 +671,7 @@ def build_app_performance() -> dict:
         },
         _ts_panel(
             405,
-            "Service Graph Edge Traffic & Errors (s)",
+            "Service Graph Edge Traffic & Errors (All Clusters)",
             [
                 _prom_target("A", 'sum by (client, server) (rate(traces_service_graph_request_total[5m]))', legend="{{client}} -> {{server}} req/s"),
                 _prom_target("B", 'sum by (client, server) (rate(traces_service_graph_request_failed_total[5m]))', legend="{{client}} -> {{server}} err/s"),
@@ -728,11 +730,11 @@ def build_pipeline_storage() -> dict:
             501,
             "OTel Collector Failed & Refused (3 Signals)",
             [
-                _prom_target("A", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total{k8s_cluster_name=~"$cluster"}[5m])) or vector(0)', legend="{{k8s_cluster_name}} failed spans"),
-                _prom_target("B", 'sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total{k8s_cluster_name=~"$cluster"}[5m])) or vector(0)', legend="{{k8s_cluster_name}} refused spans"),
+                _prom_target("A", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} failed spans"),
+                _prom_target("B", 'sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} refused spans"),
                 # TODO(runtime-verify): confirm OTel 0.166.0 _total suffixes for metric_points & log_records
-                _prom_target("C", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_metric_points_total{k8s_cluster_name=~"$cluster"}[5m])) or vector(0)', legend="{{k8s_cluster_name}} failed metrics"),
-                _prom_target("D", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_log_records_total{k8s_cluster_name=~"$cluster"}[5m])) or vector(0)', legend="{{k8s_cluster_name}} failed logs"),
+                _prom_target("C", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_metric_points_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} failed metrics"),
+                _prom_target("D", 'sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_log_records_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} failed logs"),
             ],
             {"h": 7, "w": 8, "x": 0, "y": 0},
             unit="ops",
@@ -759,21 +761,21 @@ def build_pipeline_storage() -> dict:
         ),
         _ts_panel(
             504,
-            "Thanos Sidecar Upload Failures (1h)",
+            "Thanos Sidecar Upload Failures (1h, Hub)",
             [_prom_target("A", 'sum(increase(thanos_shipper_upload_failures_total[1h]))', legend="upload failures")],
             {"h": 7, "w": 8, "x": 0, "y": 7},
             unit="short",
         ),
         _ts_panel(
             505,
-            "Thanos Query In-Flight",
+            "Thanos Query In-Flight (Hub)",
             [_prom_target("A", 'sum(thanos_query_concurrent_gate_queries_in_flight)', legend="queries in flight")],
             {"h": 7, "w": 8, "x": 8, "y": 7},
             unit="short",
         ),
         _ts_panel(
             506,
-            "Storage PVC Space (Loki/Tempo/MinIO)",
+            "Storage PVC Space (Hub — Loki/Tempo/MinIO)",
             [
                 _prom_target("A", 'sum by (persistentvolumeclaim) (kubelet_volume_stats_available_bytes{namespace=~"monitoring|storage"})', legend="{{persistentvolumeclaim}} free"),
                 _prom_target("B", 'sum by (persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{namespace=~"monitoring|storage"})', legend="{{persistentvolumeclaim}} cap"),
@@ -783,7 +785,7 @@ def build_pipeline_storage() -> dict:
         ),
         _ts_panel(
             507,
-            "Backend Targets Up (Loki / Tempo / MinIO)",
+            "Backend Targets Up (Hub — Loki/Tempo/MinIO)",
             [_prom_target("A", 'up{job=~".*(loki|tempo|minio).*"}', legend="{{job}}")],
             {"h": 7, "w": 12, "x": 0, "y": 14},
             unit="short",
@@ -834,8 +836,8 @@ def build_incident_investigation() -> dict:
             602,
             "Targeted Service RED Latency & Errors",
             [
-                _prom_target("A", 'histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m])))', legend="P95 (ms)"),
-                _prom_target("B", 'sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",status_code="STATUS_CODE_ERROR"}[5m]))', legend="error/s"),
+                _prom_target("A", 'histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m])))', legend="P95 (ms)"),
+                _prom_target("B", 'sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[5m]))', legend="error/s"),
             ],
             {"h": 7, "w": 12, "x": 0, "y": 6},
             unit="ms",

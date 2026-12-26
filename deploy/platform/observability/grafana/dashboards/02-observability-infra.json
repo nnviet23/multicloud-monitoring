@@ -350,7 +350,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (increase(k8s_container_restarts{k8s_cluster_name=~\"$cluster\"}[15m]))",
+          "expr": "sum by (k8s_cluster_name) (clamp_min(delta(k8s_container_restarts{k8s_cluster_name=~\"$cluster\"}[15m]), 0))",
           "legendFormat": "{{k8s_cluster_name}} spoke restarts",
           "instant": false,
           "format": "time_series"
@@ -414,8 +414,41 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"} != 2)",
-          "legendFormat": "{{k8s_cluster_name}} non-running",
+          "expr": "count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"} == 1)",
+          "legendFormat": "{{k8s_cluster_name}} pending",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"} == 3)",
+          "legendFormat": "{{k8s_cluster_name}} succeeded",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"} == 4)",
+          "legendFormat": "{{k8s_cluster_name}} failed",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~\"$cluster\"} == 5)",
+          "legendFormat": "{{k8s_cluster_name}} unknown",
           "instant": false,
           "format": "time_series"
         }
@@ -512,7 +545,7 @@
     },
     {
       "id": 204,
-      "title": "JVM GC Duration & Threads",
+      "title": "JVM GC Duration",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -520,7 +553,7 @@
       },
       "gridPos": {
         "h": 7,
-        "w": 12,
+        "w": 8,
         "x": 0,
         "y": 16
       },
@@ -533,17 +566,6 @@
           },
           "expr": "sum by (service_name) (rate(jvm_gc_duration_seconds_sum{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m]))",
           "legendFormat": "{{service_name}} gc s/s",
-          "instant": false,
-          "format": "time_series"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (service_name) (jvm_thread_count{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"})",
-          "legendFormat": "{{service_name}} threads",
           "instant": false,
           "format": "time_series"
         }
@@ -561,24 +583,60 @@
           },
           "min": 0
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*threads.*"
-            },
-            "properties": [
-              {
-                "id": "custom.axisPlacement",
-                "value": "right"
-              },
-              {
-                "id": "unit",
-                "value": "short"
-              }
-            ]
-          }
-        ]
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 206,
+      "title": "JVM Thread Count",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 8,
+        "y": 16
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (service_name) (jvm_thread_count{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"})",
+          "legendFormat": "{{service_name}} threads",
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
       },
       "options": {
         "legend": {
@@ -601,8 +659,8 @@
       },
       "gridPos": {
         "h": 7,
-        "w": 12,
-        "x": 12,
+        "w": 8,
+        "x": 16,
         "y": 16
       },
       "targets": [

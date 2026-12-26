@@ -202,7 +202,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
           "legendFormat": "P95 (ms)",
           "instant": false,
           "format": "time_series"
@@ -213,7 +213,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",status_code=\"STATUS_CODE_ERROR\"}[5m]))",
+          "expr": "sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\",status_code=\"STATUS_CODE_ERROR\"}[5m]))",
           "legendFormat": "error/s",
           "instant": false,
           "format": "time_series"

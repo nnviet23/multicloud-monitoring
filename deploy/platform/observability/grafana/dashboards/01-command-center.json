@@ -173,7 +173,7 @@
     },
     {
       "id": 2,
-      "title": "SLO Budget (28d)",
+      "title": "SLO Budget (28d, WebUI AWS)",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -254,7 +254,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",status_code=\"STATUS_CODE_ERROR\"}[5m])) / clamp_min(sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])), 1e-6)",
+          "expr": "100 * (sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\",status_code=\"STATUS_CODE_ERROR\"}[5m])) or 0 * sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))) / sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))",
           "legendFormat": "",
           "instant": true,
           "format": "time_series"
@@ -315,7 +315,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
           "legendFormat": "",
           "instant": true,
           "format": "time_series"
@@ -376,7 +376,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(http_server_active_requests{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}) or vector(0)",
+          "expr": "sum(http_server_active_requests{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"})",
           "legendFormat": "",
           "instant": true,
           "format": "time_series"
@@ -555,7 +555,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m]))",
+          "expr": "sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))",
           "legendFormat": "{{k8s_cluster_name}} / {{service_name}}",
           "instant": false,
           "format": "time_series"
@@ -566,7 +566,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",status_code=\"STATUS_CODE_ERROR\"}[5m]))",
+          "expr": "sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\",status_code=\"STATUS_CODE_ERROR\"}[5m]))",
           "legendFormat": "{{k8s_cluster_name}} / {{service_name}} error",
           "instant": false,
           "format": "time_series"
@@ -619,7 +619,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.50, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])))",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
           "legendFormat": "P50",
           "instant": false,
           "format": "time_series"
@@ -630,7 +630,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
           "legendFormat": "P95",
           "instant": false,
           "format": "time_series"
@@ -641,7 +641,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
           "legendFormat": "P99",
           "instant": false,
           "format": "time_series"
@@ -675,7 +675,7 @@
     },
     {
       "id": 10,
-      "title": "Pyrra Burn Rate",
+      "title": "Pyrra Burn Rate (All Clusters)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -694,7 +694,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "traces_spanmetrics_calls:burnrate5m{slo=\"teastore-webui-availability\"} / clamp_min(1 - pyrra_objective{slo=\"teastore-webui-availability\"}, 1e-6)",
+          "expr": "traces_spanmetrics_calls:burnrate5m{slo=\"teastore-webui-availability\"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo=\"teastore-webui-availability\"}, 1e-6)",
           "legendFormat": "webui avail 5m",
           "instant": false,
           "format": "time_series"
@@ -705,7 +705,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "traces_spanmetrics_calls:burnrate1h{slo=\"teastore-webui-availability\"} / clamp_min(1 - pyrra_objective{slo=\"teastore-webui-availability\"}, 1e-6)",
+          "expr": "traces_spanmetrics_calls:burnrate1h{slo=\"teastore-webui-availability\"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo=\"teastore-webui-availability\"}, 1e-6)",
           "legendFormat": "webui avail 1h",
           "instant": false,
           "format": "time_series"
@@ -727,7 +727,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "traces_spanmetrics_calls:burnrate5m{slo=\"teastore-persistence-azure-availability\"} / clamp_min(1 - pyrra_objective{slo=\"teastore-persistence-azure-availability\"}, 1e-6)",
+          "expr": "traces_spanmetrics_calls:burnrate5m{slo=\"teastore-persistence-azure-availability\"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo=\"teastore-persistence-azure-availability\"}, 1e-6)",
           "legendFormat": "azure avail 5m",
           "instant": false,
           "format": "time_series"

@@ -113,7 +113,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total{k8s_cluster_name=~\"$cluster\"}[5m])) or vector(0)",
+          "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_spans_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
           "legendFormat": "{{k8s_cluster_name}} failed spans",
           "instant": false,
           "format": "time_series"
@@ -124,7 +124,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total{k8s_cluster_name=~\"$cluster\"}[5m])) or vector(0)",
+          "expr": "sum by (k8s_cluster_name) (rate(otelcol_processor_refused_spans_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
           "legendFormat": "{{k8s_cluster_name}} refused spans",
           "instant": false,
           "format": "time_series"
@@ -135,7 +135,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_metric_points_total{k8s_cluster_name=~\"$cluster\"}[5m])) or vector(0)",
+          "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_metric_points_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
           "legendFormat": "{{k8s_cluster_name}} failed metrics",
           "instant": false,
           "format": "time_series"
@@ -146,7 +146,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_log_records_total{k8s_cluster_name=~\"$cluster\"}[5m])) or vector(0)",
+          "expr": "sum by (k8s_cluster_name) (rate(otelcol_exporter_send_failed_log_records_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
           "legendFormat": "{{k8s_cluster_name}} failed logs",
           "instant": false,
           "format": "time_series"
@@ -308,7 +308,7 @@
     },
     {
       "id": 504,
-      "title": "Thanos Sidecar Upload Failures (1h)",
+      "title": "Thanos Sidecar Upload Failures (1h, Hub)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -361,7 +361,7 @@
     },
     {
       "id": 505,
-      "title": "Thanos Query In-Flight",
+      "title": "Thanos Query In-Flight (Hub)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -414,7 +414,7 @@
     },
     {
       "id": 506,
-      "title": "Storage PVC Space (Loki/Tempo/MinIO)",
+      "title": "Storage PVC Space (Hub — Loki/Tempo/MinIO)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -478,7 +478,7 @@
     },
     {
       "id": 507,
-      "title": "Backend Targets Up (Loki / Tempo / MinIO)",
+      "title": "Backend Targets Up (Hub — Loki/Tempo/MinIO)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",

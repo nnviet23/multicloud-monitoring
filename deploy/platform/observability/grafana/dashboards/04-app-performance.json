@@ -131,7 +131,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m]))",
+          "expr": "sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))",
           "legendFormat": "{{k8s_cluster_name}}/{{service_name}}",
           "instant": false,
           "format": "time_series"
@@ -184,7 +184,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",status_code=\"STATUS_CODE_ERROR\"}[5m])) / clamp_min(sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])), 1e-6)",
+          "expr": "100 * (sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\",status_code=\"STATUS_CODE_ERROR\"}[5m])) or 0 * sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))) / sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m]))",
           "legendFormat": "{{k8s_cluster_name}}/{{service_name}}",
           "instant": false,
           "format": "time_series"
@@ -237,7 +237,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.50, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])))",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
           "legendFormat": "P50",
           "instant": false,
           "format": "time_series"
@@ -248,7 +248,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
           "legendFormat": "P95",
           "instant": false,
           "format": "time_series"
@@ -259,7 +259,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\"}[5m])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~\"$cluster\",service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[5m])))",
           "legendFormat": "P99",
           "instant": false,
           "format": "time_series"
@@ -293,7 +293,7 @@
     },
     {
       "id": 404,
-      "title": "Service Topology (Tempo ServiceMap)",
+      "title": "Service Topology (Tempo ServiceMap — All Clusters)",
       "type": "nodeGraph",
       "datasource": {
         "type": "tempo",
@@ -318,7 +318,7 @@
     },
     {
       "id": 405,
-      "title": "Service Graph Edge Traffic & Errors (s)",
+      "title": "Service Graph Edge Traffic & Errors (All Clusters)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",

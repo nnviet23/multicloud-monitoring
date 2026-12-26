@@ -93,7 +93,7 @@
   "panels": [
     {
       "id": 301,
-      "title": "SARIF Findings Observed (7d)",
+      "title": "SARIF Findings Observed (7d, All Clusters)",
       "type": "stat",
       "datasource": {
         "type": "loki",
@@ -154,7 +154,7 @@
     },
     {
       "id": 302,
-      "title": "mTLS Cert Expiry (Spoke vs Hub)",
+      "title": "mTLS Cert Expiry (Hub PKI — Spoke & Hub)",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -226,7 +226,7 @@
     },
     {
       "id": 303,
-      "title": "SARIF Security Findings",
+      "title": "SARIF Security Findings (All Clusters)",
       "type": "table",
       "datasource": {
         "type": "loki",
@@ -251,6 +251,14 @@
         }
       ],
       "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "Line",
+            "format": "json",
+            "replace": false
+          }
+        },
         {
           "id": "organize",
           "options": {
