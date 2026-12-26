@@ -349,6 +349,12 @@ Chạy tuần tự các lệnh kiểm tra cục bộ (sử dụng `.venv` nếu 
 #### 5.1 Bootstrap & Trạng thái cụm
 1. `make up`
 2. `make status` (kiểm tra toàn bộ pod Ready và hạn chứng chỉ x509 trên cả 3 cụm).
+3. *(Lưu ý)* Nếu sau khi chạy `make status` mà `recommender` vẫn báo `Offline` trong bảng `TeaStore Service Status`, chạy rollout lại để service đăng ký lại vào `teastore-registry`:
+   ```bash
+   kubectl --context k3d-aws-k3d -n teastore rollout restart deployment/teastore-recommender && \
+   kubectl --context k3d-aws-k3d -n teastore rollout status deployment/teastore-recommender --timeout=180s
+   ```
+   *(Hoặc chạy `.venv/bin/python -m infra.cli status --fix-teastore`).*
 
 #### 5.2 Kiểm chứng Live Metrics (3-Cluster Parity & Backends) qua Thanos Query & Loki
 Mở `port-forward` chạy nền (`thanos-query:9090`, `loki:3100`), chạy các truy vấn kiểm chứng và tắt `port-forward` sau khi xong:
