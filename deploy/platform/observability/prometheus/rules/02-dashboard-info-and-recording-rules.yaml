@@ -15,7 +15,7 @@ spec:
       interval: 30s
       rules:
         - record: cluster:cpu_utilization:avg5m
-          expr: avg by (k8s_cluster_name) (avg_over_time(k8s_node_cpu_utilization[5m]))
+          expr: avg by (k8s_cluster_name) (avg_over_time(k8s_node_cpu_usage[5m]))
         - record: cluster:memory_working_set_gb:sum
           expr: sum by (k8s_cluster_name) (k8s_node_memory_working_set_bytes) / 1073741824
         - record: teastore:request_rate:5m

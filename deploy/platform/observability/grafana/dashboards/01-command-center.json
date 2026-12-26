@@ -192,7 +192,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - ((1 - pyrra_availability{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-availability\"}) / (1 - pyrra_objective{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-availability\"})))",
+          "expr": "100 * (1 - ((1 - pyrra_availability{slo=\"teastore-webui-availability\"}) / (1 - pyrra_objective{slo=\"teastore-webui-availability\"})))",
           "legendFormat": "",
           "instant": true,
           "format": "time_series"
@@ -694,7 +694,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "traces_spanmetrics_calls:burnrate5m{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-availability\"} / clamp_min(1 - pyrra_objective{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-availability\"}, 1e-6)",
+          "expr": "traces_spanmetrics_calls:burnrate5m{slo=\"teastore-webui-availability\"} / clamp_min(1 - pyrra_objective{slo=\"teastore-webui-availability\"}, 1e-6)",
           "legendFormat": "webui avail 5m",
           "instant": false,
           "format": "time_series"
@@ -705,7 +705,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "traces_spanmetrics_calls:burnrate1h{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-availability\"} / clamp_min(1 - pyrra_objective{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-availability\"}, 1e-6)",
+          "expr": "traces_spanmetrics_calls:burnrate1h{slo=\"teastore-webui-availability\"} / clamp_min(1 - pyrra_objective{slo=\"teastore-webui-availability\"}, 1e-6)",
           "legendFormat": "webui avail 1h",
           "instant": false,
           "format": "time_series"
@@ -716,7 +716,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(pyrra_errors:rate5m{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-latency\"} / clamp_min(pyrra_requests:rate5m{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-latency\"}, 1e-6)) / clamp_min(1 - pyrra_objective{k8s_cluster_name=~\"$cluster\",slo=\"teastore-webui-latency\"}, 1e-6)",
+          "expr": "(pyrra_errors:rate5m{slo=\"teastore-webui-latency\"} / clamp_min(pyrra_requests:rate5m{slo=\"teastore-webui-latency\"}, 1e-6)) / clamp_min(1 - pyrra_objective{slo=\"teastore-webui-latency\"}, 1e-6)",
           "legendFormat": "webui latency 5m",
           "instant": false,
           "format": "time_series"
@@ -727,7 +727,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "traces_spanmetrics_calls:burnrate5m{k8s_cluster_name=~\"$cluster\",slo=\"teastore-persistence-azure-availability\"} / clamp_min(1 - pyrra_objective{k8s_cluster_name=~\"$cluster\",slo=\"teastore-persistence-azure-availability\"}, 1e-6)",
+          "expr": "traces_spanmetrics_calls:burnrate5m{slo=\"teastore-persistence-azure-availability\"} / clamp_min(1 - pyrra_objective{slo=\"teastore-persistence-azure-availability\"}, 1e-6)",
           "legendFormat": "azure avail 5m",
           "instant": false,
           "format": "time_series"
@@ -738,7 +738,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(pyrra_errors:rate5m{k8s_cluster_name=~\"$cluster\",slo=\"teastore-persistence-azure-latency\"} / clamp_min(pyrra_requests:rate5m{k8s_cluster_name=~\"$cluster\",slo=\"teastore-persistence-azure-latency\"}, 1e-6)) / clamp_min(1 - pyrra_objective{k8s_cluster_name=~\"$cluster\",slo=\"teastore-persistence-azure-latency\"}, 1e-6)",
+          "expr": "(pyrra_errors:rate5m{slo=\"teastore-persistence-azure-latency\"} / clamp_min(pyrra_requests:rate5m{slo=\"teastore-persistence-azure-latency\"}, 1e-6)) / clamp_min(1 - pyrra_objective{slo=\"teastore-persistence-azure-latency\"}, 1e-6)",
           "legendFormat": "azure latency 5m",
           "instant": false,
           "format": "time_series"
@@ -791,7 +791,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * avg by (k8s_cluster_name) (k8s_node_cpu_utilization{k8s_cluster_name=~\"$cluster\"})",
+          "expr": "25 * avg by (k8s_cluster_name) (k8s_node_cpu_usage{k8s_cluster_name=~\"$cluster\"})",
           "legendFormat": "{{k8s_cluster_name}} CPU %",
           "instant": true,
           "format": "time_series"

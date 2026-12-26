@@ -131,6 +131,8 @@ prometheus:
     otlp:
       promoteResourceAttributes:
         - k8s.cluster.name
+        - k8s.namespace.name
+        - k8s.pod.name
         - cloud.provider
         - deployment.environment.name
         - service.name

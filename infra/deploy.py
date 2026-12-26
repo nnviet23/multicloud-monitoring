@@ -315,7 +315,14 @@ def deploy_platform(
     console.print(f"\n[Step 2/4] Hub Storage & Observability ({hub_ctx})...")
     if not delta:
         run_cmd(["kubectl", "--context", hub_ctx, "-n", "storage", "delete", "job", "minio-init-buckets", "--ignore-not-found"])
-        kubectl_apply_kustomize(run_cmd, hub_ctx, repo_root / "deploy/platform/storage/minio")
+        for minio_manifest in (
+            "03-pvc.yaml",
+            "04-statefulset.yaml",
+            "05-service-api.yaml",
+            "06-service-ui.yaml",
+            "07-job-init-buckets.yaml",
+        ):
+            kubectl_apply_file(run_cmd, hub_ctx, repo_root / "deploy/platform/storage/minio" / minio_manifest)
         _exec_or_fail(
             run_cmd,
             ["kubectl", "--context", hub_ctx, "-n", "storage", "rollout", "status", "statefulset/minio", "--timeout=300s"],
@@ -361,11 +368,14 @@ def deploy_platform(
         "deploy/platform/observability/grafana/datasources",
         "deploy/platform/observability/grafana/dashboards",
         "deploy/platform/observability/prometheus/rules",
+        "deploy/platform/observability/loki",
+        "deploy/platform/observability/tempo",
         "deploy/platform/slo/pyrra/slos",
     ):
         kubectl_apply_kustomize(run_cmd, hub_ctx, repo_root / rel_path)
 
     for netpol_rel in (
+        "deploy/platform/storage/minio/servicemonitor.yaml",
         "deploy/platform/observability/prometheus/03-servicemonitor-pki.yaml",
         "deploy/policies/network/common/12-default-deny-monitoring-networkpolicy.yaml",
         "deploy/policies/network/common/13-allow-monitoring-traffic-networkpolicy.yaml",

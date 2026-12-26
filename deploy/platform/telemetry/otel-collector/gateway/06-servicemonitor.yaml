@@ -10,9 +10,6 @@ spec:
     matchLabels:
       app: otel-collector-hub
   endpoints:
-    - port: metrics
-      interval: 15s
-      honorLabels: true
     - port: telemetry
       interval: 15s
       metricRelabelings:

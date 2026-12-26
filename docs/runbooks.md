@@ -72,7 +72,7 @@ absent(up{k8s_cluster_name=~"aws-k3d|azure-k3d"})
 **Alert:** `MySQLDown`
 
 ### Summary
-`MySQLDown` kích hoạt khi `absent(mysql_commands_total{k8s_cluster_name="azure-k3d"})` đúng, cho thấy tầng dữ liệu MySQL trong namespace cô lập **`teastore-data`** (Wave 1 F4) hoặc bộ thu `mysql` receiver trên `azure-k3d` đang gián đoạn. Alertmanager sẽ tự động ức chế (inhibit) các cảnh báo con kéo theo từ `MySQLDown`.
+`MySQLDown` kích hoạt khi `absent(mysql_operations_total{k8s_cluster_name="azure-k3d"})` đúng, cho thấy tầng dữ liệu MySQL trong namespace cô lập **`teastore-data`** (Wave 1 F4) hoặc bộ thu `mysql` receiver trên `azure-k3d` đang gián đoạn. Alertmanager sẽ tự động ức chế (inhibit) các cảnh báo con kéo theo từ `MySQLDown`.
 
 ### How to confirm
 1. Kiểm tra trạng thái pod: `kubectl --context k3d-azure-k3d -n teastore-data get pods -l app=teastore-db`.
@@ -84,7 +84,7 @@ absent(up{k8s_cluster_name=~"aws-k3d|azure-k3d"})
 - Xác nhận tham số `--innodb-buffer-pool-size=256M` đang hoạt động và container không bị `OOMKilled`.
 
 ### What NOT to do (known footguns)
-- **Không** truy vấn metric cũ `mysql_up` (đã loại bỏ); nền tảng dùng `mysql_commands_total`.
+- **Không** truy vấn metric cũ `mysql_up` (đã loại bỏ); nền tảng dùng `mysql_operations_total`.
 - **Không** chạy truy vấn phân tích nặng trực tiếp trên MySQL trong lúc đang chạy Locust benchmark.
 
 ### Escalation / Rollback
@@ -92,8 +92,8 @@ Nếu sự cố phát sinh ngay sau thay đổi manifest, hoàn tác bằng `kub
 
 ### Related queries
 ```promql
-absent(mysql_commands_total{k8s_cluster_name="azure-k3d"})
-rate(mysql_commands_total{k8s_cluster_name="azure-k3d"}[5m])
+absent(mysql_operations_total{k8s_cluster_name="azure-k3d"})
+rate(mysql_operations_total{k8s_cluster_name="azure-k3d"}[5m])
 ```
 
 ---
@@ -340,7 +340,7 @@ Chạy tuần tự các lệnh kiểm tra cục bộ (sử dụng `.venv` nếu 
      curl -sG 'http://localhost:9090/api/v1/query' --data-urlencode 'query=mysql_locks_total'
 
      # F-03 & F-04: Node CPU utilization & memory availability across 3 clusters
-     curl -sG 'http://localhost:9090/api/v1/query' --data-urlencode 'query=count by (k8s_cluster_name) (k8s_node_cpu_utilization)'
+     curl -sG 'http://localhost:9090/api/v1/query' --data-urlencode 'query=count by (k8s_cluster_name) (k8s_node_cpu_usage)'
      curl -sG 'http://localhost:9090/api/v1/query' --data-urlencode 'query=count by (k8s_cluster_name) (k8s_node_memory_available_bytes)'
 
      # F-08: Pyrra recording rules

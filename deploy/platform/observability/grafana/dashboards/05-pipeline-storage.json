@@ -327,8 +327,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (increase(thanos_shipper_upload_failures_total{k8s_cluster_name=~\"$cluster\"}[1h]))",
-          "legendFormat": "{{k8s_cluster_name}}",
+          "expr": "sum(increase(thanos_shipper_upload_failures_total[1h]))",
+          "legendFormat": "upload failures",
           "instant": false,
           "format": "time_series"
         }
@@ -380,8 +380,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (thanos_query_gate_queries_in_flight{k8s_cluster_name=~\"$cluster\"})",
-          "legendFormat": "{{k8s_cluster_name}}",
+          "expr": "sum(thanos_query_gate_queries_in_flight)",
+          "legendFormat": "queries in flight",
           "instant": false,
           "format": "time_series"
         }

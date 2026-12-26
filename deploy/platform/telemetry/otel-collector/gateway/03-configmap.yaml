@@ -192,8 +192,6 @@ data:
         timeout: 1s
 
     exporters:
-      prometheus:
-        endpoint: 0.0.0.0:8889
       otlphttp/prometheus:
         endpoint: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090/api/v1/otlp
         tls:
@@ -237,12 +235,11 @@ data:
         metrics:
           receivers: [otlp, hostmetrics]
           processors: [memory_limiter, transform/normalize_cloud, batch]
-          # TODO(runtime-verify): F-06 — verify live Prometheus series deduplication before removing duplicate prometheus (:8889) vs otlphttp/prometheus export
-          exporters: [otlphttp/prometheus, prometheus, awss3/normalized]
+          exporters: [otlphttp/prometheus, awss3/normalized]
         metrics/servicegraph:
           receivers: [servicegraph]
           processors: [memory_limiter, batch]
-          exporters: [otlphttp/prometheus, prometheus]
+          exporters: [otlphttp/prometheus]
         logs:
           receivers: [otlp]
           processors: [memory_limiter, transform/normalize_cloud, redaction, batch]

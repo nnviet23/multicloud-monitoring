@@ -337,8 +337,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (rate(traces_service_graph_request_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
-          "legendFormat": "{{k8s_cluster_name}} req/s",
+          "expr": "sum by (client, server) (rate(traces_service_graph_request_total[5m]))",
+          "legendFormat": "{{client}} -> {{server}} req/s",
           "instant": false,
           "format": "time_series"
         },
@@ -348,8 +348,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (k8s_cluster_name) (rate(traces_service_graph_request_failed_total{k8s_cluster_name=~\"$cluster\"}[5m]))",
-          "legendFormat": "{{k8s_cluster_name}} err/s",
+          "expr": "sum by (client, server) (rate(traces_service_graph_request_failed_total[5m]))",
+          "legendFormat": "{{client}} -> {{server}} err/s",
           "instant": false,
           "format": "time_series"
         },
@@ -359,7 +359,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_service_graph_request_server_seconds_bucket{k8s_cluster_name=~\"$cluster\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(traces_service_graph_request_server_seconds_bucket[5m])))",
           "legendFormat": "edge P95 (s)",
           "instant": false,
           "format": "time_series"

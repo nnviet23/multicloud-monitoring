@@ -241,7 +241,7 @@ def build_command_center() -> dict:
             2,
             "SLO Error Budget",
             # TODO(runtime-verify): F-08 — confirm live pyrra_availability & pyrra_objective series
-            '100 * (1 - ((1 - pyrra_availability{k8s_cluster_name=~"$cluster",slo="teastore-webui-availability"}) / (1 - pyrra_objective{k8s_cluster_name=~"$cluster",slo="teastore-webui-availability"})))',
+            '100 * (1 - ((1 - pyrra_availability{slo="teastore-webui-availability"}) / (1 - pyrra_objective{slo="teastore-webui-availability"})))',
             {"h": 4, "w": 3, "x": 3, "y": 0},
             unit="percent",
             time_from="28d",
@@ -340,11 +340,11 @@ def build_command_center() -> dict:
             "Pyrra Burn Rate",
             [
                 # TODO(runtime-verify): F-08 — confirm live pyrra_objective & burnrate* series names
-                _prom_target("A", 'traces_spanmetrics_calls:burnrate5m{k8s_cluster_name=~"$cluster",slo="teastore-webui-availability"} / clamp_min(1 - pyrra_objective{k8s_cluster_name=~"$cluster",slo="teastore-webui-availability"}, 1e-6)', legend="webui avail 5m"),
-                _prom_target("B", 'traces_spanmetrics_calls:burnrate1h{k8s_cluster_name=~"$cluster",slo="teastore-webui-availability"} / clamp_min(1 - pyrra_objective{k8s_cluster_name=~"$cluster",slo="teastore-webui-availability"}, 1e-6)', legend="webui avail 1h"),
-                _prom_target("C", '(pyrra_errors:rate5m{k8s_cluster_name=~"$cluster",slo="teastore-webui-latency"} / clamp_min(pyrra_requests:rate5m{k8s_cluster_name=~"$cluster",slo="teastore-webui-latency"}, 1e-6)) / clamp_min(1 - pyrra_objective{k8s_cluster_name=~"$cluster",slo="teastore-webui-latency"}, 1e-6)', legend="webui latency 5m"),
-                _prom_target("D", 'traces_spanmetrics_calls:burnrate5m{k8s_cluster_name=~"$cluster",slo="teastore-persistence-azure-availability"} / clamp_min(1 - pyrra_objective{k8s_cluster_name=~"$cluster",slo="teastore-persistence-azure-availability"}, 1e-6)', legend="azure avail 5m"),
-                _prom_target("E", '(pyrra_errors:rate5m{k8s_cluster_name=~"$cluster",slo="teastore-persistence-azure-latency"} / clamp_min(pyrra_requests:rate5m{k8s_cluster_name=~"$cluster",slo="teastore-persistence-azure-latency"}, 1e-6)) / clamp_min(1 - pyrra_objective{k8s_cluster_name=~"$cluster",slo="teastore-persistence-azure-latency"}, 1e-6)', legend="azure latency 5m"),
+                _prom_target("A", 'traces_spanmetrics_calls:burnrate5m{slo="teastore-webui-availability"} / clamp_min(1 - pyrra_objective{slo="teastore-webui-availability"}, 1e-6)', legend="webui avail 5m"),
+                _prom_target("B", 'traces_spanmetrics_calls:burnrate1h{slo="teastore-webui-availability"} / clamp_min(1 - pyrra_objective{slo="teastore-webui-availability"}, 1e-6)', legend="webui avail 1h"),
+                _prom_target("C", '(pyrra_errors:rate5m{slo="teastore-webui-latency"} / clamp_min(pyrra_requests:rate5m{slo="teastore-webui-latency"}, 1e-6)) / clamp_min(1 - pyrra_objective{slo="teastore-webui-latency"}, 1e-6)', legend="webui latency 5m"),
+                _prom_target("D", 'traces_spanmetrics_calls:burnrate5m{slo="teastore-persistence-azure-availability"} / clamp_min(1 - pyrra_objective{slo="teastore-persistence-azure-availability"}, 1e-6)', legend="azure avail 5m"),
+                _prom_target("E", '(pyrra_errors:rate5m{slo="teastore-persistence-azure-latency"} / clamp_min(pyrra_requests:rate5m{slo="teastore-persistence-azure-latency"}, 1e-6)) / clamp_min(1 - pyrra_objective{slo="teastore-persistence-azure-latency"}, 1e-6)', legend="azure latency 5m"),
             ],
             {"h": 8, "w": 8, "x": 0, "y": 12},
             unit="short",
@@ -356,8 +356,7 @@ def build_command_center() -> dict:
             "datasource": PROM_DS,
             "gridPos": {"h": 8, "w": 8, "x": 8, "y": 12},
             "targets": [
-                # TODO(runtime-verify): F-03 — verify live k8s_node_cpu_utilization across all 3 clusters
-                _prom_target("A", '100 * avg by (k8s_cluster_name) (k8s_node_cpu_utilization{k8s_cluster_name=~"$cluster"})', legend="{{k8s_cluster_name}} CPU %", instant=True),
+                _prom_target("A", '25 * avg by (k8s_cluster_name) (k8s_node_cpu_usage{k8s_cluster_name=~"$cluster"})', legend="{{k8s_cluster_name}} CPU %", instant=True),
                 # TODO(runtime-verify): F-04 — verify live k8s_node_memory_available_bytes across all 3 clusters
                 _prom_target("B", '100 * sum by (k8s_cluster_name) (k8s_node_memory_working_set_bytes{k8s_cluster_name=~"$cluster"}) / clamp_min(sum by (k8s_cluster_name) (k8s_node_memory_available_bytes{k8s_cluster_name=~"$cluster"} + k8s_node_memory_working_set_bytes{k8s_cluster_name=~"$cluster"}), 1)', legend="{{k8s_cluster_name}} RAM %", instant=True),
             ],
@@ -406,108 +405,92 @@ def build_command_center() -> dict:
 def build_observability_infra() -> dict:
     """D02 - Infrastructure & Kubernetes Deep-Dive."""
     panels = [
-        _row(
-            100,
-            "Node & Infrastructure Health",
-            0,
-            [
-                _ts_panel(
-                    101,
-                    "Node CPU Utilization %",
-                    # TODO(runtime-verify): F-03 — verify live k8s_node_cpu_utilization across all 3 clusters
-                    [_prom_target("A", '100 * avg by (k8s_cluster_name) (k8s_node_cpu_utilization{k8s_cluster_name=~"$cluster"})', legend="{{k8s_cluster_name}}")],
-                    {"h": 7, "w": 8, "x": 0, "y": 1},
-                    unit="percent",
-                ),
-                _ts_panel(
-                    102,
-                    "Node Network I/O (RX/TX)",
-                    [_prom_target("A", 'sum by (k8s_cluster_name, direction) (rate(system_network_io_bytes_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} {{direction}}")],
-                    {"h": 7, "w": 8, "x": 8, "y": 1},
-                    unit="Bps",
-                ),
-                _ts_panel(
-                    103,
-                    "Spoke Node Conditions",
-                    [
-                        _prom_target("A", 'sum by (k8s_cluster_name) (k8s_node_condition_ready{k8s_cluster_name=~"$cluster"})', legend="{{k8s_cluster_name}} ready"),
-                        _prom_target("B", 'sum by (k8s_cluster_name) (k8s_node_condition_memory_pressure{k8s_cluster_name=~"$cluster"})', legend="{{k8s_cluster_name}} mem_pressure"),
-                        _prom_target("C", 'sum by (k8s_cluster_name) (k8s_node_condition_disk_pressure{k8s_cluster_name=~"$cluster"})', legend="{{k8s_cluster_name}} disk_pressure"),
-                    ],
-                    {"h": 7, "w": 8, "x": 16, "y": 1},
-                    unit="short",
-                ),
-            ],
-            collapsed=False,
+        _row(100, "Node & Infrastructure Health", 0, [], collapsed=False),
+        _ts_panel(
+            101,
+            "Node CPU Utilization %",
+            [_prom_target("A", '25 * avg by (k8s_cluster_name) (k8s_node_cpu_usage{k8s_cluster_name=~"$cluster"})', legend="{{k8s_cluster_name}}")],
+            {"h": 7, "w": 8, "x": 0, "y": 1},
+            unit="percent",
         ),
-        _row(
-            200,
-            "Kubernetes Workload, JVM & MySQL",
-            8,
+        _ts_panel(
+            102,
+            "Node Network I/O (RX/TX)",
+            [_prom_target("A", 'sum by (k8s_cluster_name, direction) (rate(system_network_io_bytes_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} {{direction}}")],
+            {"h": 7, "w": 8, "x": 8, "y": 1},
+            unit="Bps",
+        ),
+        _ts_panel(
+            103,
+            "Spoke Node Conditions",
             [
-                _ts_panel(
-                    201,
-                    "Pod Restarts (Hub KSM + Spoke k8s_cluster)",
-                    [
-                        _prom_target("A", 'sum by (k8s_cluster_name, container) (increase(kube_pod_container_status_restarts_total{k8s_cluster_name=~"$cluster"}[15m]))', legend="{{k8s_cluster_name}} hub {{container}}"),
-                        _prom_target("B", 'sum by (k8s_cluster_name) (increase(k8s_container_restarts{k8s_cluster_name=~"$cluster"}[15m]))', legend="{{k8s_cluster_name}} spoke restarts"),
-                    ],
-                    {"h": 7, "w": 8, "x": 0, "y": 9},
-                    unit="short",
-                ),
-                _ts_panel(
-                    202,
-                    "Spoke Pod Phases",
-                    [
-                        _prom_target("A", 'count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~"$cluster"} == 2)', legend="{{k8s_cluster_name}} running"),
-                        _prom_target("B", 'count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~"$cluster"} != 2)', legend="{{k8s_cluster_name}} non-running"),
-                    ],
-                    {"h": 7, "w": 8, "x": 8, "y": 9},
-                    unit="short",
-                ),
-                _ts_panel(
-                    203,
-                    "JVM Heap Usage vs Limit",
-                    [
-                        _prom_target("A", 'sum by (k8s_cluster_name, service_name) (jvm_memory_used_bytes{jvm_memory_type="heap",k8s_cluster_name=~"$cluster",service_name=~"$service"})', legend="{{k8s_cluster_name}}/{{service_name}} used"),
-                        _prom_target("B", 'sum by (k8s_cluster_name, service_name) (jvm_memory_limit_bytes{jvm_memory_type="heap",k8s_cluster_name=~"$cluster",service_name=~"$service"})', legend="{{k8s_cluster_name}}/{{service_name}} limit"),
-                    ],
-                    {"h": 7, "w": 8, "x": 16, "y": 9},
-                    unit="bytes",
-                ),
-                _ts_panel(
-                    204,
-                    "JVM GC Duration & Threads",
-                    [
-                        _prom_target("A", 'sum by (service_name) (rate(jvm_gc_duration_seconds_sum{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m]))', legend="{{service_name}} gc s/s"),
-                        _prom_target("B", 'sum by (service_name) (jvm_thread_count{k8s_cluster_name=~"$cluster",service_name=~"$service"})', legend="{{service_name}} threads"),
-                    ],
-                    {"h": 7, "w": 12, "x": 0, "y": 16},
-                    unit="s",
-                    overrides=[
-                        {
-                            "matcher": {"id": "byRegexp", "options": ".*threads.*"},
-                            "properties": [
-                                {"id": "custom.axisPlacement", "value": "right"},
-                                {"id": "unit", "value": "short"},
-                            ],
-                        }
-                    ],
-                ),
-                _ts_panel(
-                    205,
-                    "MySQL Ops & Waited Locks",
-                    [
-                        # TODO(runtime-verify): F-05 — confirm live Azure Spoke mysql_operations_total vs mysql_commands_total
-                        _prom_target("A", 'sum by (operation) (rate(mysql_operations_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{operation}}"),
-                        # TODO(runtime-verify): F-07 — confirm live kind="waited" label on mysql_locks_total
-                        _prom_target("B", 'sum(rate(mysql_locks_total{k8s_cluster_name=~"$cluster",kind="waited"}[5m]))', legend="waited locks/s"),
-                    ],
-                    {"h": 7, "w": 12, "x": 12, "y": 16},
-                    unit="ops",
-                ),
+                _prom_target("A", 'sum by (k8s_cluster_name) (k8s_node_condition_ready{k8s_cluster_name=~"$cluster"})', legend="{{k8s_cluster_name}} ready"),
+                _prom_target("B", 'sum by (k8s_cluster_name) (k8s_node_condition_memory_pressure{k8s_cluster_name=~"$cluster"})', legend="{{k8s_cluster_name}} mem_pressure"),
+                _prom_target("C", 'sum by (k8s_cluster_name) (k8s_node_condition_disk_pressure{k8s_cluster_name=~"$cluster"})', legend="{{k8s_cluster_name}} disk_pressure"),
             ],
-            collapsed=False,
+            {"h": 7, "w": 8, "x": 16, "y": 1},
+            unit="short",
+        ),
+        _row(200, "Kubernetes Workload, JVM & MySQL", 8, [], collapsed=False),
+        _ts_panel(
+            201,
+            "Pod Restarts (Hub KSM + Spoke k8s_cluster)",
+            [
+                _prom_target("A", 'sum by (k8s_cluster_name, container) (increase(kube_pod_container_status_restarts_total{k8s_cluster_name=~"$cluster"}[15m]))', legend="{{k8s_cluster_name}} hub {{container}}"),
+                _prom_target("B", 'sum by (k8s_cluster_name) (increase(k8s_container_restarts{k8s_cluster_name=~"$cluster"}[15m]))', legend="{{k8s_cluster_name}} spoke restarts"),
+            ],
+            {"h": 7, "w": 8, "x": 0, "y": 9},
+            unit="short",
+        ),
+        _ts_panel(
+            202,
+            "Spoke Pod Phases",
+            [
+                _prom_target("A", 'count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~"$cluster"} == 2)', legend="{{k8s_cluster_name}} running"),
+                _prom_target("B", 'count by (k8s_cluster_name) (k8s_pod_phase{k8s_cluster_name=~"$cluster"} != 2)', legend="{{k8s_cluster_name}} non-running"),
+            ],
+            {"h": 7, "w": 8, "x": 8, "y": 9},
+            unit="short",
+        ),
+        _ts_panel(
+            203,
+            "JVM Heap Usage vs Limit",
+            [
+                _prom_target("A", 'sum by (k8s_cluster_name, service_name) (jvm_memory_used_bytes{jvm_memory_type="heap",k8s_cluster_name=~"$cluster",service_name=~"$service"})', legend="{{k8s_cluster_name}}/{{service_name}} used"),
+                _prom_target("B", 'sum by (k8s_cluster_name, service_name) (jvm_memory_limit_bytes{jvm_memory_type="heap",k8s_cluster_name=~"$cluster",service_name=~"$service"})', legend="{{k8s_cluster_name}}/{{service_name}} limit"),
+            ],
+            {"h": 7, "w": 8, "x": 16, "y": 9},
+            unit="bytes",
+        ),
+        _ts_panel(
+            204,
+            "JVM GC Duration & Threads",
+            [
+                _prom_target("A", 'sum by (service_name) (rate(jvm_gc_duration_seconds_sum{k8s_cluster_name=~"$cluster",service_name=~"$service"}[5m]))', legend="{{service_name}} gc s/s"),
+                _prom_target("B", 'sum by (service_name) (jvm_thread_count{k8s_cluster_name=~"$cluster",service_name=~"$service"})', legend="{{service_name}} threads"),
+            ],
+            {"h": 7, "w": 12, "x": 0, "y": 16},
+            unit="s",
+            overrides=[
+                {
+                    "matcher": {"id": "byRegexp", "options": ".*threads.*"},
+                    "properties": [
+                        {"id": "custom.axisPlacement", "value": "right"},
+                        {"id": "unit", "value": "short"},
+                    ],
+                }
+            ],
+        ),
+        _ts_panel(
+            205,
+            "MySQL Ops & Waited Locks",
+            [
+                _prom_target("A", 'sum by (operation) (rate(mysql_operations_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{operation}}"),
+                # TODO(runtime-verify): F-07 — confirm live kind="waited" label on mysql_locks_total
+                _prom_target("B", 'sum(rate(mysql_locks_total{k8s_cluster_name=~"$cluster",kind="waited"}[5m]))', legend="waited locks/s"),
+            ],
+            {"h": 7, "w": 12, "x": 12, "y": 16},
+            unit="ops",
         ),
         _row(
             250,
@@ -688,9 +671,9 @@ def build_app_performance() -> dict:
             405,
             "Service Graph Edge Traffic & Errors (s)",
             [
-                _prom_target("A", 'sum by (k8s_cluster_name) (rate(traces_service_graph_request_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} req/s"),
-                _prom_target("B", 'sum by (k8s_cluster_name) (rate(traces_service_graph_request_failed_total{k8s_cluster_name=~"$cluster"}[5m]))', legend="{{k8s_cluster_name}} err/s"),
-                _prom_target("C", 'histogram_quantile(0.95, sum by (le) (rate(traces_service_graph_request_server_seconds_bucket{k8s_cluster_name=~"$cluster"}[5m])))', legend="edge P95 (s)"),
+                _prom_target("A", 'sum by (client, server) (rate(traces_service_graph_request_total[5m]))', legend="{{client}} -> {{server}} req/s"),
+                _prom_target("B", 'sum by (client, server) (rate(traces_service_graph_request_failed_total[5m]))', legend="{{client}} -> {{server}} err/s"),
+                _prom_target("C", 'histogram_quantile(0.95, sum by (le) (rate(traces_service_graph_request_server_seconds_bucket[5m])))', legend="edge P95 (s)"),
             ],
             {"h": 8, "w": 12, "x": 12, "y": 7},
             unit="reqps",
@@ -777,14 +760,14 @@ def build_pipeline_storage() -> dict:
         _ts_panel(
             504,
             "Thanos Sidecar Upload Failures (1h)",
-            [_prom_target("A", 'sum by (k8s_cluster_name) (increase(thanos_shipper_upload_failures_total{k8s_cluster_name=~"$cluster"}[1h]))', legend="{{k8s_cluster_name}}")],
+            [_prom_target("A", 'sum(increase(thanos_shipper_upload_failures_total[1h]))', legend="upload failures")],
             {"h": 7, "w": 8, "x": 0, "y": 7},
             unit="short",
         ),
         _ts_panel(
             505,
             "Thanos Query In-Flight",
-            [_prom_target("A", 'sum by (k8s_cluster_name) (thanos_query_gate_queries_in_flight{k8s_cluster_name=~"$cluster"})', legend="{{k8s_cluster_name}}")],
+            [_prom_target("A", 'sum(thanos_query_gate_queries_in_flight)', legend="queries in flight")],
             {"h": 7, "w": 8, "x": 8, "y": 7},
             unit="short",
         ),

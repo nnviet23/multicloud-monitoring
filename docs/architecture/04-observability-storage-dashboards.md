@@ -79,15 +79,15 @@ Prometheus + Thanos (`0.39.2`) tắt compaction cục bộ (`disableCompaction: 
 Bộ sinh tự động [`infra/scripts/generate_command_center_dashboard.py`](../../infra/scripts/generate_command_center_dashboard.py) xuất 3 tệp JSON (`schemaVersion: 39`, `lineInterpolation: "linear"`, `0 MiB` RAM phát sinh thêm) chuẩn hóa theo **Golden Signals / RED**:
 
 1. **`01-command-center.json` (*Executive & SLO Command Center*):** Trạng thái cụm, Pyrra SLO Error Budget (`28d`), Latency P95, Active Requests, Critical Firing Alerts.
-   - **Fix CPU% (`Panel 11`):** Đổi `sum by (k8s_cluster_name)` thành `avg by (k8s_cluster_name)` trên `k8s_node_cpu_utilization{k8s_cluster_name=~"$cluster"}` để tránh vượt quá `100%` khi cụm có từ 2 node trở lên, đồng nhất với Dashboard 02 Panel 201.
+   - **Fix CPU% (`Panel 11`):** Đổi `sum by (k8s_cluster_name)` thành `avg by (k8s_cluster_name)` trên `k8s_node_cpu_usage{k8s_cluster_name=~"$cluster"}` (nhân `25` theo host `4 vCPU`) để tránh vượt quá `100%` khi cụm có từ 2 node trở lên, đồng nhất với Dashboard 02 Panel 101.
 2. **`02-observability-infra.json` (*Observability & Infra Deep-Dive*):**
-   - **Fix lọc `$cluster`:** Bổ sung `{k8s_cluster_name=~"$cluster"}` cho Panel 203 (`otelcol_exporter_send_failed_spans_total`, `otelcol_processor_refused_spans_total`) và Panel 205 (`mysql_commands_total`, `mysql_locks_total`).
+   - **Fix lọc `$cluster`:** Bổ sung `{k8s_cluster_name=~"$cluster"}` cho Panel 203 (`otelcol_exporter_send_failed_spans_total`, `otelcol_processor_refused_spans_total`) và Panel 205 (`mysql_operations_total`, `mysql_locks_total`).
    - **JVM Heap Limit (`Panel 204`):** Thêm target `B` vẽ `jvm_memory_limit_bytes{jvm_memory_type="heap",k8s_cluster_name=~"$cluster",service_name=~"$service"}` cạnh `jvm_memory_used_bytes`.
    - **Row 250 (`Pod Health, Spoke OOM & Storage`, `collapsed: true`):** Bổ sung 3 panel lazy-load: `Pod Restarts (Hub)` (`kube_pod_container_status_restarts_total`), `Spoke OOM Events (F1)` (Loki `object_reason=~"(?i)OOMKill(ing|ed)"`), và `Thanos Sidecar Upload Failures` (`thanos_shipper_upload_failures_total`).
 3. **`03-devsecops-governance.json` (*DevSecOps & SOAR Governance*):** SARIF Open Findings (`7d`, deduped theo `tool_name, fingerprint`), hạn chứng chỉ mTLS Spoke, lịch sử cảnh báo `90d`.
    - **Row 350 (`SOAR Operations & Client IP Visibility`, `collapsed: true`):** Bổ sung Panel 351 (`Suspicious & Recent Client IPs` trên `teastore-webui`, lọc JSON `client_ip != ""` không đưa vào index label) và Panel 352 (`SOAR Remediation & Blocked IP Audit`, truy vấn `{job="soar-audit"} | json`).
 
-> **Ghi chú đối chiếu schema (`telemetry-contracts/`):** Biến `$service` tiếp tục lấy từ `traces_spanmetrics_calls_total` nên không liệt kê `teastore-db` (MySQL không sinh trace spanmetrics); dữ liệu MySQL được theo dõi độc lập tại Panel 205. Đồng thời, `telemetry-contracts/model/metrics-mysql.yaml` hiện mô tả `mysql.operations` trong khi exporter OTel `0.166.0` thực tế xuất `mysql_commands_total` với nhãn `command` — được ghi nhận là điểm lệch cần đồng bộ ở đợt cập nhật Weaver tiếp theo.
+> **Ghi chú đối chiếu schema (`telemetry-contracts/`):** Biến `$service` tiếp tục lấy từ `traces_spanmetrics_calls_total` nên không liệt kê `teastore-db` (MySQL không sinh trace spanmetrics); dữ liệu MySQL được theo dõi độc lập tại Panel 205 (`mysql_operations_total` và `mysql_locks_total`, khớp `telemetry-contracts/model/metrics-mysql.yaml` và live `mysqlreceiver` `0.166.0`).
 
 ---
 
