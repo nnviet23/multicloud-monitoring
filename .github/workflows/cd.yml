@@ -133,6 +133,9 @@ jobs:
             --run-id "${RUN_ID}" \
             --branch main
 
+      - name: Pre-warm Helm charts cache
+        run: make _cache-charts PYTHON=python3
+
       - name: Delta Deploy to 3 Staging k3d clusters (Python CD + SOPS RAM + --server-side)
         run: |
           python3 -m infra.cli deploy \
