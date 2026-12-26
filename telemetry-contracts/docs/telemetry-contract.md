@@ -10,7 +10,7 @@ Hop dong du lieu Resource chuan cho toan bo Traces, Logs, Metrics giua Spoke va 
 
 | Tên Attribute | Kiểu dữ liệu | Mức độ bắt buộc | Ví dụ | Mô tả |
 | :--- | :--- | :--- | :--- | :--- |
-| `cloud.provider` | enum (`alibaba_cloud`, `aws`, `azure`, `gcp`, ...) | **required** | - | Name of the cloud provider. |
+| `cloud.provider` | enum (`akamai_cloud`, `alibaba_cloud`, `aws`, `azure`, ...) | **required** | - | Name of the cloud provider. |
 | `cloud.region` | `string` | **required** | `us-central1` | The geographical region within a cloud provider. When associated with a resource, this attribute specifies the region where the resource operates. When calling services or APIs deployed on a cloud, this attribute identifies the region where the called destination is deployed. |
 | `k8s.cluster.name` | `string` | **required** | `opentelemetry-cluster` | The name of the cluster. |
 | `k8s.namespace.name` | `string` | **required** | `default` | The name of the namespace that the pod is running in. |
@@ -23,10 +23,10 @@ Hop dong du lieu Resource chuan cho toan bo Traces, Logs, Metrics giua Spoke va 
 | Tên Attribute | Kiểu dữ liệu | Mức độ bắt buộc | Ví dụ | Mô tả |
 | :--- | :--- | :--- | :--- | :--- |
 | `cloud.account.id` | `string` | recommended | `111111111111` | The cloud account ID the resource is assigned to. |
-| `cloud.platform` | enum (`alibaba_cloud_ecs`, `alibaba_cloud_fc`, `alibaba_cloud_openshift`, `aws_ec2`, ...) | recommended | - | The cloud platform in use. |
+| `cloud.platform` | enum (`akamai_cloud.compute`, `alibaba_cloud_ecs`, `alibaba_cloud_fc`, `alibaba_cloud_openshift`, ...) | recommended | - | The cloud platform in use. |
 | `cloud.resource_id` | `string` | recommended | `arn:aws:lambda:REGION:ACCOUNT_ID:function:my-function` | Cloud provider-specific native identifier of the monitored cloud resource (e.g. an [ARN](https://docs.aws.amazon.com/general/latest/gr/aws-arns-and-namespaces.html) on AWS, a [fully qualified resource ID](https://learn.microsoft.com/rest/api/resources/resources/get-by-id) on Azure, a [full resource name](https://google.aip.dev/122#full-resource-names) on GCP) |
-| `deployment.environment.name` | `string` | recommended | `staging` | Name of the [deployment environment](https://wikipedia.org/wiki/Deployment_environment) (aka deployment tier). |
-| `host.name` | `string` | recommended | `opentelemetry-test` | Name of the host. On Unix systems, it may contain what the hostname command returns, or the fully qualified hostname, or another name specified by the user. |
+| `deployment.environment.name` | enum (`production`, `staging`, `test`, `development`) | recommended | `staging` | Name of the [deployment environment](https://wikipedia.org/wiki/Deployment_environment) (aka deployment tier). |
+| `host.name` | `string` | recommended | `opentelemetry-test` | Name of the host. On UNIX systems, it may contain what the hostname command returns, or the fully qualified hostname, or another name specified by the user. |
 | `k8s.container.name` | `string` | recommended | `redis` | The name of the Container from Pod specification, must be unique within a Pod. Container runtime usually uses different globally unique name (`container.name`). |
 | `k8s.daemonset.name` | `string` | recommended | `opentelemetry` | The name of the DaemonSet. |
 | `k8s.deployment.name` | `string` | recommended | `opentelemetry` | The name of the Deployment. |
@@ -459,7 +459,7 @@ Hop dong du lieu Resource chuan cho toan bo Traces, Logs, Metrics giua Spoke va 
 
 | Tên Attribute | Kiểu dữ liệu | Mức độ bắt buộc | Mô tả |
 | :--- | :--- | :--- | :--- |
-| `system.memory.state` | enum (`used`, `free`, `shared`, `buffers`, ...) | recommended | The memory state |
+| `system.memory.state` | enum (`used`, `available`, `free`, `shared`, ...) | recommended | The memory state |
 
 
 #### `system.network.dropped`
@@ -516,5 +516,4 @@ Quy chuẩn dữ liệu Trace/Span cho các HTTP request nội bộ giữa các 
 | :--- | :--- | :--- | :--- |
 | `http.request.method` | enum (`CONNECT`, `DELETE`, `GET`, `HEAD`, ...) | **required** | HTTP request method. |
 | `http.response.status_code` | `int` | recommended | [HTTP response status code](https://tools.ietf.org/html/rfc7231#section-6). |
-| `server.address` | `string` | **required** | Server domain name if available without reverse DNS lookup; otherwise, IP address or Unix domain socket name. |
-
+| `server.address` | `string` | **required** | Server domain name if available without reverse DNS lookup; otherwise, IP address or UNIX domain socket name. |
