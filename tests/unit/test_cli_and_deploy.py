@@ -142,6 +142,7 @@ def test_deploy_platform_enforces_strict_initialization_order(tmp_path: Path) ->
         run_cmd=fake_run,
         sync_certs_fn=lambda **_kw: synced.append(True),
         apply_secrets_fn=lambda **_kw: applied_secrets.append(True),
+        check_teastore_fn=lambda **_kw: {},
     )
 
     assert synced == [True]
@@ -201,6 +202,7 @@ def test_deploy_platform_delta_skips_bootstrap_and_preserves_pod_age(tmp_path: P
         run_cmd=fake_run,
         sync_certs_fn=lambda **_kw: synced.append(True),
         apply_secrets_fn=lambda **_kw: applied_secrets.append(True),
+        check_teastore_fn=lambda **_kw: {},
         delta=True,
     )
 

@@ -436,20 +436,20 @@
     },
     {
       "id": 2,
-      "title": "Error Budget — AWS WebUI (28d*)",
+      "title": "App Error Budget (24h lab)",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 10,
-        "w": 6,
+        "h": 8,
+        "w": 8,
         "x": 0,
         "y": 4
       },
-      "timeFrom": "28d",
-      "description": "Remaining Availability error budget for AWS WebUI (obj 99.5%). Note: 28d SLO window evaluated on local Prometheus (24h local TSDB retention).",
+      "timeFrom": "24h",
+      "description": "Remaining Availability error budget for TeaStore app (PA2: WebUI aws-k3d SERVER spans, obj 99.5%, 24h lab window; raise to 28d on cloud/prod with Thanos Ruler).",
       "targets": [
         {
           "refId": "A",
@@ -457,74 +457,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - ((1 - pyrra_availability{slo=\"teastore-webui-availability\"}) / clamp_min(1 - pyrra_objective{slo=\"teastore-webui-availability\"}, 1e-6)))",
-          "legendFormat": "",
-          "instant": true,
-          "format": "time_series"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "noValue": "No telemetry",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 25
-              },
-              {
-                "color": "green",
-                "value": 50
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "value",
-        "justifyMode": "center"
-      }
-    },
-    {
-      "id": 14,
-      "title": "Error Budget — Azure Persistence (28d*)",
-      "type": "stat",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 10,
-        "w": 6,
-        "x": 6,
-        "y": 4
-      },
-      "timeFrom": "28d",
-      "description": "Remaining Availability error budget for Azure Persistence (obj 99.5%). Note: 28d SLO window evaluated on local Prometheus (24h local TSDB retention).",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "100 * (1 - ((1 - pyrra_availability{slo=\"teastore-persistence-azure-availability\"}) / clamp_min(1 - pyrra_objective{slo=\"teastore-persistence-azure-availability\"}, 1e-6)))",
+          "expr": "100 * (1 - ((1 - pyrra_availability{slo=\"teastore-app-availability\"}) / clamp_min(1 - pyrra_objective{slo=\"teastore-app-availability\"}, 1e-6)))",
           "legendFormat": "",
           "instant": true,
           "format": "time_series"
@@ -570,19 +503,19 @@
     },
     {
       "id": 13,
-      "title": "SLI — AWS WebUI (obj 99.5%)",
+      "title": "App Availability SLI (obj 99.5%)",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 10,
-        "w": 6,
-        "x": 12,
+        "h": 8,
+        "w": 8,
+        "x": 8,
         "y": 4
       },
-      "description": "Actual Pyrra Availability SLI % for AWS WebUI (SLO objective 99.5%; 24h local TSDB retention).",
+      "description": "Actual Pyrra Availability SLI % for TeaStore app (PA2: WebUI aws-k3d SERVER spans, obj 99.5%, 24h local TSDB window).",
       "targets": [
         {
           "refId": "A",
@@ -590,7 +523,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * pyrra_availability{slo=\"teastore-webui-availability\"}",
+          "expr": "100 * pyrra_availability{slo=\"teastore-app-availability\"}",
           "legendFormat": "",
           "instant": true,
           "format": "time_series"
@@ -635,20 +568,19 @@
       }
     },
     {
-      "id": 15,
-      "title": "SLI — Azure Persistence (obj 99.5%)",
-      "type": "stat",
+      "id": 10,
+      "title": "Pyrra SLO Burn Rate",
+      "type": "timeseries",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 10,
-        "w": 6,
-        "x": 18,
+        "h": 8,
+        "w": 8,
+        "x": 16,
         "y": 4
       },
-      "description": "Actual Pyrra Availability SLI % for Azure Persistence (SLO objective 99.5%; 24h local TSDB retention).",
       "targets": [
         {
           "refId": "A",
@@ -656,49 +588,49 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * pyrra_availability{slo=\"teastore-persistence-azure-availability\"}",
-          "legendFormat": "",
-          "instant": true,
+          "expr": "traces_spanmetrics_calls:burnrate5m{slo=\"teastore-app-availability\"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo=\"teastore-app-availability\"}, 1e-6)",
+          "legendFormat": "app avail 5m",
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "traces_spanmetrics_calls:burnrate1h{slo=\"teastore-app-availability\"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo=\"teastore-app-availability\"}, 1e-6)",
+          "legendFormat": "app avail 1h",
+          "instant": false,
           "format": "time_series"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
-          "noValue": "No telemetry",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 99.0
-              },
-              {
-                "color": "green",
-                "value": 99.5
-              }
-            ]
-          }
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0
         },
         "overrides": []
       },
       "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
         },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "value",
-        "justifyMode": "center"
-      }
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Multi-window (5m/1h) burn rate for single PA2 TeaStore App Availability SLO (24h lab window)."
     },
     {
       "id": 8,
@@ -709,10 +641,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
+        "h": 7,
         "w": 12,
         "x": 0,
-        "y": 14
+        "y": 12
       },
       "targets": [
         {
@@ -782,10 +714,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
+        "h": 7,
         "w": 12,
         "x": 12,
-        "y": 14
+        "y": 12
       },
       "targets": [
         {
@@ -857,10 +789,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
-        "w": 8,
+        "h": 7,
+        "w": 12,
         "x": 0,
-        "y": 22
+        "y": 19
       },
       "description": "3-cluster parity using hostmetrics (system_cpu_time_seconds_total & system_memory_usage_bytes). Zero hardcoded core count.",
       "targets": [
@@ -923,104 +855,6 @@
       }
     },
     {
-      "id": 10,
-      "title": "Pyrra SLO Burn Rate (All Clusters)",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 22
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "traces_spanmetrics_calls:burnrate5m{slo=\"teastore-webui-availability\"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo=\"teastore-webui-availability\"}, 1e-6)",
-          "legendFormat": "webui avail 5m",
-          "instant": false,
-          "format": "time_series"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "traces_spanmetrics_calls:burnrate1h{slo=\"teastore-webui-availability\"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo=\"teastore-webui-availability\"}, 1e-6)",
-          "legendFormat": "webui avail 1h",
-          "instant": false,
-          "format": "time_series"
-        },
-        {
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "(pyrra_errors:rate5m{slo=\"teastore-webui-latency\"} / clamp_min(pyrra_requests:rate5m{slo=\"teastore-webui-latency\"}, 1e-6)) / clamp_min(1 - pyrra_objective{slo=\"teastore-webui-latency\"}, 1e-6)",
-          "legendFormat": "webui latency 5m",
-          "instant": false,
-          "format": "time_series"
-        },
-        {
-          "refId": "D",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "traces_spanmetrics_calls:burnrate5m{slo=\"teastore-persistence-azure-availability\"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo=\"teastore-persistence-azure-availability\"}, 1e-6)",
-          "legendFormat": "azure avail 5m",
-          "instant": false,
-          "format": "time_series"
-        },
-        {
-          "refId": "E",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "(pyrra_errors:rate5m{slo=\"teastore-persistence-azure-latency\"} / clamp_min(pyrra_requests:rate5m{slo=\"teastore-persistence-azure-latency\"}, 1e-6)) / clamp_min(1 - pyrra_objective{slo=\"teastore-persistence-azure-latency\"}, 1e-6)",
-          "legendFormat": "azure latency 5m",
-          "instant": false,
-          "format": "time_series"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "description": "Note: Pyrra PrometheusRules are evaluated by local Prometheus (24h local TSDB retention). Until Thanos Ruler or longer retention is enabled, 28d burn rate reflects <=24h of local TSDB history."
-    },
-    {
       "id": 12,
       "title": "Active Firing Alerts",
       "type": "table",
@@ -1029,10 +863,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 22
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 19
       },
       "targets": [
         {
@@ -1086,7 +920,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 26
       },
       "panels": [
         {
@@ -1101,7 +935,7 @@
             "h": 7,
             "w": 12,
             "x": 0,
-            "y": 31
+            "y": 27
           },
           "description": "Live up status for core Hub & Spoke telemetry targets.",
           "targets": [
@@ -1143,7 +977,7 @@
             "h": 7,
             "w": 12,
             "x": 12,
-            "y": 31
+            "y": 27
           },
           "description": "Tier-1 identity fields observed on k3d. Cloud metadata values on local k3d are lab_configured; Tier-2 VPC/IAM prefix conflict deferred to follow-up.",
           "targets": [

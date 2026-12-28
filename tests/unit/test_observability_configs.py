@@ -129,8 +129,13 @@ def test_paging_alerts_count_and_pyrra_single_user_pair() -> None:
     pyrra_docs = [
         d for d in yaml.safe_load_all((REPO_ROOT / "deploy/platform/slo/pyrra/slos/teastore-slos.yaml").read_text(encoding="utf-8")) if d
     ]
-    enabled = [d["metadata"]["name"] for d in pyrra_docs if not d["spec"].get("alerting", {}).get("disabled", False)]
-    assert enabled == ["teastore-webui-availability", "teastore-webui-latency"]
+    assert len(pyrra_docs) == 1
+    slo = pyrra_docs[0]
+    assert slo["metadata"]["name"] == "teastore-app-availability"
+    assert slo["spec"]["window"] == "24h"
+    assert not slo["spec"].get("alerting", {}).get("disabled", False)
+    assert 'span_kind="SPAN_KIND_SERVER"' in slo["spec"]["indicator"]["ratio"]["errors"]["metric"]
+    assert 'span_kind="SPAN_KIND_SERVER"' in slo["spec"]["indicator"]["ratio"]["total"]["metric"]
 
 
 def test_alertmanager_and_robusta_readonly_hardening() -> None:
@@ -381,3 +386,28 @@ def test_soar_network_policies_quarantine_and_runner_rbac() -> None:
     role = yaml.safe_load((REPO_ROOT / "deploy/policies/spokes/21-soar-remediator-role.yaml").read_text(encoding="utf-8"))
     np_rule = next(r for r in role["rules"] if "networkpolicies" in r.get("resources", []))
     assert np_rule["resourceNames"] == ["dynamic-ip-blocklist"]
+
+
+def test_otel_timestamp_normalization_and_hub_received_time() -> None:
+    edge_j2 = REPO_ROOT / "telemetry-contracts/templates/registry/collector/02-configmap.yaml.j2"
+    hub_j2 = REPO_ROOT / "telemetry-contracts/templates/registry/hub-collector/hub-configmap.yaml.j2"
+    assert edge_j2.read_text(encoding="utf-8") == SPOKE_CONFIG_PATH.read_text(encoding="utf-8")
+    assert hub_j2.read_text(encoding="utf-8") == HUB_CONFIG_PATH.read_text(encoding="utf-8")
+
+    spoke = extract_otel_yaml_from_configmap(SPOKE_CONFIG_PATH)
+    hub = extract_otel_yaml_from_configmap(HUB_CONFIG_PATH)
+
+    first_op = spoke["receivers"]["filelog"]["operators"][0]
+    assert first_op["timestamp"]["parse_from"] == "attributes.time"
+    ts_stmts = spoke["processors"]["transform/normalize_timestamp"]["log_statements"][0]["statements"]
+    assert "set(time, observed_time) where time_unix_nano == 0" in ts_stmts
+    assert "transform/normalize_timestamp" in spoke["service"]["pipelines"]["logs"]["processors"]
+    assert "transform/normalize_timestamp" in spoke["service"]["pipelines"]["logs/k8s_events"]["processors"]
+
+    norm = hub["processors"]["transform/normalize_cloud"]
+    log_stmts = [s for b in norm["log_statements"] if b.get("context") == "log" for s in b.get("statements", [])]
+    span_stmts = [s for b in norm["trace_statements"] if b.get("context") == "span" for s in b.get("statements", [])]
+    expected_stmt = 'set(attributes["multicloud.hub.received_time"], UnixMilli(Now())) where attributes["multicloud.hub.received_time"] == nil'
+    assert expected_stmt in log_stmts
+    assert expected_stmt in span_stmts
+    assert not any(s.startswith("set(time,") for s in log_stmts + span_stmts)

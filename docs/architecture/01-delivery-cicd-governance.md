@@ -2,7 +2,7 @@
 
 > **Scope:** Local Delivery Control Plane (`Makefile`, `infra/cli.py`, `infra/deploy.py`), Pull-Through Registry Mirrors, CI/CD 7+3 Pipeline, Supply Chain Security, and 3-Tier Secrets/Environment Governance.
 > **Hardware Ceiling:** WSL2 **4 vCPU / 20 GB RAM** (`hub-k3d`, `aws-k3d`, `azure-k3d`).
-> **Versions SSoT:** `infra/versions.yaml` (9 runtime Helm charts, 23 Kustomize targets).
+> **Versions SSoT:** `infra/versions.yaml` (9 runtime Helm charts, 25 Kustomize targets).
 
 ---
 
@@ -10,7 +10,7 @@
 
 Hệ thống Multi-Cloud Observability & DevSecOps Platform vận hành 3 cụm Kubernetes cô lập (`hub-k3d`, `aws-k3d`, `azure-k3d`) trên cùng một máy trạm WSL2 có giới hạn **4 vCPU / 20 GB RAM**. Trong môi trường tài nguyên hạn chế và không có SaaS GitOps controller bên ngoài, nền tảng cần giải quyết ba bài toán cốt lõi về delivery và quản trị cấu hình:
 
-1. **Bootstrap lặp lại và tốc độ khởi động (Reproducible Local Delivery):** Việc triển khai thủ công các cụm `k3d`, tải lại image từ registry công cộng (`docker.io`, `quay.io`, `ghcr.io`) và cấu hình 9 Helm chart cùng 23 Kustomize target rất dễ bị drift hoặc chạm rate-limit mạng.
+1. **Bootstrap lặp lại và tốc độ khởi động (Reproducible Local Delivery):** Việc triển khai thủ công các cụm `k3d`, tải lại image từ registry công cộng (`docker.io`, `quay.io`, `ghcr.io`) và cấu hình 9 Helm chart cùng 25 Kustomize target rất dễ bị drift hoặc chạm rate-limit mạng.
 2. **Bảo toàn tính toàn vẹn chuỗi cung ứng (Supply Chain Integrity):** Mọi thay đổi manifest/cấu hình đi vào cụm triển khai phải trải qua kiểm tra tĩnh, quét bảo mật, đóng gói bất biến theo `<commit-sha>` và xác thực chữ ký mật mã trước khi áp dụng.
 3. **Ngăn chặn drift và rò rỉ bí mật (Secrets & Env Governance):** Theo ghi nhận tại `superpowers/audit/13-secrets-env-governance.md`, biến bí mật và cấu hình môi trường trước đây bị phân mảnh và trùng lặp giữa `.env.example`/`.env.enc` và GitHub Secrets (`MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `TELEGRAM_ALLOWED_USER_IDS`), đồng thời thiếu khai báo các biến điều khiển cục bộ/test mới (`BLOCK_IP_PROVIDER`, `ALLOW_LOCAL_E2E_CIDR`, `RUN_LIVE_E2E`, `ONLY_ISSUES`, `LOKI_URL`, `THANOS_URL`, `TEMPO_URL`, `MINIO_ENDPOINT`) và tồn tại alias không thống nhất (`MINIO_ACCESS_KEY`/`MINIO_SECRET_KEY`).
 
@@ -29,7 +29,7 @@ Các bất biến thiết kế (**Design Invariants**) bắt buộc:
 *Hình 6: Quy trình CI/CD 7+3 và kiểm chứng bất biến (`D6_CICD_7_Plus_3_Delivery.png`).*
 
 Tóm tắt luồng CI/CD 7+3 trên Hình 6:
-- **CI Stages 1–6 (Quality & Security Gates):** Từ commit/PR, pipeline chạy Gitleaks pre-commit, lint/format (`ruff`, `yamllint`, Weaver v2 drift check, `promtool`, `amtool`, `kubeconform`), render `9 Helm charts + 23 Kustomize targets`, unit tests (`test_env_contract.py`, `test_version_matrix.py`), `otelcol validate`, và quét bảo mật (`bandit`, `zizmor`, `kyverno-cli`, `trivy`, Scorecard).
+- **CI Stages 1–6 (Quality & Security Gates):** Từ commit/PR, pipeline chạy Gitleaks pre-commit, lint/format (`ruff`, `yamllint`, Weaver v2 drift check, `promtool`, `amtool`, `kubeconform`), render `9 Helm charts + 25 Kustomize targets`, unit tests (`test_env_contract.py`, `test_version_matrix.py`), `otelcol validate`, và quét bảo mật (`bandit`, `zizmor`, `kyverno-cli`, `trivy`, Scorecard).
 - **CI Stage 7 (Immutable Supply Chain):** Đóng gói bundle bất biến theo `<commit-sha>` và ký keyless bằng Sigstore Cosign.
 - **CD Stages 8–10 (Self-Hosted Runner):** Xác thực `cosign verify-blob`, đẩy SARIF lên Loki `90d` & OTel `:4318`, triển khai gia tăng `infra/cli.py deploy --delta`, kiểm chứng sau deploy (`verify_deploy_metrics.py --auto-rollback` + `tests/e2e/`), và qua cổng duyệt GitHub Environment `production` trước khi dry-run `kubectl diff`.
 
@@ -72,7 +72,7 @@ Cấu trúc `.env.example` được phân tầng thành 3 nhóm độc lập nh�
 
 | Component | Repository Path | Key Mechanism / Evidence |
 | :--- | :--- | :--- |
-| Versions SSoT | `infra/versions.yaml` | 9 Helm charts (`cert-manager`, `kube-prometheus-stack`, `thanos`, `loki`, `tempo`, `grafana`, `pyrra`, `alertmanager`, `robusta`), 23 Kustomize targets, `cluster_preload_images` per cluster. |
+| Versions SSoT | `infra/versions.yaml` | 9 Helm charts (`cert-manager`, `kube-prometheus-stack`, `thanos`, `loki`, `tempo`, `grafana`, `pyrra`, `alertmanager`, `robusta`), 25 Kustomize targets, `cluster_preload_images` per cluster. |
 | Pull-Through Mirrors | `infra/k3d/registries.yaml` | Proxy mirrors for `docker.io`, `quay.io`, `ghcr.io` on `mc-monitoring-net`. |
 | Lifecycle Orchestrator | `Makefile`, `infra/cli.py`, `infra/deploy.py` | 4 public commands, `ThreadPoolExecutor(max_workers=2)`, `--delta` deploys, `--secrets-encryption@server:*`, RAM-only SOPS pipe. |
 | CI Pipeline (7 stages) | `.github/workflows/ci.yml` | Gitleaks (`.gitleaksignore` 74 historical fingerprints), `ruff`, `yamllint`, Weaver v2 drift check, `promtool`, `amtool`, `kubeconform`, `pytest`, `otelcol validate`, `bandit`, `zizmor`, `kyverno-cli v1.20.0`, `trivy`, Scorecard, Cosign keyless signing. |
@@ -121,7 +121,7 @@ Các kiểm tra tự động bảo vệ Delivery Control Plane, CI/CD và Secret
    - `python infra/scripts/ci_helpers.py check-secrets`
 2. **Version Matrix & Render Gate (CI Stage 3 & 4):**
    - `pytest tests/unit/test_version_matrix.py tests/unit/test_cli_and_deploy.py -v`
-   - `make validate` (render 9 Helm charts từ `.cache/charts/` + 23 Kustomize targets + `kubeconform -strict`).
+   - `make validate` (render 9 Helm charts từ `.cache/charts/` + 25 Kustomize targets + `kubeconform -strict`).
 3. **Supply Chain & Static Security (CI Stage 6 & CD Stage 8):**
    - `gitleaks` (chặn leak mới, giữ baseline 74 historical fingerprints trong `.gitleaksignore`).
    - `bandit`, `zizmor`, `trivy`, OpenSSF Scorecard.

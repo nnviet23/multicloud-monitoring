@@ -15,14 +15,14 @@ Bốn bất biến thiết kế chi phối miền lưu trữ và trực quan hó
 1. **Compute–Storage Separation trên 4 bucket MinIO:** Toàn bộ backend lưu trữ giữ dữ liệu cục bộ ngắn hạn và đẩy dữ liệu dài hạn xuống đối tượng S3 (MinIO namespace `storage`) để tiết kiệm RAM thường trú.
 2. **Bảo vệ PVC `10Gi` kết hợp bất biến hóa bằng chứng Forensics:** Bật object versioning và chính sách ILM hết hạn 7 ngày có phạm vi prefix (`otlp-normalized/`) trên bucket `raw`, tuyệt đối không đặt `--expire-days` lên toàn bucket để bảo vệ `raw/forensics/`.
 3. **Zero-Sidecar Log Alerting:** Sử dụng Loki `singleBinary` kèm Local Ruler (`storage.type: local`, `0 MiB` sidecar RAM) thay vì triển khai Thanos Ruler hoặc Loki sidecar container.
-4. **Contract-Driven 3-Dashboard Structure:** Giữ cố định 3 Grafana dashboards theo vai trò (`01-command-center.json`, `02-observability-infra.json`, `03-devsecops-governance.json`), chuẩn hóa trên Golden Signals/RED, đặt các hàng truy vấn nặng ở trạng thái `collapsed: true`, và kiểm tra tự động mọi metric qua `tests/scripts/test_schema_dashboard_mapping.py`.
+4. **Contract-Driven 6-Dashboard Structure:** Giữ cố định 6 Grafana dashboards (`D01–D06`) theo vai trò, chuẩn hóa trên Golden Signals/RED, đặt các hàng truy vấn nặng ở trạng thái `collapsed: true`, và kiểm tra tự động mọi metric qua `tests/scripts/test_schema_dashboard_mapping.py`.
 
 ---
 
 ## 2. Architecture & Data/Control Flow
 
 ![D3 Storage Tiers and Role-Based Dashboards](../diagrams/editorial/D3_Storage_Dashboards.png)
-*Hình 3: Phân tầng lưu trữ MinIO/Thanos/Loki/Tempo và 3 Grafana Dashboards (`D3_Storage_Dashboards.png`).*
+*Hình 3: Phân tầng lưu trữ MinIO/Thanos/Loki/Tempo và 6 Grafana dashboards (`D01–D06`, `D3_Storage_Dashboards.png`).*
 
 Luồng dữ liệu phân tầng theo vòng đời:
 - **Metrics:** OTel Edge tính `spanmetrics` trên 100% spans trước khi sampling, gửi về Hub Gateway và đẩy vào Prometheus (`enableOTLPReceiver: true`, `disableCompaction: true`). Thanos Sidecar tải block 2 giờ lên bucket `thanos`.

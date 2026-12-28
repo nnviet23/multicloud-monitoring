@@ -437,35 +437,14 @@ def build_command_center() -> dict:
         },
         {
             "id": 2,
-            "title": "Error Budget — AWS WebUI (28d*)",
+            "title": "App Error Budget (24h lab)",
             "type": "stat",
             "datasource": PROM_DS,
-            "gridPos": {"h": 10, "w": 6, "x": 0, "y": 4},
-            "timeFrom": "28d",
-            "description": "Remaining Availability error budget for AWS WebUI (obj 99.5%). Note: 28d SLO window evaluated on local Prometheus (24h local TSDB retention).",
+            "gridPos": {"h": 8, "w": 8, "x": 0, "y": 4},
+            "timeFrom": "24h",
+            "description": "Remaining Availability error budget for TeaStore app (PA2: WebUI aws-k3d SERVER spans, obj 99.5%, 24h lab window; raise to 28d on cloud/prod with Thanos Ruler).",
             "targets": [
-                _prom_target("A", '100 * (1 - ((1 - pyrra_availability{slo="teastore-webui-availability"}) / clamp_min(1 - pyrra_objective{slo="teastore-webui-availability"}, 1e-6)))', legend="", instant=True),
-            ],
-            "fieldConfig": {
-                "defaults": {
-                    "unit": "percent",
-                    "noValue": "No telemetry",
-                    "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": None}, {"color": "yellow", "value": 25}, {"color": "green", "value": 50}]},
-                },
-                "overrides": [],
-            },
-            "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center"},
-        },
-        {
-            "id": 14,
-            "title": "Error Budget — Azure Persistence (28d*)",
-            "type": "stat",
-            "datasource": PROM_DS,
-            "gridPos": {"h": 10, "w": 6, "x": 6, "y": 4},
-            "timeFrom": "28d",
-            "description": "Remaining Availability error budget for Azure Persistence (obj 99.5%). Note: 28d SLO window evaluated on local Prometheus (24h local TSDB retention).",
-            "targets": [
-                _prom_target("A", '100 * (1 - ((1 - pyrra_availability{slo="teastore-persistence-azure-availability"}) / clamp_min(1 - pyrra_objective{slo="teastore-persistence-azure-availability"}, 1e-6)))', legend="", instant=True),
+                _prom_target("A", '100 * (1 - ((1 - pyrra_availability{slo="teastore-app-availability"}) / clamp_min(1 - pyrra_objective{slo="teastore-app-availability"}, 1e-6)))', legend="", instant=True),
             ],
             "fieldConfig": {
                 "defaults": {
@@ -479,13 +458,13 @@ def build_command_center() -> dict:
         },
         {
             "id": 13,
-            "title": "SLI — AWS WebUI (obj 99.5%)",
+            "title": "App Availability SLI (obj 99.5%)",
             "type": "stat",
             "datasource": PROM_DS,
-            "gridPos": {"h": 10, "w": 6, "x": 12, "y": 4},
-            "description": "Actual Pyrra Availability SLI % for AWS WebUI (SLO objective 99.5%; 24h local TSDB retention).",
+            "gridPos": {"h": 8, "w": 8, "x": 8, "y": 4},
+            "description": "Actual Pyrra Availability SLI % for TeaStore app (PA2: WebUI aws-k3d SERVER spans, obj 99.5%, 24h local TSDB window).",
             "targets": [
-                _prom_target("A", '100 * pyrra_availability{slo="teastore-webui-availability"}', legend="", instant=True),
+                _prom_target("A", '100 * pyrra_availability{slo="teastore-app-availability"}', legend="", instant=True),
             ],
             "fieldConfig": {
                 "defaults": {
@@ -497,26 +476,17 @@ def build_command_center() -> dict:
             },
             "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center"},
         },
-        {
-            "id": 15,
-            "title": "SLI — Azure Persistence (obj 99.5%)",
-            "type": "stat",
-            "datasource": PROM_DS,
-            "gridPos": {"h": 10, "w": 6, "x": 18, "y": 4},
-            "description": "Actual Pyrra Availability SLI % for Azure Persistence (SLO objective 99.5%; 24h local TSDB retention).",
-            "targets": [
-                _prom_target("A", '100 * pyrra_availability{slo="teastore-persistence-azure-availability"}', legend="", instant=True),
+        _ts_panel(
+            10,
+            "Pyrra SLO Burn Rate",
+            [
+                _prom_target("A", 'traces_spanmetrics_calls:burnrate5m{slo="teastore-app-availability"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo="teastore-app-availability"}, 1e-6)', legend="app avail 5m"),
+                _prom_target("B", 'traces_spanmetrics_calls:burnrate1h{slo="teastore-app-availability"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo="teastore-app-availability"}, 1e-6)', legend="app avail 1h"),
             ],
-            "fieldConfig": {
-                "defaults": {
-                    "unit": "percent",
-                    "noValue": "No telemetry",
-                    "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": None}, {"color": "yellow", "value": 99.0}, {"color": "green", "value": 99.5}]},
-                },
-                "overrides": [],
-            },
-            "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}, "colorMode": "value", "graphMode": "none", "textMode": "value", "justifyMode": "center"},
-        },
+            {"h": 8, "w": 8, "x": 16, "y": 4},
+            unit="short",
+            description="Multi-window (5m/1h) burn rate for single PA2 TeaStore App Availability SLO (24h lab window).",
+        ),
         {
             **_ts_panel(
                 8,
@@ -533,7 +503,7 @@ def build_command_center() -> dict:
                         legend="{{k8s_cluster_name}} / {{service_name}} error",
                     ),
                 ],
-                {"h": 8, "w": 12, "x": 0, "y": 14},
+                {"h": 7, "w": 12, "x": 0, "y": 12},
                 unit="reqps",
             ),
             "links": [_link("Drilldown to D04 App Perf", "/d/multicloud-app-performance/04-app-performance-and-tracing", include_vars=True)],
@@ -546,7 +516,7 @@ def build_command_center() -> dict:
                 _prom_target("B", 'histogram_quantile(0.95, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m])))', legend="P95"),
                 _prom_target("C", 'histogram_quantile(0.99, sum by (le) (rate(traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name=~"$cluster",service_name=~"$service",span_kind="SPAN_KIND_SERVER"}[5m])))', legend="P99"),
             ],
-            {"h": 8, "w": 12, "x": 12, "y": 14},
+            {"h": 7, "w": 12, "x": 12, "y": 12},
             unit="ms",
         ),
         {
@@ -554,7 +524,7 @@ def build_command_center() -> dict:
             "title": "CPU & RAM Capacity (AWS / Azure / Hub)",
             "type": "bargauge",
             "datasource": PROM_DS,
-            "gridPos": {"h": 8, "w": 8, "x": 0, "y": 22},
+            "gridPos": {"h": 7, "w": 12, "x": 0, "y": 19},
             "description": "3-cluster parity using hostmetrics (system_cpu_time_seconds_total & system_memory_usage_bytes). Zero hardcoded core count.",
             "targets": [
                 _prom_target("A", _cpu_pct_expr("$cluster"), legend="{{k8s_cluster_name}} CPU %", instant=True),
@@ -571,26 +541,12 @@ def build_command_center() -> dict:
             },
             "options": {"orientation": "horizontal", "displayMode": "gradient", "reduceOptions": {"calcs": ["lastNotNull"]}},
         },
-        _ts_panel(
-            10,
-            "Pyrra SLO Burn Rate (All Clusters)",
-            [
-                _prom_target("A", 'traces_spanmetrics_calls:burnrate5m{slo="teastore-webui-availability"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo="teastore-webui-availability"}, 1e-6)', legend="webui avail 5m"),
-                _prom_target("B", 'traces_spanmetrics_calls:burnrate1h{slo="teastore-webui-availability"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo="teastore-webui-availability"}, 1e-6)', legend="webui avail 1h"),
-                _prom_target("C", '(pyrra_errors:rate5m{slo="teastore-webui-latency"} / clamp_min(pyrra_requests:rate5m{slo="teastore-webui-latency"}, 1e-6)) / clamp_min(1 - pyrra_objective{slo="teastore-webui-latency"}, 1e-6)', legend="webui latency 5m"),
-                _prom_target("D", 'traces_spanmetrics_calls:burnrate5m{slo="teastore-persistence-azure-availability"} / on(slo) group_left clamp_min(1 - pyrra_objective{slo="teastore-persistence-azure-availability"}, 1e-6)', legend="azure avail 5m"),
-                _prom_target("E", '(pyrra_errors:rate5m{slo="teastore-persistence-azure-latency"} / clamp_min(pyrra_requests:rate5m{slo="teastore-persistence-azure-latency"}, 1e-6)) / clamp_min(1 - pyrra_objective{slo="teastore-persistence-azure-latency"}, 1e-6)', legend="azure latency 5m"),
-            ],
-            {"h": 8, "w": 8, "x": 8, "y": 22},
-            unit="short",
-            description="Note: Pyrra PrometheusRules are evaluated by local Prometheus (24h local TSDB retention). Until Thanos Ruler or longer retention is enabled, 28d burn rate reflects <=24h of local TSDB history.",
-        ),
         {
             "id": 12,
             "title": "Active Firing Alerts",
             "type": "table",
             "datasource": PROM_DS,
-            "gridPos": {"h": 8, "w": 8, "x": 16, "y": 22},
+            "gridPos": {"h": 7, "w": 12, "x": 12, "y": 19},
             "targets": [_prom_target("A", 'ALERTS{alertstate="firing",k8s_cluster_name=~"$cluster|^$"}', instant=True, fmt="table")],
             "fieldConfig": {"defaults": {"noValue": "0 firing alerts (check Prometheus up)"}, "overrides": []},
             "links": [_link("Investigate in D06", "/d/multicloud-incident-investigation/06-incident-investigation")],
@@ -612,14 +568,14 @@ def build_command_center() -> dict:
         _row(
             20,
             "Platform & Metadata Coverage (Tier 1)",
-            30,
+            26,
             [
                 {
                     "id": 21,
                     "title": "Monitoring & Hub Pipeline Coverage",
                     "type": "table",
                     "datasource": PROM_DS,
-                    "gridPos": {"h": 7, "w": 12, "x": 0, "y": 31},
+                    "gridPos": {"h": 7, "w": 12, "x": 0, "y": 27},
                     "description": "Live up status for core Hub & Spoke telemetry targets.",
                     "targets": [
                         _prom_target("A", 'up{job=~".*(otel-collector|prometheus|thanos|loki|tempo|minio|grafana|pyrra|alertmanager|robusta|cert-manager).*"}', instant=True, fmt="table")
@@ -633,7 +589,7 @@ def build_command_center() -> dict:
                     "title": "Cloud & Metadata Coverage (Tier 1)",
                     "type": "table",
                     "datasource": PROM_DS,
-                    "gridPos": {"h": 7, "w": 12, "x": 12, "y": 31},
+                    "gridPos": {"h": 7, "w": 12, "x": 12, "y": 27},
                     "description": "Tier-1 identity fields observed on k3d. Cloud metadata values on local k3d are lab_configured; Tier-2 VPC/IAM prefix conflict deferred to follow-up.",
                     "targets": [
                         _prom_target(

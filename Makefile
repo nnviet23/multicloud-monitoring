@@ -109,7 +109,7 @@ _validate-lint:
 		$(PYTHON) -m yamllint -c .yamllint.yaml deploy/ schemas/ .github/workflows/ infra/versions.yaml; \
 	fi
 	@if $(PYTHON) -m ruff --version >/dev/null 2>&1; then \
-		$(PYTHON) -m ruff check infra/ tests/; \
+		$(PYTHON) -m ruff check infra/ tests/ deploy/platform/alerting/robusta/playbooks/; \
 	fi
 
 .PHONY: _validate-kustomize

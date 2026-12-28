@@ -28,7 +28,7 @@ Các bất biến thiết kế (**Design Invariants**) bắt buộc:
 *Hình 4: Bốn ranh giới tin cậy, Runtime Native CEL và cô lập RBAC `teastore-data` (`D4_Security_Trust_Boundaries.png`).*
 
 Tóm tắt 4 ranh giới tin cậy trên Hình 4:
-- **Boundary 1 (CI/CD Shift-Left Gate):** `kyverno-cli` kiểm tra toàn bộ `23 Kustomize targets` theo `deploy/policies/kyverno/01..05` và 2 ngoại lệ `@sha256` (`06..07`), chặn build ngay khi vi phạm.
+- **Boundary 1 (CI/CD Shift-Left Gate):** `kyverno-cli` kiểm tra toàn bộ `25 Kustomize targets` theo `deploy/policies/kyverno/01..05` và 2 ngoại lệ `@sha256` (`06..07`), chặn build ngay khi vi phạm.
 - **Boundary 2 (Runtime `kube-apiserver`, `0 MiB` RAM thêm):** `ValidatingAdmissionPolicy` (CEL) cưỡng chế `Deny` trên `teastore`, `teastore-data`, `storage` và chạy `Audit, Warn` an toàn trên `monitoring` (8 upstream Helm charts).
 - **Boundary 3 (Inter-Cluster Transport):** Luồng OTLP/gRPC từ `aws-k3d`/`azure-k3d` về `hub-k3d` (`:4317`) được mã hóa và xác thực hai chiều bằng mTLS 1.3 (`cert-manager` x509).
 - **Boundary 4 (Intra-Cluster Data Tier Isolation trên `azure-k3d`):** `Role/soar-remediator` chỉ có phạm vi trong `teastore` nên mọi thao tác vào `teastore-data` (`teastore-db-0`, `teastore-mysql-secret`) bị chặn cứng **`403 Forbidden`**; `NetworkPolicy` chỉ mở TCP `3306` cho `teastore-persistence` (không mang `quarantine=true`) và `otel-collector-spoke`.
@@ -97,6 +97,7 @@ Trên cụm `azure-k3d`, `teastore-db` được tách hoàn toàn sang namespace
 | Azure Data `NetworkPolicy` | `deploy/policies/network/azure-data/` | `10-default-deny-teastore-data-networkpolicy.yaml`, `11-allow-teastore-db-traffic-networkpolicy.yaml`. |
 | SOAR RBAC | `deploy/policies/spokes/21-soar-remediator-role.yaml`, `22-soar-remediator-rolebinding.yaml` | Scoped strictly to `namespace: teastore`. |
 | PKI & mTLS | `deploy/platform/security/pki/`, `deploy/platform/security/cert-manager/values.yaml` | `cert-manager v1.21.3`, cert expiry alerts + `make status` x509 check. |
+| Grafana Plugin Egress | `deploy/policies/network/hub/16-allow-grafana-plugin-egress-networkpolicy.yaml` | Allows Grafana 12.3.1 TCP `443` egress (excluding RFC1918 & metadata IP) to download Drilldown plugins. |
 
 Trích đoạn Binding kép từ `deploy/policies/admission-cel/03-disallow-root-user.yaml`:
 

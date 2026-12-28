@@ -13,7 +13,7 @@ check-model:
 		-v "$(WEAVER_CACHE):/home/weaver/.weaver" \
 		-v "$(PWD_DIR)/model:/model:ro" \
 		-v "$(PWD_DIR)/policies:/policies:ro" \
-		$(WEAVER_IMAGE) registry check -r /model -p /policies
+		$(WEAVER_IMAGE) registry check --v2 -r /model -p /policies
 
 generate-spoke:
 	mkdir -p "$(WEAVER_CACHE)"

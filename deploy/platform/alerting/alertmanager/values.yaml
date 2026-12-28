@@ -32,6 +32,13 @@ securityContext:
 config:
   global:
     resolve_timeout: 5m
+  time_intervals:
+    - name: business-hours-utc
+      time_intervals:
+        - times:
+            - start_time: "05:00"
+              end_time: "24:00"
+          location: "UTC"
   route:
     group_by: ["alertname", "k8s_cluster_name", "service_name"]
     group_wait: 30s
@@ -52,6 +59,17 @@ config:
         group_wait: 10s
         group_interval: 1m
         repeat_interval: 4h
+
+      # 2b. Mute TeaStoreOffHoursSensitiveAccess paging outside 00:00-05:00 UTC
+      - matchers:
+          - 'alertname = "TeaStoreOffHoursSensitiveAccess"'
+          - 'severity = "critical"'
+        receiver: "robusta-webhook"
+        mute_time_intervals:
+          - business-hours-utc
+        group_wait: 15s
+        group_interval: 1m
+        repeat_interval: 1h
 
       # 3. Tier 1 Paging ONLY (severity=critical: 8-12 Core & Pyrra Fast Burn) -> Robusta -> Telegram
       - matchers:

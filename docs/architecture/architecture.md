@@ -3,7 +3,7 @@
 > **Status:** Canonical Architecture Index & Observability Metric Contract (Single Source of Truth)
 > **Branch:** `refactor/platform-core-k3d`
 > **Hardware Ceiling:** WSL2 **4 vCPU / 20 GB RAM** (`hub-k3d`, `aws-k3d`, `azure-k3d`)
-> **Versions SSoT:** [`infra/versions.yaml`](../../infra/versions.yaml) (9 runtime Helm charts, 23 Kustomize targets)
+> **Versions SSoT:** [`infra/versions.yaml`](../../infra/versions.yaml) (9 runtime Helm charts, 25 Kustomize targets)
 > **Audit Ledger:** `superpowers/audit/01..13-*.md` | **Decision Records:** [`docs/architecture/decisions/`](decisions/README.md)
 
 ---
@@ -17,7 +17,7 @@ Tài liệu kiến trúc được tổ chức theo mô hình **Index + 6 Domain 
 | **01 — Delivery, CI/CD & Governance** | [`01-delivery-cicd-governance.md`](01-delivery-cicd-governance.md) | Local Delivery Control Plane, Pull-Through Mirrors, CI/CD 7+3, Supply Chain Security, 3-tier secrets governance & `test_env_contract.py` (`audit/13`) |
 | **02 — Security & Trust Boundaries** | [`02-security-trust-boundaries.md`](02-security-trust-boundaries.md) | PKI & mTLS 1.3, 2-layer Admission Defense (Kyverno CLI + native CEL `ValidatingAdmissionPolicy`), hard RBAC isolation of `teastore-db` in `teastore-data` + NetworkPolicy (`audit/02`, `audit/04`) |
 | **03 — Telemetry Pipeline & DNS** | [`03-telemetry-pipeline-dns.md`](03-telemetry-pipeline-dns.md) | OTel Split-Pipeline, Spoke OOM via `k8sobjects` (`0 MiB` RAM), S3 single-write (`awss3/normalized`), Weaver v2, TeaStore Service DNS `USE_POD_IP: "false"` & `sync-hosts` (`audit/01`, `audit/03`, `audit/11`) |
-| **04 — Observability, Storage & Dashboards** | [`04-observability-storage-dashboards.md`](04-observability-storage-dashboards.md) | MinIO `10Gi` PVC + `raw` Versioning + 7d ILM `otlp-normalized/`, Prometheus/Thanos, Loki, Tempo, 3 Grafana Dashboards (`avg` CPU%, JVM limit, Row 250 & Row 350) (`audit/10`, `audit/12`) |
+| **04 — Observability, Storage & Dashboards** | [`04-observability-storage-dashboards.md`](04-observability-storage-dashboards.md) | MinIO `10Gi` PVC + `raw` Versioning + 7d ILM `otlp-normalized/`, Prometheus/Thanos, Loki, Tempo, 6 Grafana dashboards (D01–D06) (`avg` CPU%, JVM limit, Row 250 & Row 350) (`audit/10`, `audit/12`) |
 | **05 — SLO, Alerting & SOAR-Lite** | [`05-slo-alerting-soar.md`](05-slo-alerting-soar.md) | Pyrra SLOs, Alertmanager + Loki Bridge `90d`, Read-Only Robusta (`OomEventAlertEnrichment`), hardened LogQL (`TeaStoreDistributedAuthBurst`, `timezone: UTC`), L4/L7 Playbook 2 providers & UTC ISO-8601 (`audit/06`, `audit/08`, `audit/09`) |
 | **06 — Evaluation & Benchmarks** | [`06-evaluation-benchmarks.md`](06-evaluation-benchmarks.md) | WAN latency emulation (`wan_netem.py`, `tc netem` 50–150ms RTT), 300–500 users / 5–15m benchmark (`run_ablation_benchmark.py`), Ablation study design (`audit/05`, `audit/07`) |
 | **Appendix B & C — Traceability & Glossary** | [`appendix-glossary.md`](appendix-glossary.md) | Source code traceability across Waves 1–6 and technical glossary / acronyms |
@@ -30,7 +30,7 @@ Three isolated `k3d` clusters run on the Docker bridge network `mc-monitoring-ne
 
 | Cluster | Role | Simulated Region | Workloads |
 | :--- | :--- | :--- | :--- |
-| `hub-k3d` | Central Control Plane | `hub` | OTel Hub Gateway (1 replica), Prometheus + Thanos (`Sidecar`, `Query`, `Store Gateway`, `Compactor`), Loki (`TSDB v13` + Local Ruler), Tempo (`2.9.0`), MinIO S3 (4 buckets, `10Gi` PVC), Grafana (3 dashboards), Pyrra, Alertmanager, `alertmanager-loki-bridge`, Robusta `0.53.0` (Read-Only), `cert-manager`, native CEL `ValidatingAdmissionPolicy` |
+| `hub-k3d` | Central Control Plane | `hub` | OTel Hub Gateway (1 replica), Prometheus + Thanos (`Sidecar`, `Query`, `Store Gateway`, `Compactor`), Loki (`TSDB v13` + Local Ruler), Tempo (`2.9.0`), MinIO S3 (4 buckets, `10Gi` PVC), Grafana (6 dashboards D01–D06), Pyrra, Alertmanager, `alertmanager-loki-bridge`, Robusta `0.53.0` (Read-Only), `cert-manager`, native CEL `ValidatingAdmissionPolicy` |
 | `aws-k3d` | Spoke 1 (App Tier) | `us-east-1` | TeaStore Frontend/App (`webui`, `auth`, `image`, `recommender`, `registry`, `USE_POD_IP: "false"`) + OTel Edge Collector (`k8sobjects` OOM watch) + native CEL `ValidatingAdmissionPolicy` |
 | `azure-k3d` | Spoke 2 (Data Tier) | `southeastasia` | TeaStore Persistence (`teastore`) + MySQL (`teastore-data`, `--innodb-buffer-pool-size=256M`) + OTel Edge Collector (`mysql` receiver, `k8sobjects` OOM watch) + native CEL `ValidatingAdmissionPolicy` |
 
@@ -56,7 +56,9 @@ Luồng đọc tổng thể trên Hình 1:
   - Distributed brute-force LogQL (`TeaStoreDistributedAuthBurst`), explicit `timezone: UTC`, Robusta `OomEventAlertEnrichment`.
   - MinIO `raw-otlp-ilm` (7-day prefix `otlp-normalized/`, preserving `raw/forensics/`).
   - TeaStore intra-cluster Service DNS (`USE_POD_IP: "false"` + FQDN).
-  - Grafana Dashboards standardized (3 dashboards, `avg` CPU%, `$cluster` filters, JVM limit, Row 250 & Row 350 `collapsed: true`).
+  - Grafana Dashboards standardized (6 dashboards D01–D06, `avg` CPU%, `$cluster` filters, JVM limit, Row 250 & Row 350 `collapsed: true`).
+  - Grafana 12 Drilldown plugin egress policy (`deploy/policies/network/hub/16-allow-grafana-plugin-egress-networkpolicy.yaml`, port `443` excluding RFC1918 & metadata IP).
+  - 2-tier timestamp normalization: Spoke Edge UTC `filelog` parser + `transform/normalize_timestamp` (`observed_time` fallback when `time_unix_nano == 0`); Hub Gateway `multicloud.hub.received_time` (`UnixMilli(Now())`) for `logs`/`traces` without overwriting original `time` (host NTP/Chrony recommended on VM/cloud).
   - `.env.example` 3-tier governance & `tests/unit/test_env_contract.py`.
   - Offline-validated harnesses: `infra/scripts/wan_netem.py` & `infra/scripts/run_ablation_benchmark.py`.
 

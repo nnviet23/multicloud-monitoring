@@ -217,6 +217,7 @@ def deploy_platform(
     run_cmd: Callable[..., subprocess.CompletedProcess[str]] = default_run_cmd,
     apply_secrets_fn: Callable[..., None] | None = None,
     sync_certs_fn: Callable[..., None] | None = None,
+    check_teastore_fn: Callable[..., dict[str, str]] | None = None,
     skip_secrets: bool = False,
     delta: bool = False,
 ) -> None:
@@ -467,7 +468,10 @@ def deploy_platform(
         max_workers=MAX_PARALLEL_WORKERS,
     )
 
-    from infra.cli import check_teastore_services
+    if check_teastore_fn is not None:
+        check_teastore_fn(fix_offline=True)
+    else:
+        from infra.cli import check_teastore_services
 
-    check_teastore_services(fix_offline=True)
+        check_teastore_services(fix_offline=True)
     console.print("\n[bold green]Direct Deployment Completed Successfully![/bold green]")

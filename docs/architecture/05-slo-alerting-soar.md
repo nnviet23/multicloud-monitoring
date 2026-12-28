@@ -37,8 +37,8 @@ Chuỗi lưu vết 4 lớp khi Pod bị kill (`OOMKilled` / `CrashLoop`):
 
 ### 3.1 Pyrra SLOs, Alertmanager & `alertmanager-loki-bridge`
 
-- **Pyrra SLO-as-Code (`deploy/platform/slo/pyrra/`):** 2 mục tiêu rolling `28d` là `teastore-webui-availability` (`99.5%`) và `teastore-webui-latency` (`95% < 500ms`), tách biệt mẫu số burn rate (`1 - 0.995` và `1 - 0.95`).
-- **8 Static Paging Alerts** (`deploy/platform/observability/prometheus/rules/01-paging-alerts.yaml`) cùng rule `PodOOMKilled` phát từ Loki Local Ruler cho Spoke F1.
+- **Pyrra SLO-as-Code (`deploy/platform/slo/pyrra/slos/teastore-slos.yaml`):** 1 mục tiêu duy nhất (**PA2**) `teastore-app-availability` (`99.5%`, `window: 24h` khớp TSDB cục bộ WSL2; nâng lên `28d` khi bật Thanos Ruler trên cloud/prod), đo trên `service_name="teastore-webui"`, `k8s_cluster_name="aws-k3d"`, `span_kind="SPAN_KIND_SERVER"`.
+- **17 Static Prometheus Alert Rules + 5 Recording Rules** (`01-paging-alerts.yaml`: `10` critical + `2` warning; `02-dashboard-info-and-recording-rules.yaml`: `5` info + `5` recording rules có lọc `span_kind="SPAN_KIND_SERVER"`) cùng **5 Loki Ruler rules** (`4` SOAR + `1` `SpokePodOOMKilled`).
 - **`alertmanager-loki-bridge`:** Chạy `python:3.12-alpine`, non-root, `readOnlyRootFilesystem: true`, limit `64Mi`, nhận webhook từ Alertmanager (`http://alertmanager-loki-bridge.monitoring.svc.cluster.local:8080/webhook`) và đẩy cả sự kiện `firing`/`resolved` sang Loki (`job="alertmanager-history"`, `2160h` / `90d`).
 
 ### 3.2 Read-Only Robusta, `OomEventAlertEnrichment` & URL Separation
@@ -71,7 +71,7 @@ Tại [`deploy/platform/observability/loki/values.yaml`](../../deploy/platform/o
 ```
 
   Quy tắc này khắc phục điểm mù của `TeaStoreSuspiciousClientIPBurst` (`> 30/min` theo từng `client_ip` đơn lẻ) và không gom nhóm theo `client_ip` để tránh nổ cardinality Loki. Trigger `TeaStoreDistributedAuthBurst` đã được gắn vào `SoarBlockIpEnrichment` trong `robusta/values.yaml` kèm hướng dẫn tra cứu top `client_ip` trước khi chặn.
-- **Chuẩn hóa múi giờ (`TeaStoreOffHoursSensitiveAccess`, lines 173–187):** Giữ biểu thức `hour() >= 0 and hour() < 5` (Loki Ruler luôn đánh giá theo UTC) và bổ sung `labels.timezone: UTC`, `annotations.window_utc: "00:00-05:00"`, cùng ghi chú `timezone_note` cho vận hành đa vùng.
+- **Chuẩn hóa múi giờ (`TeaStoreOffHoursSensitiveAccess`, lines 173–187):** Loki Ruler giữ biểu thức LogQL sạch (không dùng `hour()` để tránh lỗi parse); Alertmanager cưỡng chế khung giờ paging `00:00–05:00 UTC` thông qua `time_intervals: business-hours-utc` (`05:00–24:00 UTC`) và `mute_time_intervals: [business-hours-utc]`.
 
 ### 3.4 SOAR-Lite Playbooks, L4/L7 Provider Abstraction & UTC Traceability
 

@@ -188,7 +188,7 @@ extraObjects:
                 annotations:
                   summary: "Sensitive TeaStore endpoint accessed during restricted hours (00:00-05:00 UTC)"
                   window_utc: "00:00-05:00"
-                  timezone_note: "Loki Ruler evaluates hour() strictly in UTC; adjust window_utc per region if migrating to multi-region business hours."
+                  timezone_note: "Loki Ruler emits this LogQL rule without hour() to avoid parse errors; Alertmanager enforces the 00:00-05:00 UTC paging window via mute_time_intervals: [business-hours-utc] (05:00-24:00 UTC)."
               - alert: TeaStoreAuthErrorSpike
                 expr: |
                   sum by (k8s_cluster_name, service_name, k8s_pod_name) (

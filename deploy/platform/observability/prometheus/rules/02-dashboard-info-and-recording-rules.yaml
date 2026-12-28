@@ -19,16 +19,16 @@ spec:
         - record: cluster:memory_working_set_gb:sum
           expr: sum by (k8s_cluster_name) (k8s_node_memory_working_set_bytes) / 1073741824
         - record: teastore:request_rate:5m
-          expr: sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total[5m]))
+          expr: sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{span_kind="SPAN_KIND_SERVER"}[5m]))
         - record: teastore:error_ratio:5m
           expr: >
-            sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{status_code="STATUS_CODE_ERROR"}[5m]))
-            / clamp_min(sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total[5m])), 1e-6)
+            sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[5m]))
+            / clamp_min(sum by (k8s_cluster_name, service_name) (rate(traces_spanmetrics_calls_total{span_kind="SPAN_KIND_SERVER"}[5m])), 1e-6)
         - record: teastore:latency_p95_ms:5m
           expr: >
             histogram_quantile(
               0.95,
-              sum by (k8s_cluster_name, service_name, le) (rate(traces_spanmetrics_duration_milliseconds_bucket[5m]))
+              sum by (k8s_cluster_name, service_name, le) (rate(traces_spanmetrics_duration_milliseconds_bucket{span_kind="SPAN_KIND_SERVER"}[5m]))
             )
 
     - name: multicloud.info.diagnostics

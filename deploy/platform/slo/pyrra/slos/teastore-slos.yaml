@@ -1,13 +1,16 @@
 # ==============================================================================
-# Pyrra SLO-as-Code (ADR §6.1)
-# Exactly 1 user-facing SLO pair (teastore-webui-availability & teastore-webui-latency)
-# has alerting enabled to prevent duplicate ErrorBudgetBurn paging.
-# Secondary tier SLOs keep alerting.disabled: true for dashboard visibility only.
+# Pyrra SLO-as-Code — PA2: Single User-Facing App Availability SLO
+# Measures TeaStore end-to-end availability at the WebUI entry point (aws-k3d,
+# SPAN_KIND_SERVER). Failures in downstream services (auth, image, recommender,
+# registry, persistence, teastore-db) propagate to WebUI error rate; per-service
+# isolation lives on D04 (Service RED Summary + Topology) and infra alerts.
+# Window is 24h to match local 24h/2GB Prometheus TSDB retention on WSL2.
+# Raise window to 28d when Thanos Ruler is enabled on cloud/production.
 # ==============================================================================
 apiVersion: pyrra.dev/v1alpha1
 kind: ServiceLevelObjective
 metadata:
-  name: teastore-webui-availability
+  name: teastore-app-availability
   namespace: monitoring
   labels:
     prometheus: k8s
@@ -17,85 +20,13 @@ metadata:
     pyrra.dev/service: teastore-webui
 spec:
   target: "99.5"
-  window: 28d
+  window: 24h
   alerting:
     disabled: false
-  description: "TeaStore WebUI user-facing availability >= 99.5% over 28d (Fast Burn paging enabled)."
+  description: "TeaStore application availability >= 99.5% measured at WebUI SERVER spans (24h lab window; raise to 28d on cloud/prod with Thanos Ruler)."
   indicator:
     ratio:
       errors:
-        metric: traces_spanmetrics_calls_total{k8s_cluster_name="aws-k3d",service_name="teastore-webui",status_code="STATUS_CODE_ERROR"}
+        metric: traces_spanmetrics_calls_total{k8s_cluster_name="aws-k3d",service_name="teastore-webui",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}
       total:
-        metric: traces_spanmetrics_calls_total{k8s_cluster_name="aws-k3d",service_name="teastore-webui"}
----
-apiVersion: pyrra.dev/v1alpha1
-kind: ServiceLevelObjective
-metadata:
-  name: teastore-webui-latency
-  namespace: monitoring
-  labels:
-    prometheus: k8s
-    role: alert-rules
-    pyrra.dev/cluster: aws-k3d
-    pyrra.dev/environment: production
-    pyrra.dev/service: teastore-webui
-spec:
-  target: "95"
-  window: 28d
-  alerting:
-    disabled: false
-  description: "TeaStore WebUI 95% of requests complete within 500ms over 28d (Fast Burn paging enabled)."
-  indicator:
-    latency:
-      success:
-        metric: traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name="aws-k3d",service_name="teastore-webui",le="500"}
-      total:
-        metric: traces_spanmetrics_duration_milliseconds_count{k8s_cluster_name="aws-k3d",service_name="teastore-webui"}
----
-apiVersion: pyrra.dev/v1alpha1
-kind: ServiceLevelObjective
-metadata:
-  name: teastore-persistence-azure-availability
-  namespace: monitoring
-  labels:
-    prometheus: k8s
-    role: alert-rules
-    pyrra.dev/cluster: azure-k3d
-    pyrra.dev/environment: production
-    pyrra.dev/service: teastore-persistence
-spec:
-  target: "99.5"
-  window: 28d
-  alerting:
-    disabled: true
-  description: "TeaStore Persistence availability on azure-k3d (>= 99.5% over 28d, dashboard-only)."
-  indicator:
-    ratio:
-      errors:
-        metric: traces_spanmetrics_calls_total{k8s_cluster_name="azure-k3d",service_name="teastore-persistence",status_code="STATUS_CODE_ERROR"}
-      total:
-        metric: traces_spanmetrics_calls_total{k8s_cluster_name="azure-k3d",service_name="teastore-persistence"}
----
-apiVersion: pyrra.dev/v1alpha1
-kind: ServiceLevelObjective
-metadata:
-  name: teastore-persistence-azure-latency
-  namespace: monitoring
-  labels:
-    prometheus: k8s
-    role: alert-rules
-    pyrra.dev/cluster: azure-k3d
-    pyrra.dev/environment: production
-    pyrra.dev/service: teastore-persistence
-spec:
-  target: "95"
-  window: 28d
-  alerting:
-    disabled: true
-  description: "TeaStore Persistence latency < 500ms on azure-k3d (95% over 28d, dashboard-only)."
-  indicator:
-    latency:
-      success:
-        metric: traces_spanmetrics_duration_milliseconds_bucket{k8s_cluster_name="azure-k3d",service_name="teastore-persistence",le="500"}
-      total:
-        metric: traces_spanmetrics_duration_milliseconds_count{k8s_cluster_name="azure-k3d",service_name="teastore-persistence"}
+        metric: traces_spanmetrics_calls_total{k8s_cluster_name="aws-k3d",service_name="teastore-webui",span_kind="SPAN_KIND_SERVER"}

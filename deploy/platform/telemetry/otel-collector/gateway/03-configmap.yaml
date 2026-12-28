@@ -120,6 +120,7 @@ data:
               - set(severity_number, 17) where severity_text == "ERROR" and severity_number == 0
               - set(severity_number, 13) where severity_text == "WARN" and severity_number == 0
               - set(severity_number, 9) where severity_text == "INFO" and severity_number == 0
+              - set(attributes["multicloud.hub.received_time"], UnixMilli(Now())) where attributes["multicloud.hub.received_time"] == nil
         trace_statements:
           - context: resource
             statements:
@@ -169,6 +170,7 @@ data:
               # 8. Fallback cho client spans: trích xuất từ server.address hoặc net.peer.name
               - set(attributes["peer.service"], attributes["server.address"]) where attributes["peer.service"] == nil and attributes["server.address"] != nil
               - set(attributes["peer.service"], attributes["net.peer.name"]) where attributes["peer.service"] == nil and attributes["net.peer.name"] != nil
+              - set(attributes["multicloud.hub.received_time"], UnixMilli(Now())) where attributes["multicloud.hub.received_time"] == nil
         metric_statements:
           - context: resource
             statements:
